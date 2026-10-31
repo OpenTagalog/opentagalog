@@ -33,3 +33,7 @@ When the upstream issue is resolved, this decision should be revisited.
 - Pages use the empty MainLayout, now filled in, with a new `site.css` (light and dark mode via CSS variables). Old `global.css` is unused by new pages.
 - Exercise answer keys ship to the browser so exercises work offline (PWA goal). This is acceptable for a free course.
 - Audio buttons use browser text-to-speech and are labelled as non-native.
+
+### Legacy prototype removed
+
+The prototype `lessons` collection, its pages and its components (LessonLayout, LessonCard, VocabularyCard, AudioButton, Quiz) were removed after the greetings lesson was migrated to `content/course/a0/001-greetings.mdx`. "Pakiusap" (listed as "Please" in the prototype) was not migrated because it needs native verification. `src/styles/global.css` is now unused.

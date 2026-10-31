@@ -1,19 +1,6 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 
-// Legacy prototype lessons (free-form MDX). Superseded by `course` below.
-const lessons = defineCollection({
-    loader: glob({
-        pattern: "**/*.mdx",
-        base: "./src/content/lessons",
-    }),
-    schema: z.object({
-        title: z.string(),
-        description: z.string(),
-        level: z.string(),
-    }),
-});
-
 // Every Tagalog item carries a review status. AI-written content is "draft"
 // until a native or fluent speaker sets it to "reviewed".
 const review = z.enum(["draft", "reviewed"]).default("draft");
@@ -111,6 +98,5 @@ const course = defineCollection({
 });
 
 export const collections = {
-    lessons,
     course,
 };
