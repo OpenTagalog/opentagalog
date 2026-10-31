@@ -1,0 +1,21 @@
+---
+import ReviewBadge from "./ReviewBadge.astro";
+const { items } = Astro.props;
+---
+<table>
+  <thead>
+    <tr><th>Tagalog</th><th>Pronunciation</th><th>English</th><th></th></tr>
+  </thead>
+  <tbody>
+    {items.map((v) => (
+      <tr>
+        <td><strong lang="fil">{v.tagalog}</strong> {v.review === "draft" && <ReviewBadge status="draft" />}</td>
+        <td>{v.pronunciation}</td>
+        <td>{v.english}{v.note && <span class="muted"> ({v.note})</span>}</td>
+        <td>
+          <button type="button" data-speak={v.tagalog} aria-label={`Listen to ${v.tagalog}`}>&#128266;</button>
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>

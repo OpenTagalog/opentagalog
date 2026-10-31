@@ -1,0 +1,40 @@
+---
+import ReviewBadge from "./ReviewBadge.astro";
+const { exercise, number } = Astro.props;
+// Keys are shipped to the browser so answers can be checked offline.
+const key = JSON.stringify(
+  exercise.type === "multiple-choice" ? { answer: exercise.answer }
+  : exercise.type === "fill-blank" ? { answers: exercise.answers }
+  : { pairs: exercise.pairs },
+);
+---
+<div class="card exercise" data-type={exercise.type} data-key={key}>
+  <p><strong>{number}. {exercise.prompt}</strong> <ReviewBadge status={exercise.review} /></p>
+
+  {exercise.type === "multiple-choice" && (
+    <div role="group" aria-label="Choices">
+      {exercise.choices.map((c, i) => (
+        <button type="button" data-choice={i}>{c}</button>
+      ))}
+    </div>
+  )}
+
+  {exercise.type === "fill-blank" && (
+    <form>
+      <input type="text" aria-label="Your answer" autocomplete="off" />
+      <button type="submit">Check</button>
+    </form>
+  )}
+
+  {exercise.type === "match" && (
+    <ul>
+      {exercise.pairs.map((p) => (
+        <li><span lang="fil">{p.left}</span> &rarr; <span>{p.right}</span></li>
+      ))}
+    </ul>
+  )}
+
+  <p class="feedback" role="status" hidden></p>
+  <p class="explanation muted" hidden>{exercise.explanation}</p>
+  {exercise.type === "match" && <button type="button" data-reveal>Show explanation</button>}
+</div>

@@ -1,0 +1,37 @@
+---
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Learn Tagalog step by step. Free and open." } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title} | Open Tagalog</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">Open Tagalog</a>
+      <nav aria-label="Main">
+        <a href="/course/">Course</a>
+        <a href="/lessons/">Prototype</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>Content CC BY-SA 4.0 &middot; Code MIT</p>
+    </footer>
+  </body>
+</html>

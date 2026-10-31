@@ -1,0 +1,33 @@
+<script>
+  // Audio: browser text-to-speech only. It is NOT native speech.
+  document.querySelectorAll<HTMLElement>("[data-speak]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const u = new SpeechSynthesisUtterance(btn.dataset.speak);
+      u.lang = "fil-PH";
+      u.rate = 0.8;
+      speechSynthesis.speak(u);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>(".exercise").forEach((box) => {
+    const key = JSON.parse(box.dataset.key ?? "{}");
+    const feedback = box.querySelector<HTMLElement>(".feedback")!;
+    const explanation = box.querySelector<HTMLElement>(".explanation")!;
+    const finish = (ok: boolean) => {
+      feedback.hidden = false;
+      feedback.textContent = ok ? "Correct!" : "Not quite. Read the explanation below.";
+      explanation.hidden = false;
+    };
+    box.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) =>
+      b.addEventListener("click", () => finish(Number(b.dataset.choice) === key.answer)),
+    );
+    box.querySelector("form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = box.querySelector("input")!.value.trim().toLowerCase();
+      finish(key.answers.some((a: string) => a.toLowerCase() === v));
+    });
+    box.querySelector("[data-reveal]")?.addEventListener("click", () => {
+      explanation.hidden = false;
+    });
+  });
+</script>
