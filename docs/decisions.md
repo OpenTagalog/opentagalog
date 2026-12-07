@@ -41,3 +41,9 @@ The prototype `lessons` collection, its pages and its components (LessonLayout, 
 ### Hosting on GitHub Pages
 
 The site is deployed by `.github/workflows/pages.yml` on every push to `main`, at https://opentagalog.github.io/opentagalog/. Astro `site` and `base` are set accordingly and all internal links go through `src/lib/url.ts`. If a custom domain is added later, set `base` to `/` and update `site`.
+
+## 2026-12-07
+
+### Podcast-first concept recorded
+
+The owner's earlier planning (ChatGPT, no longer available) concluded that the course should follow the podcast-course model (Russland.Journal, for German speakers) for Tagalog and English speakers. Recorded in docs/vision.md and on the About page. "Nothing similar exists for Tagalog" is phrased as "we are not aware of" because it has not been verified.
