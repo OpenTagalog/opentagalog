@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
 import ReviewBadge from "../../components/course/ReviewBadge.astro";
 
 const all = (await getCollection("course")).sort(
@@ -17,7 +18,7 @@ const all = (await getCollection("course")).sort(
         <h2>{level}, Unit {unit}</h2>
         {all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => (
           <article class="card">
-            <h3><a href={`/course/${l.id}/`}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /></h3>
+            <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /></h3>
             <p>{l.data.description}</p>
           </article>
         ))}

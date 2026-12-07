@@ -8,3 +8,4 @@
 - Added draft A0 Unit 1 lessons: Greetings, Introducing Yourself (need native review)
 - Added /flashcards page: cards generated from lesson vocabulary, Leitner spaced repetition in local storage
 - Migrated the greetings prototype into the course format and removed the legacy lessons collection
+- Added GitHub Pages deployment workflow and base-path-aware links

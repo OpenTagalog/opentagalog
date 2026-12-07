@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
 import ReviewBadge from "../../components/course/ReviewBadge.astro";
 import Vocabulary from "../../components/course/Vocabulary.astro";
 import Dialogue from "../../components/course/Dialogue.astro";
@@ -38,8 +39,8 @@ const { Content } = await render(lesson);
   <p class="muted">Audio buttons use your browser's text-to-speech voice. It is not a native speaker recording.</p>
 
   <nav aria-label="Lesson navigation" style="display:flex;justify-content:space-between;gap:1rem">
-    {prev ? <a href={`/course/${prev.id}/`}>&larr; {prev.data.title}</a> : <span />}
-    {next ? <a href={`/course/${next.id}/`}>{next.data.title} &rarr;</a> : <span />}
+    {prev ? <a href={url(`/course/${prev.id}/`)}>&larr; {prev.data.title}</a> : <span />}
+    {next ? <a href={url(`/course/${next.id}/`)}>{next.data.title} &rarr;</a> : <span />}
   </nav>
   <CourseScripts />
 </MainLayout>
