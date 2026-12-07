@@ -49,7 +49,7 @@ Astro's own `website/opentagalog/CLAUDE.md` suggests `astro dev --background`.
 - Beginner pronunciation uses simple English respelling (`koo-moos-TAH`), no IPA. IPA only in advanced dictionary or grammar pages.
 - Every Tagalog example has an English translation. Vocabulary has English, Tagalog, pronunciation.
 - Record non-obvious decisions in docs/decisions.md. Update CHANGELOG.md.
-- Small commits on feature branches. Do not push without the owner's approval.
+- Small commits on feature branches. Standing permission from the owner (2026-12-07): push, open PRs, merge to main and let the GitHub Pages deploy run without asking each time, so the live site always matches main. Still ask before force pushes, deleting existing content or history, or anything costing money.
 
 ## Licensing rules
 
