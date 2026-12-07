@@ -1,0 +1,5 @@
+---
+interface Props { status: "draft" | "reviewed" }
+const { status } = Astro.props;
+---
+{status === "draft" && <span class="badge" title="Written by AI. Not yet checked by a native speaker.">draft, needs native review</span>}

@@ -1,0 +1,28 @@
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
+import ReviewBadge from "../../components/course/ReviewBadge.astro";
+
+const all = (await getCollection("course")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
+);
+---
+<MainLayout title="Course">
+  <h1>Tagalog course</h1>
+  <p class="muted">From absolute beginner (A0) to independent user (B2). Early draft.</p>
+  {[...new Set(all.map((l) => `${l.data.level}|${l.data.unit}`))].map((g) => {
+    const [level, unit] = g.split("|");
+    return (
+      <section>
+        <h2>{level}, Unit {unit}</h2>
+        {all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => (
+          <article class="card">
+            <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /></h3>
+            <p>{l.data.description}</p>
+          </article>
+        ))}
+      </section>
+    );
+  })}
+</MainLayout>

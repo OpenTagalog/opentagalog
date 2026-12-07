@@ -1,0 +1,63 @@
+# Roadmap
+
+Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/vision.md](docs/vision.md); the 180-lesson outline is in [docs/course-plan.md](docs/course-plan.md).
+
+## Phase 0: Foundation
+
+- [x] Charter, educational standards, contributing guide, style guide
+- [x] Astro site with content collection, one draft lesson (greetings), basic components
+- [~] Project guide (CLAUDE.md), vision, roadmap
+
+## Phase 1: Content format and data schema
+
+- [~] Lesson schema (frontmatter: id, unit, level, order, objectives, review status)
+- [~] Structured data for vocabulary, sentences and exercises (single source of truth)
+- [ ] Review-status and audio-source fields on every Tagalog item
+- [ ] Validation script in scripts/ (runs in CI)
+- [ ] Move to the planned content/ folder layout if needed
+
+## Phase 2: Website skeleton and navigation
+
+- [~] Shared layout, header, footer, responsive CSS, dark mode
+- [ ] Course map (levels, units, lessons), previous/next navigation
+- [ ] Draft/review badges, search
+
+## Phase 3: A0 Unit 1, first complete unit
+
+- [~] Sample A0 unit: sounds and spelling, greetings, introductions
+- [ ] Pronunciation lessons
+- [ ] Vocabulary, dialogues, exercises, answer keys with explanations
+- [ ] Native speaker review of the unit
+
+## Phase 4: Exercise engine, flashcards, spaced repetition
+
+- [ ] Exercise types: multiple choice, fill in the blank, matching, ordering, typing
+- [x] Flashcards generated from vocabulary data (first version)
+- [~] Spaced repetition: simple Leitner boxes in local storage done; export/import missing
+
+## Phase 5: Mock exams
+
+- [ ] Exam format and scoring per level
+- [ ] Reading, listening, writing and speaking sections
+
+## Phase 6: Audio and listening
+
+- [ ] Audio file conventions and licensing (assets/audio)
+- [ ] Native recordings workflow; labelled TTS as fallback
+- [ ] Podcast-style listening episodes with transcripts and tasks
+
+## Phase 7: Gamification
+
+- [ ] Streaks, points, achievements (local only)
+- [ ] Games built on vocabulary data
+
+## Phase 8: PWA
+
+- [ ] Web manifest, service worker, offline lessons
+- [ ] Installable on phones
+
+## Phase 9: Levels A1 to B2
+
+- [ ] A1, A2, B1, B2 curricula mapped from docs/course-plan.md
+- [ ] Dictionary and grammar reference
+- [ ] Printable workbooks

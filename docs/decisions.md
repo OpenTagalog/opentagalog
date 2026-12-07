@@ -23,3 +23,21 @@ When the upstream issue is resolved, this decision should be revisited.
 - Store lessons as `.mdx`.
 - Use reusable components for vocabulary cards and quizzes.
 - Prefer HTML entities for UI icons instead of raw emoji in `.astro` files.
+## 2026-10-31
+
+### Lesson data format (`course` collection)
+
+- New collection `course` in `website/opentagalog/src/content.config.ts`, loaded from the repo-root `content/course/` (matches the README folder plan). Lessons are MDX: prose in the body, structured data (vocabulary, dialogues, exercises) in validated YAML frontmatter. Flashcards, quizzes and exams will be generated from the same data.
+- Every Tagalog item has `review: draft | reviewed` (default `draft`) and audio has `source: native | tts | none`. Draft items show a "draft, needs native review" badge.
+- The legacy `lessons` collection (src/content/lessons/greetings.mdx) is left untouched for now. Decision pending with the owner: migrate it into `course` and remove it.
+- Pages use the empty MainLayout, now filled in, with a new `site.css` (light and dark mode via CSS variables). Old `global.css` is unused by new pages.
+- Exercise answer keys ship to the browser so exercises work offline (PWA goal). This is acceptable for a free course.
+- Audio buttons use browser text-to-speech and are labelled as non-native.
+
+### Legacy prototype removed
+
+The prototype `lessons` collection, its pages and its components (LessonLayout, LessonCard, VocabularyCard, AudioButton, Quiz) were removed after the greetings lesson was migrated to `content/course/a0/001-greetings.mdx`. "Pakiusap" (listed as "Please" in the prototype) was not migrated because it needs native verification. `src/styles/global.css` is now unused.
+
+### Hosting on GitHub Pages
+
+The site is deployed by `.github/workflows/pages.yml` on every push to `main`, at https://opentagalog.github.io/opentagalog/. Astro `site` and `base` are set accordingly and all internal links go through `src/lib/url.ts`. If a custom domain is added later, set `base` to `/` and update `site`.

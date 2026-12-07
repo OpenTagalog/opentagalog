@@ -1,0 +1,46 @@
+---
+import { getCollection, render } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
+import ReviewBadge from "../../components/course/ReviewBadge.astro";
+import Vocabulary from "../../components/course/Vocabulary.astro";
+import Dialogue from "../../components/course/Dialogue.astro";
+import Exercise from "../../components/course/Exercise.astro";
+import CourseScripts from "../../components/course/CourseScripts.astro";
+
+export async function getStaticPaths() {
+  const all = (await getCollection("course")).sort(
+    (a, b) => a.data.unit - b.data.unit || a.data.order - b.data.order,
+  );
+  return all.map((lesson, i) => ({
+    params: { slug: lesson.id },
+    props: { lesson, prev: all[i - 1], next: all[i + 1] },
+  }));
+}
+
+const { lesson, prev, next } = Astro.props;
+const { data } = lesson;
+const { Content } = await render(lesson);
+---
+<MainLayout title={data.title} description={data.description}>
+  <p class="muted">{data.level}, Unit {data.unit}, Lesson {data.order}</p>
+  <h1>{data.title} <ReviewBadge status={data.review} /></h1>
+  <p>{data.description}</p>
+
+  <h2>Goals</h2>
+  <ul>{data.objectives.map((o) => <li>{o}</li>)}</ul>
+
+  <Content />
+
+  {data.vocabulary.length > 0 && (<><h2>Vocabulary</h2><Vocabulary items={data.vocabulary} /></>)}
+  {data.dialogues.length > 0 && (<><h2>Dialogue</h2>{data.dialogues.map((d) => <Dialogue dialogue={d} />)}</>)}
+  {data.exercises.length > 0 && (<><h2>Practice</h2>{data.exercises.map((ex, i) => <Exercise exercise={ex} number={i + 1} />)}</>)}
+
+  <p class="muted">Audio buttons use your browser's text-to-speech voice. It is not a native speaker recording.</p>
+
+  <nav aria-label="Lesson navigation" style="display:flex;justify-content:space-between;gap:1rem">
+    {prev ? <a href={url(`/course/${prev.id}/`)}>&larr; {prev.data.title}</a> : <span />}
+    {next ? <a href={url(`/course/${next.id}/`)}>{next.data.title} &rarr;</a> : <span />}
+  </nav>
+  <CourseScripts />
+</MainLayout>
