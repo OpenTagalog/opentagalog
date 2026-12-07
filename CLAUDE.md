@@ -36,6 +36,7 @@ Run from `website/opentagalog/`:
 ```bash
 npm install
 npm run dev       # dev server on localhost:4321
+npm run validate  # content checks (ids, audio files, pronunciation); runs in CI
 npm run build     # static build to dist/, must pass before every commit
 npm run preview
 ```

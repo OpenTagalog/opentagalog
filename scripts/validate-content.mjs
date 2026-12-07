@@ -1,0 +1,72 @@
+// Content checks that go beyond the Astro schema (which already runs on every build).
+// Usage: node scripts/validate-content.mjs   (or `npm run validate` in website/opentagalog)
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { join, relative, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const require = createRequire(join(root, "website/opentagalog/package.json"));
+const YAML = require("yaml");
+
+const courseDir = join(root, "content/course");
+const errors = [];
+const stats = { lessons: 0, items: 0, draft: 0 };
+
+function walk(dir) {
+    return readdirSync(dir).flatMap((name) => {
+        const p = join(dir, name);
+        return statSync(p).isDirectory() ? walk(p) : [p];
+    });
+}
+
+function checkAudio(file, where, audio) {
+    if (!audio) return;
+    if (audio.source === "native" && !audio.file) errors.push(`${file}: ${where} has native audio without a file`);
+    if (audio.file && !existsSync(join(root, "website/opentagalog/public", audio.file))) {
+        errors.push(`${file}: ${where} audio file not found: ${audio.file}`);
+    }
+}
+
+const seenOrder = new Set();
+
+for (const path of walk(courseDir).filter((p) => p.endsWith(".mdx"))) {
+    const file = relative(root, path);
+    const match = readFileSync(path, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    if (!match) { errors.push(`${file}: missing frontmatter`); continue; }
+    const data = YAML.parse(match[1]);
+    stats.lessons++;
+
+    const order = `${data.level}/${data.unit}/${data.order}`;
+    if (seenOrder.has(order)) errors.push(`${file}: duplicate level/unit/order ${order}`);
+    seenOrder.add(order);
+
+    const ids = new Set();
+    for (const group of ["vocabulary", "dialogues", "exercises"]) {
+        for (const item of data[group] ?? []) {
+            const key = `${group}:${item.id}`;
+            if (ids.has(key)) errors.push(`${file}: duplicate ${group} id "${item.id}"`);
+            ids.add(key);
+            stats.items++;
+            if ((item.review ?? "draft") === "draft") stats.draft++;
+            checkAudio(file, `${group} "${item.id}"`, item.audio);
+        }
+    }
+    for (const v of data.vocabulary ?? []) {
+        if (/[- ]/.test(v.pronunciation ?? "") && !/[A-Z]/.test(v.pronunciation)) {
+            errors.push(`${file}: vocabulary "${v.id}" pronunciation has no capitalised stressed syllable`);
+        }
+    }
+    for (const ex of data.exercises ?? []) {
+        if (ex.type === "fill-blank" && !ex.prompt.includes("___")) {
+            errors.push(`${file}: exercise "${ex.id}" fill-blank prompt has no ___ blank`);
+        }
+    }
+}
+
+console.log(`${stats.lessons} lessons, ${stats.items} items, ${stats.draft} still draft (need native review)`);
+if (errors.length) {
+    console.error(errors.map((e) => `ERROR ${e}`).join("\n"));
+    process.exit(1);
+}
+console.log("Content OK");

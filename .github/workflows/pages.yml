@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: website/opentagalog/package-lock.json
       - run: npm ci
         working-directory: website/opentagalog
+      - run: npm run validate
+        working-directory: website/opentagalog
       - run: npm run build
         working-directory: website/opentagalog
       - uses: actions/upload-pages-artifact@v3

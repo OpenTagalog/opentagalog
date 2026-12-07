@@ -114,7 +114,7 @@ Whenever possible, new vocabulary should reuse words already introduced in previ
 
 Use simple English pronunciation guides.
 
-Do not use the International Phonetic Alphabet (IPA) in beginner lessons.
+Do not rely on the International Phonetic Alphabet (IPA) in beginner lessons. It may appear as an optional extra column (see docs/decisions.md).
 
 Preferred:
 
