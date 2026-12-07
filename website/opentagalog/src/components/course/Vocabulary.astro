@@ -1,10 +1,11 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
+import { url } from "../../lib/url";
 const { items } = Astro.props;
 ---
 <table>
   <thead>
-    <tr><th>Tagalog</th><th>Pronunciation</th><th>IPA</th><th>English</th><th></th></tr>
+    <tr><th>Tagalog</th><th>Pronunciation</th><th>IPA <a href={url("/help/#ipa")} title="How to read IPA">(?)</a></th><th>English</th><th></th></tr>
   </thead>
   <tbody>
     {items.map((v) => (

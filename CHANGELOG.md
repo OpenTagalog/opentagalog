@@ -12,3 +12,4 @@
 - Wrote the About page and recorded the podcast-first concept in docs/vision.md
 - Added scripts/validate-content.mjs (`npm run validate`) and ran it in CI
 - Added optional IPA field and Unit 0 lesson "Sounds, Stress and Length"
+- Added Help page (how to read pronunciation guides and IPA) and nav link

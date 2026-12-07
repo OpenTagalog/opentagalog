@@ -1,0 +1,63 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+---
+<MainLayout title="Help" description="How to read the pronunciation guides and IPA used in Open Tagalog.">
+  <h1>Help</h1>
+  <ul>
+    <li><a href="#pronunciation">Pronunciation guides</a></li>
+    <li><a href="#ipa">How to read IPA</a></li>
+    <li><a href="#draft">What does "draft" mean?</a></li>
+  </ul>
+  <p class="muted">More topics will be added here as the course grows.</p>
+
+  <h2 id="pronunciation">Pronunciation guides</h2>
+  <p>
+    Next to every word you will see a respelling such as <strong>oo-MA-ga</strong>. Read it syllable by syllable. The syllable in <strong>capital letters</strong> is the stressed one: say it a little louder and hold it a little longer. This is the easiest guide and enough to get started.
+  </p>
+
+  <h2 id="ipa">How to read IPA</h2>
+  <p>
+    The IPA column is optional. IPA is the International Phonetic Alphabet, a worldwide standard in which each symbol always stands for the same sound. You can ignore it at first and come back when you want more precision.
+  </p>
+
+  <h3>The slashes</h3>
+  <p>
+    <strong>/ /</strong> only mean "this is a pronunciation, not a spelling". The slashes are not pronounced. A transcription between <strong>[ ]</strong> is more detailed, but the idea is the same.
+  </p>
+
+  <h3>The symbols you will meet</h3>
+  <table>
+    <thead><tr><th>Symbol</th><th>Name</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><strong>ˈ</strong></td><td>stress mark</td><td>The syllable <em>after</em> it is stressed: louder and held longer. It is not pronounced itself.</td></tr>
+      <tr><td><strong>ː</strong></td><td>length mark</td><td>The sound before it is held longer.</td></tr>
+      <tr><td><strong>ʔ</strong></td><td>glottal stop</td><td>A tiny catch in the throat, like the break in the English "uh-oh".</td></tr>
+      <tr><td><strong>ŋ</strong></td><td>"ng"</td><td>The sound at the end of the English word "sing". Not an "n" followed by a "g".</td></tr>
+      <tr><td><strong>ɡ</strong></td><td>"g"</td><td>The hard "g" of "go".</td></tr>
+      <tr><td><strong>a e i o u</strong></td><td>vowels</td><td>Approximately: a as in "father", e as in "bed", i as in "see", o as in "more", u as in "moon". Short and steady, with no gliding.</td></tr>
+    </tbody>
+  </table>
+  <p>Consonants such as m, n, k, s, t, p, b, d, l, h and w are very close to their English sounds.</p>
+
+  <h3>Worked example: /ʔuˈmaɡa/ (morning)</h3>
+  <ol>
+    <li><strong>ʔ</strong>: a small catch before the first vowel.</li>
+    <li><strong>u</strong>: "oo", as in "moon".</li>
+    <li><strong>ˈma</strong>: the stress mark sits before <em>ma</em>, so <em>ma</em> is the stressed syllable. Say it louder and a little longer.</li>
+    <li><strong>ɡa</strong>: "ga", as in "garden".</li>
+  </ol>
+  <p>Together: <strong>oo-MA-ga</strong>, the same as the respelling.</p>
+
+  <h3>Worked example: /maɡanˈdaŋ/ (the "magandang" of "magandang umaga")</h3>
+  <p>
+    <strong>ma</strong> + <strong>ɡan</strong> + stressed <strong>ˈdaŋ</strong>, the last syllable ending in the "ng" of "sing": <strong>ma-gan-DANG</strong>, with the final "ng" as in "sing".
+  </p>
+  <p class="muted">
+    A space inside the slashes separates words, so /maɡanˈdaŋ ʔuˈmaɡa/ is the two words "magandang umaga".
+  </p>
+
+  <h2 id="draft">What does "draft, needs native review" mean?</h2>
+  <p>
+    Open Tagalog is at an early stage. Text and pronunciation notes were written with AI assistance and have not yet been checked by a native or fluent speaker. Treat them as helpful but unconfirmed, and please tell us about any mistake. The badge disappears once an item has been reviewed.
+  </p>
+</MainLayout>
