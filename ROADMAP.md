@@ -13,7 +13,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 - [~] Lesson schema (frontmatter: id, unit, level, order, objectives, review status)
 - [~] Structured data for vocabulary, sentences and exercises (single source of truth)
 - [ ] Review-status and audio-source fields on every Tagalog item
-- [ ] Validation script in scripts/ (runs in CI)
+- [x] Validation script in scripts/ (runs in CI before every build)
 - [ ] Move to the planned content/ folder layout if needed
 
 ## Phase 2: Website skeleton and navigation
@@ -25,7 +25,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 ## Phase 3: A0 Unit 1, first complete unit
 
 - [~] Sample A0 unit: sounds and spelling, greetings, introductions
-- [ ] Pronunciation lessons
+- [~] Pronunciation lessons: Unit 0 "Sounds, Stress and Length" drafted
 - [ ] Vocabulary, dialogues, exercises, answer keys with explanations
 - [ ] Native speaker review of the unit
 

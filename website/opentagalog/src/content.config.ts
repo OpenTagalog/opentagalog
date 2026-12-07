@@ -17,6 +17,7 @@ const vocabulary = z.object({
     tagalog: z.string(),
     english: z.string(),
     pronunciation: z.string(),
+    ipa: z.string().optional(), // IPA, e.g. /ʔuˈmaɡa/; stress ˈ, length ː, glottal stop ʔ
     pos: z.string().optional(),
     register: z.enum(["formal", "neutral", "casual"]).optional(),
     note: z.string().optional(),
@@ -76,7 +77,7 @@ const course = defineCollection({
             title: z.string(),
             description: z.string(),
             level: z.enum(["A0", "A1", "A2", "B1", "B2"]),
-            unit: z.number().int().positive(),
+            unit: z.number().int().min(0), // 0 = sounds and spelling
             order: z.number().int().positive(),
             objectives: z.array(z.string()).min(1),
             review,

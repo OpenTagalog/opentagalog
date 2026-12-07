@@ -10,3 +10,5 @@
 - Migrated the greetings prototype into the course format and removed the legacy lessons collection
 - Added GitHub Pages deployment workflow and base-path-aware links
 - Wrote the About page and recorded the podcast-first concept in docs/vision.md
+- Added scripts/validate-content.mjs (`npm run validate`) and ran it in CI
+- Added optional IPA field and Unit 0 lesson "Sounds, Stress and Length"

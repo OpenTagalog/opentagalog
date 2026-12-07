@@ -47,3 +47,7 @@ The site is deployed by `.github/workflows/pages.yml` on every push to `main`, a
 ### Podcast-first concept recorded
 
 The owner's earlier planning (ChatGPT, no longer available) concluded that the course should follow the podcast-course model (Russland.Journal, for German speakers) for Tagalog and English speakers. Recorded in docs/vision.md and on the About page. "Nothing similar exists for Tagalog" is phrased as "we are not aware of" because it has not been verified.
+
+### Pronunciation notation
+
+Stress and length matter in Tagalog (for example `BA-ka` cow vs `ba-KA` maybe). The course uses the English-style respelling with capitals for the stressed syllable, and an optional IPA column (stress ˈ, length ː, glottal stop ʔ), added on the owner's request. This relaxes the earlier "no IPA in beginner lessons" rule: IPA stays optional and secondary. All IPA is draft until natively reviewed. Unit 0 holds the sounds and spelling lessons.
