@@ -1,0 +1,50 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+---
+<MainLayout title="About" description="Open Tagalog is a free, podcast-style Tagalog course for English speakers, from A0 to B2.">
+  <h1>About Open Tagalog</h1>
+  <p>
+    <strong>Making Tagalog accessible to everyone, everywhere.</strong>
+    Open Tagalog is a free and open educational resource for learning Tagalog, from absolute beginner (A0, not one word) to independent user (B2).
+  </p>
+
+  <h2>The idea: learn by listening, in a structured path</h2>
+  <p>
+    Open Tagalog is built around short, listenable lessons in the style of the best podcast courses for other languages, such as <a href="https://www.russlandjournal.de/russisch-lernen/podcast/">Russland.Journal</a> for learning Russian, which is made for German speakers. Each episode centres on a short dialogue with a transcript, translation, key vocabulary and a few comprehension tasks.
+  </p>
+  <p>
+    We are not aware of a comparable free, podcast-style course for Tagalog. We want to fill that gap, and to go further than a podcast alone by placing every episode in a complete learning path:
+  </p>
+  <ul>
+    <li>Lectures and grammar explained in plain English, with the reasons behind the rules</li>
+    <li>Vocabulary, pronunciation guides and audio</li>
+    <li>Exercises with answer keys that explain why an answer is right</li>
+    <li>Flashcards and spaced repetition, quizzes and games</li>
+    <li>Mock exams for every level</li>
+  </ul>
+  <p>
+    We are not copying <a href="https://www.russlandjournal.de/russisch-lernen/podcast/">Russland.Journal</a> or any other course: its content, texts and recordings are theirs. We simply think the concept is excellent, because listening to real dialogues, step by step, is a very effective way to learn a language. Everything on Open Tagalog is written from scratch for Tagalog.
+  </p>
+
+  <h2>Open by design</h2>
+  <ul>
+    <li>Free forever, with no paywalls and no required account</li>
+    <li>Content licensed CC BY-SA 4.0, code licensed MIT</li>
+    <li>Works on desktop and mobile; a phone app (starting as an installable web app) may follow</li>
+    <li>Written once and reused everywhere: lessons, flashcards, quizzes and exams come from the same data</li>
+  </ul>
+
+  <h2>Where we are</h2>
+  <p>
+    The project is at an early stage. Only a first small unit exists, and everything is marked <span class="badge">draft, needs native review</span> until a native or fluent speaker has checked it. Audio buttons currently use your browser's synthetic voice, not a native speaker. Real recordings are planned.
+  </p>
+
+  <h2>Help wanted</h2>
+  <p>
+    Native Tagalog speakers for review and recordings, teachers, learners and developers are welcome. See the
+    <a href="https://github.com/OpenTagalog/opentagalog">project on GitHub</a>
+    and the <a href="https://github.com/OpenTagalog/opentagalog/blob/main/ROADMAP.md">roadmap</a>.
+    Ready to start? <a href={url("/course/")}>Go to the course</a>.
+  </p>
+</MainLayout>
