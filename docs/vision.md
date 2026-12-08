@@ -25,7 +25,7 @@ The course is podcast-first. The format is inspired by courses such as Russland.
 - **Open formats.** Markdown/MDX and YAML/JSON validated by a schema. No proprietary backend.
 - **No required accounts.** Progress is stored locally in the browser (export/import possible). Optional sync later, never required.
 - **Quality gates.** Every Tagalog item has a review status. Nothing is marked reviewed until a native or fluent speaker has checked it.
-- **Honest audio.** Native recordings are preferred. Text-to-speech may be used only when labelled as such.
+- **Honest audio.** Only native speaker recordings are played. No computer voice, because it gets Tagalog stress wrong.
 
 ## Levels
 

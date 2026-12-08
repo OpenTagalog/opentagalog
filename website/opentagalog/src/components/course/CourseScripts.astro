@@ -1,16 +1,6 @@
 <script>
   import { load, recordExercise, setCompleted } from "../../scripts/progress";
 
-  // Audio: browser text-to-speech only. It is NOT native speech.
-  document.querySelectorAll<HTMLElement>("[data-speak]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const u = new SpeechSynthesisUtterance(btn.dataset.speak);
-      u.lang = "fil-PH";
-      u.rate = 0.8;
-      speechSynthesis.speak(u);
-    });
-  });
-
   const progress = load();
 
   document.querySelectorAll<HTMLElement>(".exercise").forEach((box) => {

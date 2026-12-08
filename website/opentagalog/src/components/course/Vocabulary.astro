@@ -5,7 +5,7 @@ const { items } = Astro.props;
 ---
 <table>
   <thead>
-    <tr><th>Tagalog</th><th>Pronunciation</th><th>IPA <a href={url("/help/#ipa")} title="How to read IPA">(?)</a></th><th>English</th><th></th></tr>
+    <tr><th>Tagalog</th><th>Pronunciation</th><th>IPA <a href={url("/help/#ipa")} title="How to read IPA">(?)</a></th><th>English</th></tr>
   </thead>
   <tbody>
     {items.map((v) => (
@@ -14,9 +14,6 @@ const { items } = Astro.props;
         <td>{v.pronunciation}</td>
         <td>{v.ipa ?? ""}</td>
         <td>{v.english}{v.note && <span class="muted"> ({v.note})</span>}</td>
-        <td>
-          <button type="button" data-speak={v.tagalog} aria-label={`Listen to ${v.tagalog}`}>&#128266;</button>
-        </td>
       </tr>
     ))}
   </tbody>
