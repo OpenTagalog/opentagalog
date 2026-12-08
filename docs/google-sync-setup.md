@@ -23,6 +23,8 @@ The code for optional progress sync through the learner's own Google Drive is bu
 
 Per exercise the newest answer wins. A lesson counts as completed if it is completed on either side. Un-completing a lesson on one device therefore does not propagate (known limitation of version 1).
 
-## Status
+## Status (2026-12-08)
 
-Not yet tested against real Google sign-in because no client ID exists. The merge logic is tested.
+Google Cloud project `open-tagalog` is set up: Drive API enabled, consent screen branded with the home page and privacy policy, scope `drive.appdata` (listed as non-sensitive), OAuth client "Open Tagalog website" (Web application, origin https://opentagalog.github.io). The public client ID is in `src/lib/config.ts`. No client secret is used or stored; never commit one.
+
+The app is still in "Testing" mode, so only listed test users can sign in. Publish it on the Audience page of Google Auth Platform to open it to every learner. Real sign-in has not been tested yet. The merge logic is tested.
