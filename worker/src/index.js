@@ -15,14 +15,15 @@
 //   record  record and re-record in the browser
 //   files   download a recording for editing, and upload an edited file
 //   delete  remove a recording
-// The admin always has every right.
+//   admin   manage this list and everyone's rights (implies all the others)
+// The admin set on the server always has every right and cannot be edited.
 
 const MAX_BYTES = 8 * 1024 * 1024; // a spoken word or sentence as lossless FLAC is far smaller
 const SESSION_DAYS = 30;
 const MAX_PEOPLE = 200; // stops anyone filling the list by signing in with many accounts
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
 const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399";
-const RIGHTS = ["record", "files", "delete"];
+const RIGHTS = ["record", "files", "delete", "admin"];
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -101,16 +102,18 @@ const getPeople = async (env) => (await env.AUDIO.get("people", "json")) ?? {};
 const putPeople = (env, people) => env.AUDIO.put("people", JSON.stringify(people));
 const getManifest = async (env) => (await env.AUDIO.get("manifest", "json")) ?? {};
 
-const noRights = () => ({ record: false, files: false, delete: false });
+const noRights = () => ({ record: false, files: false, delete: false, admin: false });
+const allRights = () => ({ record: true, files: true, delete: true, admin: true });
 
 function cleanRights(input) {
     const out = noRights();
     for (const r of RIGHTS) out[r] = input?.[r] === true;
-    return out;
+    // An admin has every right.
+    return out.admin ? allRights() : out;
 }
 
 function rightsOf(env, people, email) {
-    if (email && email === normEmail(env.ADMIN_EMAIL)) return { record: true, files: true, delete: true };
+    if (email && email === normEmail(env.ADMIN_EMAIL)) return allRights();
     const p = people[email];
     if (!p) return noRights();
     if (p.rights) return cleanRights(p.rights);
@@ -119,7 +122,7 @@ function rightsOf(env, people, email) {
 }
 
 const roleOf = (env, email, rights) =>
-    email === normEmail(env.ADMIN_EMAIL) ? "admin" : RIGHTS.some((r) => rights[r]) ? "native" : "none";
+    email === normEmail(env.ADMIN_EMAIL) || rights.admin ? "admin" : RIGHTS.some((r) => rights[r]) ? "native" : "none";
 
 async function who(env, request) {
     const header = request.headers.get("Authorization") ?? "";
@@ -197,7 +200,7 @@ async function route(request, env) {
             people[email] = { rights: noRights(), addedAt: Date.now() };
         }
         if (people[email]) people[email].lastAt = Date.now();
-        else if (isAdmin) people[email] = { rights: { record: true, files: true, delete: true }, addedAt: Date.now(), lastAt: Date.now() };
+        else if (isAdmin) people[email] = { rights: allRights(), addedAt: Date.now(), lastAt: Date.now() };
         await putPeople(env, people);
         const rights = rightsOf(env, people, email);
         return json({ token: await makeSession(env, email), ...summary({ email, rights, role: roleOf(env, email, rights), consent: !!people[email]?.consentAt }) });

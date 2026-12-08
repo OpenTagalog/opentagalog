@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorders: an **Admin** checkbox in the people table lets the admin appoint further admins (they manage the list and rights, never the server admin); a "Recorders" link appears in the main menu for people who have a session and some right
+
 - Added 20 more drafted "Kitchen & Table" words (sandok, siyansi, sumpit, pinggan, sangkalan, kudkuran, salaan, kalan, hurno, kaserola, kawa, takure, pitsel, bandeha, lusong, lababo, gripo, garapon, bote, palamigan); 5 flagged `check`
 
 - Added a drafted "Kitchen & Table" dictionary topic (12 words: kutsara, tinidor, kutsilyo, plato, mangkok, baso, tasa, kawali, kaldero, palayok, kusina, mesa), source `ai-draft`, all `review: draft`, no respelling until a native speaker confirms stress

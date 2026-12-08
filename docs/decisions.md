@@ -105,3 +105,9 @@ Change from the plan: recordings are stored in Cloudflare KV rather than committ
 Recordings are stored as FLAC (compressed lossless, mono 44.1 kHz 16 bit), encoded in the browser with `@audio/encode-flac` (libFLAC compiled to WebAssembly, MIT, loaded only when someone records). Browsers play FLAC natively, so no server conversion is needed. People with the **Files** right can download a recording, edit it in any audio editor and upload the edited FLAC or WAV; the service checks the file's real format and size.
 
 The earlier single "native speaker" role became three rights set per person by the admin: **Record**, **Files**, **Delete**. Anyone who signs in on the Recorders page is listed (capped at 200) with no rights until ticked, which gives the admin a dashboard of who signed in without asking for email addresses by hand. This stores the email of people who choose to sign in there, so the privacy page says so. Learners never sign in to the service. Rights are enforced by the service on every request; the pages additionally re-check them on load so the buttons follow changes. The worker keeps accepting entries from before rights existed. Tests: 44 checks in `scripts/test-worker.mjs`.
+
+## 2026-12-10
+
+**Decision:** more than one admin is possible through an `admin` right in the people list; the admin set as a server secret stays the only account that cannot be edited or removed.
+
+**Why:** the owner wanted to appoint a second admin. Keeping the secret admin as an unchangeable root means nobody can lock the owner out. An admin right implies all other rights.
