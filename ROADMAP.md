@@ -25,7 +25,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 ## Phase 3: A0 Unit 1, first complete unit
 
 - [~] Sample A0 unit: sounds and spelling, greetings, introductions
-- [~] Pronunciation lessons: Unit 0 "Sounds, Stress and Length" drafted
+- [~] Pronunciation lessons: Unit 0 drafted (Sounds, Stress and Length; The Five Vowels; The Abakada). Consonant sounds and spelling rules still to write
 - [ ] Vocabulary, dialogues, exercises, answer keys with explanations
 - [ ] Native speaker review of the unit
 
