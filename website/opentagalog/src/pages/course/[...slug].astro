@@ -34,7 +34,12 @@ const { Content } = await render(lesson);
 
   {data.vocabulary.length > 0 && (<><h2>Vocabulary</h2><Vocabulary items={data.vocabulary} /></>)}
   {data.dialogues.length > 0 && (<><h2>Dialogue</h2>{data.dialogues.map((d) => <Dialogue dialogue={d} />)}</>)}
-  {data.exercises.length > 0 && (<><h2>Practice</h2>{data.exercises.map((ex, i) => <Exercise exercise={ex} number={i + 1} />)}</>)}
+  {data.exercises.length > 0 && (<><h2>Practice</h2>{data.exercises.map((ex, i) => <Exercise exercise={ex} number={i + 1} lessonId={lesson.id} />)}</>)}
+
+  <p>
+    <button type="button" id="complete" data-lesson={lesson.id} aria-pressed="false">Mark lesson as completed</button>
+    <span class="muted" id="complete-note"></span>
+  </p>
 
   <p class="muted">Audio buttons use your browser's text-to-speech voice. It is not a native speaker recording.</p>
 

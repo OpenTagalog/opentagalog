@@ -48,6 +48,8 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 
 ## Phase 7: Gamification
 
+- [x] Local progress: completed lessons and exercise answers saved in the browser, with backup export/import (/progress)
+- [ ] Optional account sync (opt-in, never required; see docs/decisions.md)
 - [ ] Streaks, points, achievements (local only)
 - [ ] Games built on vocabulary data
 
