@@ -1,0 +1,222 @@
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../layouts/MainLayout.astro";
+import { loadDictionary } from "../lib/dictionary";
+
+const { entries, lessonOrder } = await loadDictionary();
+const episodes = await getCollection("episodes");
+const lessons = await getCollection("course");
+
+// Everything that can carry a recording, with course material first so speakers record what learners meet first.
+const rank = new Map(lessonOrder.map((l, i) => [l.id, i]));
+const wordRank = (e: (typeof entries)[number]) => (e.lessons.length ? Math.min(...e.lessons.map((l) => rank.get(l.id) ?? 999)) : 1000);
+const todo = [
+  ...entries
+    .filter((e) => !e.sensitive)
+    .sort((a, b) => wordRank(a) - wordRank(b) || a.tagalog.localeCompare(b.tagalog))
+    .map((e) => ({ key: e.id, label: e.tagalog, detail: `${e.english}${e.pronunciation ? ` (${e.pronunciation})` : ""}`, group: e.lessons.length ? "course" : "dictionary" })),
+  ...episodes.flatMap((ep) =>
+    ep.data.transcript.map((l, i) => ({ key: `line/episode/${ep.id}#${i}`, label: l.tagalog, detail: `${ep.data.title}: ${l.english}`, group: "course" })),
+  ),
+  ...lessons.flatMap((l) =>
+    l.data.dialogues.flatMap((d) => d.lines.map((line, i) => ({ key: `line/${l.id}#${d.id}-${i}`, label: line.tagalog, detail: `${l.data.title}: ${line.english}`, group: "course" }))),
+  ),
+];
+---
+<MainLayout title="Recorders" description="Sign in to record native speaker audio for Open Tagalog.">
+  <h1>Recorders</h1>
+  <p>
+    Open Tagalog plays only <strong>native speaker recordings</strong>, never a computer voice. This page is for the admin and the native speakers they appoint. Learners do not need to sign in to listen.
+  </p>
+
+  <div id="app" data-todo={JSON.stringify(todo)}>
+    <p id="disabled" hidden class="muted">Recording is not switched on yet.</p>
+
+    <section id="signin" hidden class="card">
+      <h2 style="margin-top:0">Sign in</h2>
+      <p class="muted">Use the Google account the admin added. Your Google details are only used to check that you are a recorder.</p>
+      <div id="gbutton"></div>
+      <p id="signin-msg" role="status" class="muted"></p>
+    </section>
+
+    <section id="me" hidden class="card">
+      <p id="who"></p>
+      <p><button type="button" id="signout">Sign out</button></p>
+    </section>
+
+    <section id="recorder" hidden>
+      <h2>To record</h2>
+      <p class="muted">
+        Tap <strong>+</strong> next to a word, say it as you would to a learner, listen back and save. Words that already have a recording show a play button and a re-record button.
+      </p>
+      <p>
+        <label for="show">Show</label>
+        <select id="show" style="min-height:2.5rem">
+          <option value="todo">Still to record</option>
+          <option value="all">Everything</option>
+        </select>
+        <label for="from" style="margin-left:1rem">From</label>
+        <select id="from" style="min-height:2.5rem">
+          <option value="course">Course words and lines first</option>
+          <option value="all">Whole dictionary</option>
+        </select>
+      </p>
+      <p id="progress" class="muted" role="status"></p>
+      <div id="list"></div>
+      <p><button type="button" id="more" hidden>Show more</button></p>
+    </section>
+
+    <section id="admin" hidden>
+      <h2>Native speakers</h2>
+      <p class="muted">Only people listed here, and you, can record. Remove someone and their access stops at once.</p>
+      <table>
+        <thead><tr><th>Email</th><th>Recordings</th><th>Agreed to terms</th><th>Last active</th><th></th></tr></thead>
+        <tbody id="people"></tbody>
+      </table>
+      <form id="add-form" style="margin-top:0.75rem">
+        <label for="add-email">Add a native speaker (their Google email)</label><br />
+        <input id="add-email" type="email" required style="min-height:2.5rem;width:100%;max-width:24rem;padding:0 0.6rem" />
+        <button type="submit">Add</button>
+      </form>
+      <p id="admin-msg" role="status" class="muted"></p>
+    </section>
+  </div>
+</MainLayout>
+
+<script>
+  import {
+    audioEnabled, authed, canRecord, loadManifest, refreshAudio, refreshSession,
+    renderGoogleButton, saveSession, type Session,
+  } from "../scripts/audio";
+
+  type Item = { key: string; label: string; detail: string; group: string };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const todo: Item[] = JSON.parse($("app").dataset.todo ?? "[]");
+  const PAGE = 40;
+  let shown = PAGE;
+
+  const el = (tag: string, text?: string) => {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+
+  async function renderList() {
+    const manifest = await loadManifest();
+    const showAll = $<HTMLSelectElement>("show").value === "all";
+    const course = $<HTMLSelectElement>("from").value === "course";
+    const pool = todo.filter((i) => (course ? i.group === "course" : true));
+    const done = pool.filter((i) => manifest[i.key]).length;
+    $("progress").textContent = `${done} of ${pool.length} recorded.`;
+    const rows = pool.filter((i) => showAll || !manifest[i.key]);
+    const list = $("list");
+    list.replaceChildren(
+      ...(rows.length === 0
+        ? [el("p", showAll ? "Nothing here." : "Everything in this list has a recording. Thank you!")]
+        : rows.slice(0, shown).map((i) => {
+            const row = el("div");
+            row.className = "dict-entry";
+            const main = el("div");
+            main.className = "main";
+            const a = el("span", i.label);
+            a.className = "a";
+            a.lang = "fil";
+            const slot = el("span");
+            slot.className = "audio-slot";
+            slot.dataset.audioKey = i.key;
+            slot.dataset.audioLabel = i.label;
+            slot.dataset.audioDetail = i.detail;
+            const b = el("span", i.detail);
+            b.className = "muted";
+            main.append(a, slot, b);
+            row.append(main);
+            return row;
+          })),
+    );
+    $("more").hidden = rows.length <= shown;
+    await refreshAudio(list);
+  }
+
+  function showSession(s: Session | null) {
+    $("signin").hidden = !!s;
+    $("me").hidden = !s;
+    $("recorder").hidden = !canRecord(s);
+    $("admin").hidden = s?.role !== "admin";
+    if (s) {
+      $("who").textContent =
+        s.role === "none"
+          ? `Signed in as ${s.email}. This account is not a recorder yet. Ask the admin to add your Google email.`
+          : `Signed in as ${s.email} (${s.role === "admin" ? "admin" : "native speaker"}).`;
+    }
+    if (canRecord(s)) void renderList();
+    if (s?.role === "admin") void renderPeople();
+  }
+
+  async function renderPeople() {
+    const res = await authed("/people");
+    if (!res.ok) return;
+    const { people } = await res.json();
+    const when = (t?: number) => (t ? new Date(t).toLocaleDateString() : "-");
+    $("people").replaceChildren(
+      ...(people.length === 0
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="5" class="muted">No native speakers yet.</td>' })]
+        : people.map((p: any) => {
+            const tr = el("tr");
+            const remove = el("button", "Remove");
+            remove.type = "button";
+            remove.addEventListener("click", async () => {
+              if (!confirm(`Remove ${p.email}? They will no longer be able to record.`)) return;
+              await authed(`/people?email=${encodeURIComponent(p.email)}`, { method: "DELETE" });
+              void renderPeople();
+            });
+            const cells = [p.email, String(p.count ?? 0), p.consentAt ? when(p.consentAt) : "not yet", when(p.lastAt)].map((t) => el("td", t));
+            const last = el("td");
+            last.append(remove);
+            tr.append(...cells, last);
+            return tr;
+          })),
+    );
+  }
+
+  $("add-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = $<HTMLInputElement>("add-email");
+    const res = await authed("/people", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: input.value }) });
+    $("admin-msg").textContent = res.ok ? `Added ${input.value}. Tell them to sign in on this page.` : ((await res.json()).error ?? "Could not add.");
+    if (res.ok) input.value = "";
+    void renderPeople();
+  });
+
+  $("signout").addEventListener("click", () => {
+    saveSession(null);
+    showSession(null);
+  });
+  [$("show"), $("from")].forEach((s) =>
+    s.addEventListener("change", () => {
+      shown = PAGE;
+      void renderList();
+    }),
+  );
+  $("more").addEventListener("click", () => {
+    shown += PAGE;
+    void renderList();
+  });
+
+  async function start() {
+    if (!audioEnabled()) {
+      $("disabled").hidden = false;
+      return;
+    }
+    const s = await refreshSession();
+    showSession(s);
+    if (!s) {
+      $("signin").hidden = false;
+      await renderGoogleButton(
+        $("gbutton"),
+        (session) => showSession(session),
+        (m) => ($("signin-msg").textContent = m),
+      ).catch((e) => ($("signin-msg").textContent = String(e.message ?? e)));
+    }
+  }
+  void start();
+</script>

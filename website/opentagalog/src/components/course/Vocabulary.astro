@@ -1,16 +1,16 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
 import { url } from "../../lib/url";
-const { items } = Astro.props;
+const { items, audioKeys } = Astro.props;
 ---
 <table>
   <thead>
     <tr><th>Tagalog</th><th>Pronunciation</th><th>IPA <a href={url("/help/#ipa")} title="How to read IPA">(?)</a></th><th>English</th></tr>
   </thead>
   <tbody>
-    {items.map((v) => (
+    {items.map((v, i) => (
       <tr>
-        <td><strong lang="fil">{v.tagalog}</strong> {v.review === "draft" && <ReviewBadge status="draft" />}</td>
+        <td><strong lang="fil">{v.tagalog}</strong> {audioKeys?.[i] && <span class="audio-slot" data-audio-key={audioKeys[i]} data-audio-label={v.tagalog} data-audio-detail={`${v.english} (${v.pronunciation})`}></span>} {v.review === "draft" && <ReviewBadge status="draft" />}</td>
         <td>{v.pronunciation}</td>
         <td>{v.ipa ?? ""}</td>
         <td>{v.english}{v.note && <span class="muted"> ({v.note})</span>}</td>

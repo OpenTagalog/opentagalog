@@ -4,7 +4,7 @@ import { url } from "../lib/url";
 ---
 <MainLayout title="Privacy" description="What Open Tagalog stores, and what it does not.">
   <h1>Privacy policy</h1>
-  <p class="muted">Last updated: 9 December 2026</p>
+  <p class="muted">Last updated: 10 December 2026</p>
 
   <p>
     Open Tagalog is a free educational project. You do not need an account, and we collect as little as possible.
@@ -14,7 +14,7 @@ import { url } from "../lib/url";
   <ul>
     <li>No accounts are required to learn.</li>
     <li>No advertising and no analytics or tracking scripts.</li>
-    <li>We run no server that stores your data. The site consists of static pages.</li>
+    <li>We store no learner data on any server. The site consists of static pages, plus a small audio service that only recorders ever sign in to.</li>
   </ul>
 
   <h2>What is stored on your device</h2>
@@ -40,6 +40,14 @@ import { url } from "../lib/url";
   </ul>
   <p>
     Open Tagalog's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. The data is used only to provide the progress sync you asked for, and is not shared, sold or used for advertising.
+  </p>
+
+  <h2>Native speaker recordings</h2>
+  <p>
+    Recordings are played from a small audio service on Cloudflare. When a page with audio loads, your browser asks that service which recordings exist and fetches the ones you play, so Cloudflare may process technical data such as your IP address, as any host does. Nothing about you is stored by us: learners are never asked to sign in to listen.
+  </p>
+  <p>
+    The admin and appointed native speakers sign in with Google to record. We check only that the Google account matches an allowed email address, and we store the email address, the date the speaker agreed to the recording terms, a count of recordings and the date of last activity, for as long as the person is a recorder. Recordings are a person's voice. Each speaker agrees that their recordings are published under CC BY-SA 4.0, and can ask the admin to remove them at any time.
   </p>
 
   <h2>Contact</h2>

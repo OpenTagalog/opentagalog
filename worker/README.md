@@ -1,0 +1,24 @@
+# Audio service
+
+A small Cloudflare Worker that stores native speaker recordings and checks who may record. See [docs/native-audio-plan.md](../docs/native-audio-plan.md) for the design.
+
+- `src/index.js`: the whole service (about 250 lines).
+- Tests: `npm test` in `website/opentagalog` runs `scripts/test-worker.mjs` against the real code with an in-memory store.
+- Local trial: `node scripts/dev-audio-server.mjs` starts it on port 8787 with a stand-in for Google's token check (never deploy that script).
+
+## Deploy (one time)
+
+1. Free Cloudflare account, then from this folder: `npm install`, `npx wrangler login`.
+2. `npx wrangler kv namespace create AUDIO`, and put the printed id in `wrangler.toml`.
+3. Secrets, each entered when asked: `npx wrangler secret put ADMIN_EMAIL` (the admin's Google email) and `npx wrangler secret put SESSION_SECRET` (any long random string).
+4. `npx wrangler deploy`. Put the printed address in `website/opentagalog/src/lib/config.ts` as `AUDIO_API`.
+
+## What it stores
+
+| KV key | Content |
+|--------|---------|
+| `a:<key>` | one recording (22 kHz mono WAV) |
+| `manifest` | which keys have a recording, and its version |
+| `people` | appointed native speakers: email, consent time, recording count, last active |
+
+Learners are never registered or logged here.

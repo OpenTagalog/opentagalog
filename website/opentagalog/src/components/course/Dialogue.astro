@@ -1,12 +1,12 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
-const { dialogue } = Astro.props;
+const { dialogue, lessonId } = Astro.props;
 ---
 <section class="card">
   <h3>{dialogue.title} <ReviewBadge status={dialogue.review} /></h3>
-  {dialogue.lines.map((line) => (
+  {dialogue.lines.map((line, i) => (
     <p>
-      <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span> <br />
+      <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span> <span class="audio-slot" data-audio-key={`line/${lessonId}#${dialogue.id}-${i}`} data-audio-label={line.tagalog} data-audio-detail={line.english}></span><br />
       <span class="muted">{line.english}</span>
     </p>
   ))}

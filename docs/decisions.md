@@ -93,3 +93,9 @@ Flashcards now use the merged dictionary (`src/lib/dictionary.ts`), so a card ex
 ### No computer voice
 
 Browser text-to-speech was removed everywhere (lessons, episodes, dictionary, flashcards). It pronounced BA-ka and ba-KA the same, which teaches the wrong thing in a course that depends on stress. Until native speaker recordings exist the site has no audio and says so. Episodes without audio show the transcript by default; with a native recording the player appears and the transcript starts hidden (listen first). `audio.source: native` plus a file is the only way audio plays; `tts` remains in the schema only so old data validates and is not played. A native speaker recording workflow is being designed.
+
+### Native speaker recordings built (2026-12-10)
+
+Built the roles and recording system from docs/native-audio-plan.md. A Cloudflare Worker (`worker/`) verifies Google sign-in, issues 30 day session tokens, keeps the list of native speakers (admin only, by Google email), and stores and serves recordings. The site shows a play button to everyone where a recording exists, and a `+` (or re-record) button only to the admin and native speakers. Recordings are keyed by dictionary entry id, so words with the same spelling get separate recordings, and a word recorded once is heard in the dictionary, lessons and flashcards. Episode and dialogue lines have their own keys.
+
+Change from the plan: recordings are stored in Cloudflare KV rather than committed to the repo, which avoids a GitHub token. The browser converts the phone recording to 22 kHz mono WAV (trimmed, level-adjusted), so playback works on every device without server-side conversion. A speaker must accept the recording terms (CC BY-SA 4.0, removable on request) before the first upload. The feature is off while `AUDIO_API` is empty. Tests: `scripts/test-worker.mjs` (30 checks, in `npm test`). A local stand-in server for trying the interface: `scripts/dev-audio-server.mjs`.

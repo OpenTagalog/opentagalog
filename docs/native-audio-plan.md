@@ -1,6 +1,8 @@
 # Native speaker recordings: plan
 
-Status: design only, nothing built. Decision needed from the owner (see "To decide").
+Status: approved by the owner on 2026-12-10 and built. The site code is in `website/opentagalog/src/scripts/audio.ts` and `src/pages/record.astro`, the service in `worker/`. It stays switched off until `AUDIO_API` in `src/lib/config.ts` is set.
+
+Built as designed, with one change: recordings are stored in the service itself (Cloudflare KV) instead of being committed to the repository. This needs no GitHub token. The phone recording is converted in the browser to a small mono WAV that plays everywhere, so no server-side conversion step is needed. Recordings can be exported into the repository later if wanted.
 
 ## Goal
 

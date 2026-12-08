@@ -61,6 +61,8 @@ const { entries, lessonOrder } = await loadDictionary();
 </style>
 
 <script>
+  import { refreshAudio } from "../../scripts/audio";
+
   type Ref = { id: string; title: string; href: string; label: string };
   type Entry = {
     id: string; tagalog: string; english: string; kind: "word" | "phrase" | "verb"; topics: string[];
@@ -169,7 +171,11 @@ const { entries, lessonOrder } = await loadDictionary();
     const a = el("span", "a", e.tagalog);
     a.lang = "fil";
     const b = el("span", "b", e.english);
-    main.append(a, b);
+    const slot = el("span", "audio-slot");
+    slot.dataset.audioKey = e.id;
+    slot.dataset.audioLabel = e.tagalog;
+    slot.dataset.audioDetail = `${e.english}${e.pronunciation ? ` (${e.pronunciation})` : ""}`;
+    main.append(a, slot, b);
     if (e.check) {
       const w = el("span", "warn", "to verify");
       w.title = e.check;
@@ -232,6 +238,7 @@ const { entries, lessonOrder } = await loadDictionary();
             return sec;
           })),
     );
+    void refreshAudio($("results"));
   }
 
   const update = () => {

@@ -1,7 +1,7 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
 import { url } from "../../lib/url";
-const { audio, transcript, review } = Astro.props;
+const { audio, transcript, review, episodeId } = Astro.props;
 // Only native speaker recordings are played. There is deliberately no computer voice.
 const hasAudio = audio.source === "native" && !!audio.file;
 ---
@@ -23,7 +23,7 @@ const hasAudio = audio.source === "native" && !!audio.file;
     <ol style="list-style:none;padding:0">
       {transcript.map((line, i) => (
         <li data-line={i} class="line" style="margin:0.6rem 0;padding:0.4rem 0.6rem;border-left:4px solid transparent">
-          <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span>
+          <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span> <span class="audio-slot" data-audio-key={`line/${episodeId}#${i}`} data-audio-label={line.tagalog} data-audio-detail={line.english}></span>
           <br />
           <span class="muted english">{line.english}</span>
           {line.note && <span class="muted"> ({line.note})</span>}
