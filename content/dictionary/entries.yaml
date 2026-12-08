@@ -2394,3 +2394,150 @@
   topics: ["Kitchen & Table"]
   source: ai-draft
   review: draft
+
+# More kitchen words, AI draft like the rest of this topic.
+- id: "sandok-ladle"
+  tagalog: "Sandok"
+  english: "Ladle"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "siyansi-spatula-turner"
+  tagalog: "Siyansi"
+  english: "Spatula / turner"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "I am not fully sure siyansi is the everyday word for a spatula; confirm."
+  source: ai-draft
+  review: draft
+- id: "sumpit-chopsticks"
+  tagalog: "Sumpit"
+  english: "Chopsticks"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "pinggan-dish-plate"
+  tagalog: "Pinggan"
+  english: "Dish / plate"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Confirm how pinggan and plato are used differently, if at all."
+  source: ai-draft
+  review: draft
+- id: "sangkalan-chopping-board"
+  tagalog: "Sangkalan"
+  english: "Chopping board"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kudkuran-grater"
+  tagalog: "Kudkuran"
+  english: "Grater"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "salaan-strainer"
+  tagalog: "Salaan"
+  english: "Strainer"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Confirm that salaan is the usual word for a kitchen strainer."
+  source: ai-draft
+  review: draft
+- id: "kalan-stove"
+  tagalog: "Kalan"
+  english: "Stove"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "hurno-oven"
+  tagalog: "Hurno"
+  english: "Oven"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kaserola-saucepan"
+  tagalog: "Kaserola"
+  english: "Saucepan"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kawa-large-wok-like-pot"
+  tagalog: "Kawa"
+  english: "Large wok-like pot"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "takure-kettle"
+  tagalog: "Takure"
+  english: "Kettle"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Confirm spelling and everyday use of takure for a kettle."
+  source: ai-draft
+  review: draft
+- id: "pitsel-pitcher"
+  tagalog: "Pitsel"
+  english: "Pitcher"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "bandeha-tray"
+  tagalog: "Bandeha"
+  english: "Tray"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "lusong-mortar"
+  tagalog: "Lusong"
+  english: "Mortar"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "lababo-sink"
+  tagalog: "Lababo"
+  english: "Sink"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "gripo-tap-faucet"
+  tagalog: "Gripo"
+  english: "Tap / faucet"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "garapon-jar"
+  tagalog: "Garapon"
+  english: "Jar"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "bote-bottle"
+  tagalog: "Bote"
+  english: "Bottle"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "palamigan-refrigerator"
+  tagalog: "Palamigan"
+  english: "Refrigerator"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Confirm whether palamigan or ref is the everyday word."
+  source: ai-draft
+  review: draft

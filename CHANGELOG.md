@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added 20 more drafted "Kitchen & Table" words (sandok, siyansi, sumpit, pinggan, sangkalan, kudkuran, salaan, kalan, hurno, kaserola, kawa, takure, pitsel, bandeha, lusong, lababo, gripo, garapon, bote, palamigan); 5 flagged `check`
+
 - Added a drafted "Kitchen & Table" dictionary topic (12 words: kutsara, tinidor, kutsilyo, plato, mangkok, baso, tasa, kawali, kaldero, palayok, kusina, mesa), source `ai-draft`, all `review: draft`, no respelling until a native speaker confirms stress
 
 - Added CLAUDE.md, docs/vision.md and a filled ROADMAP.md
