@@ -22,3 +22,7 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 | `people` | appointed native speakers: email, consent time, recording count, last active |
 
 Learners are never registered or logged here.
+
+## Current deployment
+
+Deployed 2026-12-10 to `https://opentagalog-audio.opentagalog-audio.workers.dev` on the owner's free Cloudflare account. The KV namespace id in `wrangler.toml` is not secret. The two secrets (`ADMIN_EMAIL`, `SESSION_SECRET`) live only in Cloudflare. Redeploy with `npx wrangler deploy` from this folder.
