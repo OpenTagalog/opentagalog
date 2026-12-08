@@ -39,8 +39,10 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a></p>
     </footer>
     <script>
-      import { refreshAudio } from "../scripts/audio";
+      import { refreshAudio, refreshSession } from "../scripts/audio";
       void refreshAudio();
+      // Recorders: check with the service for changed rights (a no-op for everyone else, who has no session).
+      void refreshSession().then((s) => s && refreshAudio());
     </script>
   </body>
 </html>

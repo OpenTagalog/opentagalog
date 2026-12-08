@@ -6,11 +6,13 @@
 import { AUDIO_API, GOOGLE_CLIENT_ID } from "../lib/config";
 
 const SESSION_KEY = "opentagalog.recorder.v1";
-const SAMPLE_RATE = 22050;
+const SAMPLE_RATE = 44100; // mono, 16 bit, stored as FLAC (compressed, lossless)
 const MAX_SECONDS = 12;
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 export type Role = "admin" | "native" | "none";
-export type Session = { token: string; email: string; role: Role; consent: boolean };
+export type Rights = { record: boolean; files: boolean; delete: boolean };
+export type Session = { token: string; email: string; role: Role; rights: Rights; consent: boolean };
 type Manifest = Record<string, { v: number }>;
 
 export const audioEnabled = (): boolean => AUDIO_API !== "";
@@ -34,7 +36,10 @@ export function saveSession(s: Session | null): void {
         /* storage unavailable */
     }
 }
-export const canRecord = (s: Session | null): boolean => !!s && (s.role === "admin" || s.role === "native");
+const NO_RIGHTS: Rights = { record: false, files: false, delete: false };
+export const rightsOf = (s: Session | null): Rights => ({ ...NO_RIGHTS, ...(s?.rights ?? {}) });
+/** Can this person see recorder tools at all? */
+export const canRecord = (s: Session | null): boolean => !!s && (rightsOf(s).record || rightsOf(s).files);
 
 /** Swaps a Google sign-in token for our own 30 day session. */
 export async function startSession(idToken: string): Promise<Session> {
@@ -60,7 +65,7 @@ export async function refreshSession(): Promise<Session | null> {
     }
     if (!res.ok) return s;
     const me = await res.json();
-    const next = { ...s, role: me.role, email: me.email, consent: me.consent };
+    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights };
     saveSession(next);
     return next;
 }
@@ -110,7 +115,7 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
     if (slots.length === 0) return;
     const manifest = await loadManifest();
     const session = getSession();
-    const recorder = canRecord(session);
+    const rights = rightsOf(session);
 
     for (const slot of slots) {
         const key = slot.dataset.audioKey!;
@@ -118,14 +123,15 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
         const entry = manifest[key];
         const nodes: HTMLElement[] = [];
         if (entry) {
-            const p = button("▶", `Play ${label}`, "Play the native speaker");
+            const p = button("\u25B6", `Play ${label}`, "Play the native speaker");
             p.addEventListener("click", () => play(key, entry.v));
             nodes.push(p);
         }
-        if (recorder) {
-            const r = button(entry ? "↻" : "+", `${entry ? "Re-record" : "Record"} ${label}`, entry ? "Re-record this" : "Record this");
+        // Recorder tools: only people with a right to record or to use files see them.
+        if (rights.record || rights.files) {
+            const r = button(entry ? "\u270E" : "+", `${entry ? "Manage recording of" : "Record"} ${label}`, entry ? "Re-record, download, upload or delete" : "Record this");
             r.classList.add("audio-rec");
-            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", async () => {
+            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", !!entry, async () => {
                 await loadManifest(true);
                 await refreshAudio(root);
             }));
@@ -144,8 +150,8 @@ function pickMime(): string {
     return "";
 }
 
-/** Turns whatever the phone recorded into a small mono WAV that plays in every browser. */
-async function toWav(blob: Blob): Promise<Blob> {
+/** Turns whatever the phone recorded into mono 44.1 kHz samples, silence trimmed and level raised. */
+async function toSamples(blob: Blob): Promise<Float32Array> {
     const ctx = new AudioContext();
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
     void ctx.close();
@@ -170,50 +176,74 @@ async function toWav(blob: Blob): Promise<Blob> {
     start = Math.max(0, start - pad);
     end = Math.min(data.length - 1, end + pad);
     const gain = 0.9 / peak;
+    const out = new Float32Array(end - start + 1);
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, data[start + i] * gain));
+    return out;
+}
 
-    const n = end - start + 1;
-    const out = new DataView(new ArrayBuffer(44 + n * 2));
-    const text = (o: number, s: string) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
-    text(0, "RIFF");
-    out.setUint32(4, 36 + n * 2, true);
-    text(8, "WAVEfmt ");
-    out.setUint32(16, 16, true);
-    out.setUint16(20, 1, true);
-    out.setUint16(22, 1, true);
-    out.setUint32(24, SAMPLE_RATE, true);
-    out.setUint32(28, SAMPLE_RATE * 2, true);
-    out.setUint16(32, 2, true);
-    out.setUint16(34, 16, true);
-    text(36, "data");
-    out.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) {
-        const s = Math.max(-1, Math.min(1, data[start + i] * gain));
-        out.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-    }
-    return new Blob([out.buffer], { type: "audio/wav" });
+/** Compressed lossless FLAC (16 bit). The encoder is only loaded when someone records. */
+async function toFlac(samples: Float32Array): Promise<Blob> {
+    const { default: flac } = await import("@audio/encode-flac");
+    const encoder = await flac({ sampleRate: SAMPLE_RATE, channels: 1, bitDepth: 16, compression: 8 });
+    const a = encoder.encode([samples]);
+    const b = encoder.flush();
+    encoder.free();
+    return new Blob([a, b], { type: "audio/flac" });
 }
 
 const TERMS =
     "I agree that my recordings are published on Open Tagalog under the Creative Commons Attribution-ShareAlike 4.0 licence (CC BY-SA 4.0), that anyone may listen to and reuse them under that licence, and that I can ask the admin to remove them at any time.";
 
-export function openRecorder(key: string, label: string, detail: string, onSaved: () => void | Promise<void>): void {
+/** A file picked from disk must really be FLAC or WAV, and small enough. Returns an error message or null. */
+async function checkFile(file: File): Promise<string | null> {
+    if (file.size > MAX_FILE_BYTES) return "That file is larger than 8 MB.";
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const tag = (a: number, b: number) => String.fromCharCode(...head.slice(a, b));
+    if (!(tag(0, 4) === "fLaC" || (tag(0, 4) === "RIFF" && tag(8, 12) === "WAVE"))) return "Please choose a FLAC or WAV file.";
+    try {
+        const ctx = new AudioContext();
+        const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+        void ctx.close();
+        if (decoded.duration > 30) return "That recording is longer than 30 seconds.";
+    } catch {
+        return "That file could not be read as audio.";
+    }
+    return null;
+}
+
+export function openRecorder(key: string, label: string, detail: string, exists: boolean, onSaved: () => void | Promise<void>): void {
+    const rights = rightsOf(getSession());
     const dialog = document.createElement("dialog");
-    dialog.style.cssText = "max-width:min(32rem,92vw);border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--fg);padding:1.25rem";
-    const session = getSession();
+    dialog.style.cssText = "max-width:min(34rem,94vw);border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--fg);padding:1.25rem";
     dialog.innerHTML = `
       <h2 style="margin-top:0"></h2>
       <p class="muted" data-detail></p>
-      <p class="muted">Say it naturally, as you would to a learner. One word or phrase only.</p>
       <div data-consent hidden>
         <p class="muted" data-terms></p>
         <label><input type="checkbox" data-agree /> I agree</label>
       </div>
-      <p><button type="button" data-rec class="audio-btn" style="min-width:8rem">Record</button>
-         <span data-timer class="muted"></span></p>
-      <audio controls hidden data-preview style="width:100%"></audio>
+      <section data-record-section hidden>
+        <h3>Record</h3>
+        <p class="muted">Say it naturally, as you would to a learner. One word or phrase only.</p>
+        <p><button type="button" data-rec class="audio-btn" style="min-width:8rem">Record</button>
+           <span data-timer class="muted"></span></p>
+        <audio controls hidden data-preview style="width:100%"></audio>
+        <p><button type="button" data-save hidden>Save recording</button></p>
+      </section>
+      <section data-files-section hidden>
+        <h3>Files</h3>
+        <p class="muted">Download the FLAC file, edit it (for example cut out silence) in any audio editor such as Audacity, then upload it again. Only FLAC or WAV, up to 8 MB.</p>
+        <p><button type="button" data-download hidden>Download for editing</button></p>
+        <p><label>Upload an edited file <input type="file" data-file accept=".flac,.wav,audio/flac,audio/wav" /></label></p>
+        <audio controls hidden data-file-preview style="width:100%"></audio>
+        <p><button type="button" data-save-file hidden>Save edited file</button></p>
+      </section>
+      <section data-delete-section hidden>
+        <h3>Remove</h3>
+        <p><button type="button" data-delete>Delete this recording</button></p>
+      </section>
       <p data-msg role="status" class="muted"></p>
-      <p><button type="button" data-save hidden>Save recording</button>
-         <button type="button" data-close>Close</button></p>`;
+      <p><button type="button" data-close>Close</button></p>`;
     (dialog.querySelector("h2") as HTMLElement).textContent = label;
     (dialog.querySelector("[data-detail]") as HTMLElement).textContent = detail;
     (dialog.querySelector("[data-terms]") as HTMLElement).textContent = TERMS;
@@ -227,42 +257,70 @@ export function openRecorder(key: string, label: string, detail: string, onSaved
     const timer = q("[data-timer]");
     const consent = q("[data-consent]");
     const agree = q<HTMLInputElement>("[data-agree]");
-    let wav: Blob | null = null;
+    const fileInput = q<HTMLInputElement>("[data-file]");
+    const filePreview = q<HTMLAudioElement>("[data-file-preview]");
+    const saveFile = q<HTMLButtonElement>("[data-save-file]");
+    let flacBlob: Blob | null = null;
+    let pickedFile: File | null = null;
     let stream: MediaStream | null = null;
     let recorder: MediaRecorder | null = null;
     let tick: number | undefined;
 
-    const needsConsent = !session?.consent;
+    q("[data-record-section]").hidden = !rights.record;
+    q("[data-files-section]").hidden = !rights.files;
+    q("[data-download]").hidden = !(rights.files && exists);
+    q("[data-delete-section]").hidden = !(rights.delete && exists);
+
+    const needsConsent = !getSession()?.consent;
+    const allowed = () => !needsConsent || agree.checked;
     consent.hidden = !needsConsent;
     rec.disabled = needsConsent;
-    agree.addEventListener("change", () => (rec.disabled = !agree.checked));
+    fileInput.disabled = needsConsent;
+    agree.addEventListener("change", () => {
+        rec.disabled = !allowed();
+        fileInput.disabled = !allowed();
+    });
 
     const cleanup = () => {
         clearInterval(tick);
         stream?.getTracks().forEach((t) => t.stop());
     };
-    q("[data-close]").addEventListener("click", () => {
+    const close = () => {
         cleanup();
         dialog.close();
         dialog.remove();
-    });
+    };
+    q("[data-close]").addEventListener("click", close);
     dialog.addEventListener("cancel", () => {
         cleanup();
         dialog.remove();
     });
 
+    async function ensureConsent() {
+        if (!needsConsent || getSession()?.consent) return;
+        const r = await authed("/consent", { method: "POST" });
+        if (!r.ok) throw new Error("Could not save your agreement.");
+        const s = getSession();
+        if (s) saveSession({ ...s, consent: true });
+        consent.hidden = true;
+    }
+
+    const failText = (status: number) =>
+        status === 401 ? "Your session expired. Please sign in again on the Recorders page." : status === 403 ? "You are not allowed to do that." : `Could not save (${status}).`;
+
+    // ----- record in the browser, store as FLAC
     async function stopped(chunks: Blob[], mime: string) {
         cleanup();
         rec.textContent = "Record again";
         try {
             msg.textContent = "Processing...";
-            wav = await toWav(new Blob(chunks, { type: mime || "audio/webm" }));
-            preview.src = URL.createObjectURL(wav);
+            flacBlob = await toFlac(await toSamples(new Blob(chunks, { type: mime || "audio/webm" })));
+            preview.src = URL.createObjectURL(flacBlob);
             preview.hidden = false;
             save.hidden = false;
             msg.textContent = "Listen back. Happy with it? Save it. If not, record again.";
         } catch (e) {
-            wav = null;
+            flacBlob = null;
             save.hidden = true;
             msg.textContent = (e as Error).message || "That recording could not be processed.";
         }
@@ -274,13 +332,7 @@ export function openRecorder(key: string, label: string, detail: string, onSaved
             return;
         }
         try {
-            if (needsConsent && !getSession()?.consent) {
-                const r = await authed("/consent", { method: "POST" });
-                if (!r.ok) throw new Error("Could not save your agreement.");
-                const s = getSession();
-                if (s) saveSession({ ...s, consent: true });
-                consent.hidden = true;
-            }
+            await ensureConsent();
             stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
             const mime = pickMime();
             const chunks: Blob[] = [];
@@ -305,23 +357,73 @@ export function openRecorder(key: string, label: string, detail: string, onSaved
         }
     });
 
-    save.addEventListener("click", async () => {
-        if (!wav) return;
-        save.disabled = true;
+    async function upload(body: Blob, type: string, edited: boolean, button: HTMLButtonElement) {
+        button.disabled = true;
         msg.textContent = "Saving...";
-        const res = await authed(`/upload?k=${encodeURIComponent(key)}`, { method: "POST", body: wav, headers: { "Content-Type": "audio/wav" } });
+        const res = await authed(`/upload?k=${encodeURIComponent(key)}${edited ? "&mode=edited" : ""}`, { method: "POST", body, headers: { "Content-Type": type } });
         if (res.ok) {
             msg.textContent = "Saved. Thank you!";
             await onSaved();
-            setTimeout(() => {
-                dialog.close();
-                dialog.remove();
-            }, 700);
+            setTimeout(close, 700);
         } else {
-            save.disabled = false;
-            msg.textContent =
-                res.status === 401 ? "Your session expired. Please sign in again on the Recorders page." : `Could not save (${res.status}).`;
+            button.disabled = false;
+            msg.textContent = failText(res.status);
         }
+    }
+    save.addEventListener("click", () => flacBlob && void upload(flacBlob, "audio/flac", false, save));
+
+    // ----- files: download for editing, upload an edited file
+    q("[data-download]").addEventListener("click", async () => {
+        msg.textContent = "Preparing the file...";
+        const res = await authed(`/download?k=${encodeURIComponent(key)}`);
+        if (!res.ok) {
+            msg.textContent = failText(res.status);
+            return;
+        }
+        const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `${key.replace(/[^a-z0-9._-]+/gi, "_")}.flac`;
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+        msg.textContent = `Downloaded ${name}. Edit it, then upload it below.`;
+    });
+
+    fileInput.addEventListener("change", async () => {
+        pickedFile = fileInput.files?.[0] ?? null;
+        saveFile.hidden = true;
+        filePreview.hidden = true;
+        if (!pickedFile) return;
+        try {
+            await ensureConsent();
+        } catch (e) {
+            msg.textContent = (e as Error).message;
+            return;
+        }
+        msg.textContent = "Checking the file...";
+        const problem = await checkFile(pickedFile);
+        if (problem) {
+            pickedFile = null;
+            msg.textContent = problem;
+            return;
+        }
+        filePreview.src = URL.createObjectURL(pickedFile);
+        filePreview.hidden = false;
+        saveFile.hidden = false;
+        msg.textContent = "Listen to the edited file. Happy with it? Save it.";
+    });
+    saveFile.addEventListener("click", () => pickedFile && void upload(pickedFile, pickedFile.type || "application/octet-stream", true, saveFile));
+
+    // ----- delete
+    q("[data-delete]").addEventListener("click", async () => {
+        if (!confirm(`Delete the recording of "${label}"? This cannot be undone.`)) return;
+        const res = await authed(`/audio?k=${encodeURIComponent(key)}`, { method: "DELETE" });
+        if (res.ok) {
+            msg.textContent = "Deleted.";
+            await onSaved();
+            setTimeout(close, 500);
+        } else msg.textContent = failText(res.status);
     });
 
     dialog.showModal();

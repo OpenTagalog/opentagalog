@@ -34,7 +34,7 @@ const todo = [
 
     <section id="signin" hidden class="card">
       <h2 style="margin-top:0">Sign in</h2>
-      <p class="muted">Use the Google account the admin added. Your Google details are only used to check that you are a recorder.</p>
+      <p class="muted">Sign in with your Google account. You will be listed for the admin, who gives you the rights you need. Your Google details are only used to check who you are.</p>
       <div id="gbutton"></div>
       <p id="signin-msg" role="status" class="muted"></p>
     </section>
@@ -67,14 +67,31 @@ const todo = [
     </section>
 
     <section id="admin" hidden>
-      <h2>Native speakers</h2>
-      <p class="muted">Only people listed here, and you, can record. Remove someone and their access stops at once.</p>
-      <table>
-        <thead><tr><th>Email</th><th>Recordings</th><th>Agreed to terms</th><th>Last active</th><th></th></tr></thead>
-        <tbody id="people"></tbody>
-      </table>
+      <h2>People and rights</h2>
+      <p class="muted">
+        Everyone who signs in on this page is listed here, with no rights until you tick some. You always have every right. Changes apply at once.
+      </p>
+      <p id="overview" class="muted" role="status"></p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th title="Record and re-record in the browser">Record</th>
+              <th title="Download a recording for editing and upload an edited file">Files</th>
+              <th title="Delete recordings">Delete</th>
+              <th>Recordings</th>
+              <th>Agreed to terms</th>
+              <th>Last active</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="people"></tbody>
+        </table>
+      </div>
+      <p class="muted"><strong>Record</strong>: record and re-record. <strong>Files</strong>: download a recording to edit it elsewhere, and upload the edited file. <strong>Delete</strong>: remove recordings.</p>
       <form id="add-form" style="margin-top:0.75rem">
-        <label for="add-email">Add a native speaker (their Google email)</label><br />
+        <label for="add-email">Add someone by their Google email (they get Record and Files)</label><br />
         <input id="add-email" type="email" required style="min-height:2.5rem;width:100%;max-width:24rem;padding:0 0.6rem" />
         <button type="submit">Add</button>
       </form>
@@ -86,7 +103,7 @@ const todo = [
 <script>
   import {
     audioEnabled, authed, canRecord, loadManifest, refreshAudio, refreshSession,
-    renderGoogleButton, saveSession, type Session,
+    renderGoogleButton, rightsOf, saveSession, type Session,
   } from "../scripts/audio";
 
   type Item = { key: string; label: string; detail: string; group: string };
@@ -137,6 +154,12 @@ const todo = [
     await refreshAudio(list);
   }
 
+  const rightsText = (s: Session) => {
+    const r = rightsOf(s);
+    const list = [r.record && "record", r.files && "download and upload edited files", r.delete && "delete recordings"].filter(Boolean);
+    return list.length ? list.join(", ") : "nothing yet";
+  };
+
   function showSession(s: Session | null) {
     $("signin").hidden = !!s;
     $("me").hidden = !s;
@@ -144,35 +167,72 @@ const todo = [
     $("admin").hidden = s?.role !== "admin";
     if (s) {
       $("who").textContent =
-        s.role === "none"
-          ? `Signed in as ${s.email}. This account is not a recorder yet. Ask the admin to add your Google email.`
-          : `Signed in as ${s.email} (${s.role === "admin" ? "admin" : "native speaker"}).`;
+        s.role === "admin"
+          ? `Signed in as ${s.email} (admin, every right).`
+          : s.role === "none"
+            ? `Signed in as ${s.email}. You have no rights yet. The admin can now see that you signed in and can give you rights. Come back later.`
+            : `Signed in as ${s.email}. You can: ${rightsText(s)}.`;
     }
     if (canRecord(s)) void renderList();
     if (s?.role === "admin") void renderPeople();
   }
 
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean }; count?: number; consentAt?: number; lastAt?: number };
+
   async function renderPeople() {
     const res = await authed("/people");
     if (!res.ok) return;
-    const { people } = await res.json();
+    const { people, recordings } = (await res.json()) as { people: Person[]; recordings: number };
     const when = (t?: number) => (t ? new Date(t).toLocaleDateString() : "-");
+    const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete);
+    $("overview").textContent = `${people.length} people listed, ${waiting.length} waiting for rights, ${recordings} recordings so far.`;
+    // People waiting for rights come first, then the most recently active.
+    people.sort((a, b) => Number(waiting.includes(b)) - Number(waiting.includes(a)) || (b.lastAt ?? 0) - (a.lastAt ?? 0));
+
     $("people").replaceChildren(
       ...(people.length === 0
-        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="5" class="muted">No native speakers yet.</td>' })]
-        : people.map((p: any) => {
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="8" class="muted">Nobody yet. People appear here after they sign in on this page.</td>' })]
+        : people.map((p) => {
             const tr = el("tr");
+            const who = el("td", p.email);
+            if (waiting.includes(p)) {
+              const badge = el("span", "new, no rights yet");
+              badge.className = "badge";
+              who.append(" ", badge);
+            }
+            const boxes = (["record", "files", "delete"] as const).map((right) => {
+              const td = el("td");
+              const box = document.createElement("input");
+              box.type = "checkbox";
+              box.checked = p.rights[right];
+              box.setAttribute("aria-label", `${right} for ${p.email}`);
+              box.addEventListener("change", async () => {
+                const next = { ...p.rights, [right]: box.checked };
+                box.disabled = true;
+                const r = await authed("/people", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: p.email, rights: next }) });
+                box.disabled = false;
+                if (r.ok) {
+                  p.rights = next;
+                  $("admin-msg").textContent = `Saved: ${p.email}.`;
+                  void renderPeople();
+                } else {
+                  box.checked = !box.checked;
+                  $("admin-msg").textContent = "Could not save that change.";
+                }
+              });
+              td.append(box);
+              return td;
+            });
             const remove = el("button", "Remove");
             remove.type = "button";
             remove.addEventListener("click", async () => {
-              if (!confirm(`Remove ${p.email}? They will no longer be able to record.`)) return;
+              if (!confirm(`Remove ${p.email} from the list? Their rights end at once.`)) return;
               await authed(`/people?email=${encodeURIComponent(p.email)}`, { method: "DELETE" });
               void renderPeople();
             });
-            const cells = [p.email, String(p.count ?? 0), p.consentAt ? when(p.consentAt) : "not yet", when(p.lastAt)].map((t) => el("td", t));
             const last = el("td");
             last.append(remove);
-            tr.append(...cells, last);
+            tr.append(who, ...boxes, el("td", String(p.count ?? 0)), el("td", p.consentAt ? when(p.consentAt) : "not yet"), el("td", when(p.lastAt)), last);
             return tr;
           })),
     );

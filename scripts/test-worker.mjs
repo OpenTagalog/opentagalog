@@ -25,12 +25,9 @@ const env = { AUDIO: KV, GOOGLE_CLIENT_ID: "client-123", ADMIN_EMAIL: "Admin@Exa
 // Google's token check is stubbed: the token text decides the answer.
 globalThis.fetch = async (url) => {
     const token = new URL(url).searchParams.get("id_token");
-    if (token.startsWith("good:")) {
-        return Response.json({ aud: "client-123", iss: "https://accounts.google.com", email: token.slice(5), email_verified: "true", exp: String(Math.floor(Date.now() / 1000) + 3600) });
-    }
-    if (token.startsWith("wrongaud:")) {
-        return Response.json({ aud: "someone-else", iss: "accounts.google.com", email: token.slice(9), email_verified: "true", exp: String(Math.floor(Date.now() / 1000) + 3600) });
-    }
+    const soon = String(Math.floor(Date.now() / 1000) + 3600);
+    if (token.startsWith("good:")) return Response.json({ aud: "client-123", iss: "https://accounts.google.com", email: token.slice(5), email_verified: "true", exp: soon });
+    if (token.startsWith("wrongaud:")) return Response.json({ aud: "someone-else", iss: "accounts.google.com", email: token.slice(9), email_verified: "true", exp: soon });
     return new Response("bad", { status: 400 });
 };
 
@@ -50,7 +47,8 @@ const call = (path, { method = "GET", token, body, headers = {} } = {}) =>
         }),
         env,
     );
-const signIn = async (email) => (await (await call("/session", { method: "POST", body: JSON.stringify({ idToken: `good:${email}` }) })).json());
+const signIn = async (email) => await (await call("/session", { method: "POST", body: JSON.stringify({ idToken: `good:${email}` }) })).json();
+const setRights = (admin, email, rights) => call("/people", { method: "POST", token: admin.token, body: JSON.stringify({ email, rights }) });
 
 function wav(seconds = 0.2) {
     const n = Math.floor(22050 * seconds);
@@ -62,79 +60,127 @@ function wav(seconds = 0.2) {
     v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
     return buf;
 }
+// Only the first bytes matter to the service ("fLaC"), the rest stands in for the audio.
+const flac = (size = 5000) => {
+    const b = new Uint8Array(size);
+    b.set([0x66, 0x4c, 0x61, 0x43]);
+    return b;
+};
 
-// public endpoints
+// ----- public endpoints
 let r = await call("/manifest");
 ok(r.status === 200 && JSON.stringify(await r.json()) === "{}", "manifest starts empty and is public");
 ok(r.headers.get("Access-Control-Allow-Origin") === "https://opentagalog.github.io", "CORS allows the site origin");
 r = await worker.fetch(new Request("https://audio.test/manifest", { headers: { Origin: "https://evil.example" } }), env);
 ok(!r.headers.get("Access-Control-Allow-Origin"), "CORS does not allow other origins");
 
-// sign in
+// ----- sign in
 r = await call("/session", { method: "POST", body: JSON.stringify({ idToken: "nonsense" }) });
 ok(r.status === 401, "bad Google token is refused");
 r = await call("/session", { method: "POST", body: JSON.stringify({ idToken: "wrongaud:a@x.com" }) });
 ok(r.status === 401, "token for another client id is refused");
-const stranger = await signIn("stranger@example.com");
-ok(stranger.role === "none", "unknown person gets role none");
 const admin = await signIn("admin@example.com");
-ok(admin.role === "admin", "admin email (any letter case) gets role admin");
+ok(admin.role === "admin" && admin.rights.record && admin.rights.files && admin.rights.delete, "admin (any letter case) has every right");
 
-// roles
-r = await call("/people", { token: stranger.token });
-ok(r.status === 403, "non-admin cannot list speakers");
-r = await call("/people", { method: "POST", token: admin.token, body: JSON.stringify({ email: "Native@Example.com" }) });
-ok(r.status === 200, "admin adds a native speaker");
+// ----- people who sign in appear for the admin with no rights
+const newcomer = await signIn("Newcomer@Example.com");
+ok(newcomer.role === "none" && !newcomer.rights.record && !newcomer.rights.files && !newcomer.rights.delete, "a person signing in gets no rights");
+r = await call("/people", { token: newcomer.token });
+ok(r.status === 403, "non-admin cannot see the people list");
+r = await call("/people", { token: admin.token });
+let list = await r.json();
+const row = list.people.find((p) => p.email === "newcomer@example.com");
+ok(row && !row.rights.record && row.lastAt > 0, "admin sees the newcomer, waiting for rights");
+ok(!list.people.some((p) => p.email === "admin@example.com"), "admin is not listed as a person to manage");
+r = await call("/upload?k=dict-baka", { method: "POST", token: newcomer.token, body: flac() });
+ok(r.status === 403, "newcomer cannot upload");
+
+// ----- rights
 r = await call("/people", { method: "POST", token: admin.token, body: JSON.stringify({ email: "not-an-email" }) });
 ok(r.status === 400, "invalid email is refused");
-const native = await signIn("native@example.com");
-ok(native.role === "native" && native.consent === false, "added speaker signs in as native, no consent yet");
+r = await call("/people", { method: "POST", token: admin.token, body: JSON.stringify({ email: "admin@example.com", rights: { record: false } }) });
+ok(r.status === 400, "admin rights cannot be edited");
+r = await call("/people", { method: "POST", token: admin.token, body: JSON.stringify({ email: "friend@example.com" }) });
+ok((await r.json()).rights.record === true, "adding by email gives the usual speaker rights (record and files)");
 
-// upload rules
-r = await call("/upload?k=dict-baka", { method: "POST", token: stranger.token, body: wav() });
-ok(r.status === 403, "stranger cannot upload");
-r = await call("/upload?k=dict-baka", { method: "POST", token: native.token, body: wav() });
-ok(r.status === 403, "speaker must accept the terms before uploading");
-r = await call("/consent", { method: "POST", token: native.token });
+r = await setRights(admin, "newcomer@example.com", { record: true, files: false, delete: false });
+ok(r.status === 200, "admin ticks only 'record' for the newcomer");
+let speaker = await signIn("newcomer@example.com");
+ok(speaker.role === "native" && speaker.rights.record && !speaker.rights.files && speaker.consent === false, "newcomer now has record only, and has not agreed to the terms");
+r = await call("/upload?k=dict-baka", { method: "POST", token: speaker.token, body: flac() });
+ok(r.status === 403, "must accept the terms before the first upload");
+r = await call("/consent", { method: "POST", token: speaker.token });
 ok(r.status === 200, "speaker accepts the terms");
-r = await call("/upload?k=dict-baka", { method: "POST", token: native.token, body: new TextEncoder().encode("not audio") });
-ok(r.status === 415, "non-WAV upload is refused");
-r = await call("/upload?k=bad key!", { method: "POST", token: native.token, body: wav() });
+
+// ----- uploads and formats
+r = await call("/upload?k=dict-baka", { method: "POST", token: speaker.token, body: new TextEncoder().encode("not audio") });
+ok(r.status === 415, "a file that is neither FLAC nor WAV is refused");
+r = await call("/upload?k=bad key!", { method: "POST", token: speaker.token, body: flac() });
 ok(r.status === 400, "bad key is refused");
-r = await call("/upload?k=dict-baka", { method: "POST", token: native.token, body: new ArrayBuffer(4 * 1024 * 1024) });
+r = await call("/upload?k=dict-baka", { method: "POST", token: speaker.token, body: new ArrayBuffer(9 * 1024 * 1024) });
 ok(r.status === 413, "oversize upload is refused");
-r = await call("/upload?k=dict-baka", { method: "POST", token: native.token, body: wav() });
+r = await call("/upload?k=dict-baka", { method: "POST", token: speaker.token, body: flac(6000) });
 const first = await r.json();
-ok(r.status === 200 && first.v > 0, "speaker uploads a recording");
-r = await call("/manifest");
-const m1 = await r.json();
-ok(m1["dict-baka"]?.v === first.v, "manifest lists the recording");
+ok(r.status === 200 && first.format === "flac" && first.v > 0, "speaker uploads a FLAC recording");
+ok((await (await call("/manifest")).json())["dict-baka"]?.f === "flac", "manifest lists the recording and its format");
 r = await call("/audio?k=dict-baka");
-ok(r.status === 200 && r.headers.get("Content-Type") === "audio/wav" && (await r.arrayBuffer()).byteLength === 44 + 4410 * 2, "everyone can play it without signing in");
+ok(r.status === 200 && r.headers.get("Content-Type") === "audio/flac" && (await r.arrayBuffer()).byteLength === 6000, "everyone can play it without signing in, served as FLAC");
+r = await call("/upload?k=dict-wavtest", { method: "POST", token: speaker.token, body: wav() });
+ok(r.status === 200 && (await call("/audio?k=dict-wavtest")).headers.get("Content-Type") === "audio/wav", "WAV is still accepted and served as WAV");
 r = await call("/audio?k=missing");
 ok(r.status === 404, "unknown recording is 404");
 
-// re-record replaces and bumps the version
+// ----- files rights: download and edited upload
+r = await call("/download?k=dict-baka", { token: speaker.token });
+ok(r.status === 403, "'record' alone does not allow downloading");
+r = await call("/upload?k=dict-baka&mode=edited", { method: "POST", token: speaker.token, body: flac(4000) });
+ok(r.status === 403, "'record' alone does not allow uploading an edited file");
+r = await call("/download?k=dict-baka", { token: newcomer.token });
+ok(r.status === 403, "an old session with no matching rights is refused too");
+await setRights(admin, "newcomer@example.com", { record: true, files: true, delete: false });
+r = await call("/download?k=dict-baka", { token: speaker.token });
+ok(r.status === 200 && r.headers.get("Content-Disposition") === 'attachment; filename="dict-baka.flac"' && (await r.arrayBuffer()).byteLength === 6000, "with 'files' the recording downloads as a FLAC file (rights apply at once)");
+r = await call("/download?k=nothing-here", { token: speaker.token });
+ok(r.status === 404, "downloading a missing recording is 404");
 await new Promise((res) => setTimeout(res, 5));
-r = await call("/upload?k=dict-baka", { method: "POST", token: native.token, body: wav(0.4) });
+r = await call("/upload?k=dict-baka&mode=edited", { method: "POST", token: speaker.token, body: flac(4000) });
 const second = await r.json();
-ok(second.v > first.v, "re-recording gets a newer version");
-r = await call("/audio?k=dict-baka");
-ok((await r.arrayBuffer()).byteLength === 44 + 8820 * 2, "re-recording replaces the audio");
+ok(r.status === 200 && second.v > first.v, "with 'files' an edited file replaces the recording and gets a newer version");
+ok((await (await call("/audio?k=dict-baka")).arrayBuffer()).byteLength === 4000, "the edited file is what everyone now hears");
 
-// admin tools
+// ----- delete right
+r = await call("/audio?k=dict-baka", { method: "DELETE", token: speaker.token });
+ok(r.status === 403, "'delete' is a separate right");
+await setRights(admin, "newcomer@example.com", { record: true, files: true, delete: true });
+r = await call("/audio?k=dict-baka", { method: "DELETE", token: speaker.token });
+ok(r.status === 200 && (await (await call("/manifest")).json())["dict-baka"] === undefined, "with 'delete' a recording can be removed");
+
+// ----- dashboard data
 r = await call("/people", { token: admin.token });
-const list = (await r.json()).people;
-ok(list.some((p) => p.email === "native@example.com" && p.count === 2), "admin sees speakers and their recording counts");
-r = await call("/audio?k=dict-baka", { method: "DELETE", token: native.token });
-ok(r.status === 403, "speaker cannot delete recordings");
-r = await call("/audio?k=dict-baka", { method: "DELETE", token: admin.token });
-ok(r.status === 200 && (await (await call("/manifest")).json())["dict-baka"] === undefined, "admin deletes a recording");
-r = await call("/people?email=native@example.com", { method: "DELETE", token: admin.token });
-r = await call("/upload?k=x", { method: "POST", token: native.token, body: wav() });
-ok(r.status === 403, "removed speaker loses upload rights immediately");
+list = await r.json();
+const me2 = list.people.find((p) => p.email === "newcomer@example.com");
+ok(me2.count === 3 && me2.consentAt > 0 && me2.rights.delete, "admin sees recording counts, terms agreement and rights");
+ok(list.recordings === 1, "admin sees the total number of recordings");
 
-// tokens
+// ----- removing and unticking
+await setRights(admin, "newcomer@example.com", { record: false, files: false, delete: false });
+r = await call("/upload?k=x", { method: "POST", token: speaker.token, body: flac() });
+ok(r.status === 403, "unticking every right stops uploads at once");
+r = await call("/people?email=newcomer@example.com", { method: "DELETE", token: admin.token });
+list = await (await call("/people", { token: admin.token })).json();
+ok(!list.people.some((p) => p.email === "newcomer@example.com"), "admin removes a person from the list");
+
+// ----- old data (before rights existed) keeps working
+store.set("people", JSON.stringify({ ...JSON.parse(store.get("people")), "legacy@example.com": { role: "native", consentAt: 1 } }));
+const legacy = await signIn("legacy@example.com");
+ok(legacy.rights.record && legacy.rights.files && !legacy.rights.delete, "entries from before rights existed still work");
+
+// ----- limits
+for (let i = 0; i < 230; i++) await signIn(`stranger${i}@example.com`);
+list = await (await call("/people", { token: admin.token })).json();
+ok(list.people.length <= 200, "the list cannot be filled beyond 200 people by signing in");
+
+// ----- tokens
 r = await call("/me", { token: "garbage.token" });
 ok(r.status === 401, "forged session token is refused");
 const [payload] = admin.token.split(".");
