@@ -2306,3 +2306,91 @@
   forms: {present: "Nakaupo"}
   source: owner-notes
   review: draft
+
+# Kitchen and table: drafted by an AI from general knowledge, not from the owner's list. Stress and respelling left out until a native speaker confirms them.
+- id: "kutsara-spoon"
+  tagalog: "Kutsara"
+  english: "Spoon"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "tinidor-fork"
+  tagalog: "Tinidor"
+  english: "Fork"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kutsilyo-knife"
+  tagalog: "Kutsilyo"
+  english: "Knife"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "plato-plate"
+  tagalog: "Plato"
+  english: "Plate"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "mangkok-bowl"
+  tagalog: "Mangkok"
+  english: "Bowl"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "baso-drinking-glass"
+  tagalog: "Baso"
+  english: "Drinking glass"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Baso is also used for a cup or glass of a drink; confirm whether tasa is the usual word for a cup."
+  source: ai-draft
+  review: draft
+- id: "tasa-cup"
+  tagalog: "Tasa"
+  english: "Cup (for tea or coffee)"
+  kind: word
+  topics: ["Kitchen & Table"]
+  check: "Confirm the difference between tasa and baso in everyday use."
+  source: ai-draft
+  review: draft
+- id: "kawali-frying-pan"
+  tagalog: "Kawali"
+  english: "Frying pan"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kaldero-cooking-pot"
+  tagalog: "Kaldero"
+  english: "Cooking pot"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "palayok-clay-pot"
+  tagalog: "Palayok"
+  english: "Clay pot"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "kusina-kitchen"
+  tagalog: "Kusina"
+  english: "Kitchen"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
+- id: "mesa-table"
+  tagalog: "Mesa"
+  english: "Table"
+  kind: word
+  topics: ["Kitchen & Table"]
+  source: ai-draft
+  review: draft
