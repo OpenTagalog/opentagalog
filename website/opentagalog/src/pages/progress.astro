@@ -18,12 +18,26 @@ import MainLayout from "../layouts/MainLayout.astro";
   </p>
   <p id="message" role="status" class="muted"></p>
 
+  <section id="sync-section" hidden>
+    <h2>Sync across devices (optional)</h2>
+    <p>
+      Sign in with Google to keep your progress in a hidden, private file in <strong>your own Google Drive</strong>, and use it on every device. Only this site can see that file, and Open Tagalog stores nothing on its own servers. Google's sign-in script is loaded only when you click the button. You never need an account to learn.
+    </p>
+    <p>
+      <button type="button" id="sync-signin">Sign in with Google and sync</button>
+      <button type="button" id="sync-now" hidden>Sync now</button>
+      <button type="button" id="sync-signout" hidden>Sign out</button>
+    </p>
+    <p id="sync-message" role="status" class="muted"></p>
+  </section>
+
   <h2>Start over</h2>
   <p><button type="button" id="reset">Delete my progress</button></p>
 </MainLayout>
 
 <script>
   import { load, reset, exportJson, importJson } from "../scripts/progress";
+  import { syncAvailable, signIn, signOut, syncNow } from "../scripts/sync";
 
   const $ = (id: string) => document.getElementById(id)!;
 
@@ -59,6 +73,41 @@ import MainLayout from "../layouts/MainLayout.astro";
       summary();
     }
   });
+
+  // Optional Google sync: only shown when a client ID is configured.
+  if (syncAvailable()) {
+    $("sync-section").hidden = false;
+    const msg = (t: string) => ($("sync-message").textContent = t);
+    const setSignedIn = (on: boolean) => {
+      $("sync-signin").hidden = on;
+      $("sync-now").hidden = !on;
+      $("sync-signout").hidden = !on;
+    };
+    const run = async () => {
+      try {
+        msg("Syncing...");
+        msg(await syncNow());
+        summary();
+      } catch (e) {
+        msg(`Sync failed: ${(e as Error).message}`);
+      }
+    };
+    $("sync-signin").addEventListener("click", async () => {
+      try {
+        await signIn();
+        setSignedIn(true);
+        await run();
+      } catch (e) {
+        msg(`Sign-in failed: ${(e as Error).message}`);
+      }
+    });
+    $("sync-now").addEventListener("click", run);
+    $("sync-signout").addEventListener("click", () => {
+      signOut();
+      setSignedIn(false);
+      msg("Signed out. Your progress stays in this browser.");
+    });
+  }
 
   summary();
 </script>
