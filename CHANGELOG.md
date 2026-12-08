@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorders: ticking a right now asks for confirmation too
+
 - Recorders: unticking a right now asks for confirmation, like Remove and ticking Admin
 
 - Recorders: an **Admin** checkbox in the people table lets the admin appoint further admins (they manage the list and rights, never the server admin); a "Recorders" link appears in the main menu for people who have a session and some right
