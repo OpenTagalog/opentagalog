@@ -1,15 +1,75 @@
 ---
+import { getCollection } from "astro:content";
 import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+
+const lessons = (await getCollection("course")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
+);
+const episodes = (await getCollection("episodes")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
+);
+
+// Catalog of everything that can be completed or scored, for the scoreboard script.
+const catalog = [
+  ...lessons.map((l) => ({
+    id: l.id,
+    kind: "lesson",
+    title: l.data.title,
+    href: url(`/course/${l.id}/`),
+    exercises: l.data.exercises.map((e) => e.id),
+  })),
+  ...episodes.map((e) => ({
+    id: `episode/${e.id}`,
+    kind: "episode",
+    title: e.data.title,
+    href: url(`/episodes/${e.id}/`),
+    exercises: e.data.exercises.map((x) => x.id),
+  })),
+];
+const cardIds = [
+  ...lessons.flatMap((l) => l.data.vocabulary.map((v) => `${l.id}:${v.id}`)),
+  ...episodes.flatMap((e) => e.data.keyPhrases.map((v) => `episode/${e.id}:${v.id}`)),
+];
 ---
-<MainLayout title="Progress" description="Your saved progress, stored only in your browser.">
-  <h1>Your progress</h1>
+<MainLayout title="Scoreboard" description="Your scores, completed lessons and flashcards, stored only in your browser.">
+  <h1>Your scoreboard</h1>
   <p>
-    Open Tagalog needs no account. Your completed lessons and exercise answers are saved <strong>only in this browser</strong>, on this device. Nothing is sent to a server.
+    Open Tagalog needs no account. Everything below is saved <strong>only in this browser</strong>, on this device. Nothing is sent to a server unless you turn on the optional sync further down.
   </p>
-  <p id="summary" class="muted"></p>
+
+  <div id="board" data-catalog={JSON.stringify(catalog)} data-cards={JSON.stringify(cardIds)}>
+    <section aria-label="Overview" class="tiles">
+      <div class="tile"><span class="num" id="t-lessons">-</span><span class="lbl">lessons completed</span></div>
+      <div class="tile"><span class="num" id="t-episodes">-</span><span class="lbl">episodes completed</span></div>
+      <div class="tile"><span class="num" id="t-solved">-</span><span class="lbl">exercises solved</span></div>
+      <div class="tile"><span class="num" id="t-accuracy">-</span><span class="lbl">answers right</span></div>
+      <div class="tile"><span class="num" id="t-firsttry">-</span><span class="lbl">solved first try</span></div>
+      <div class="tile"><span class="num" id="t-attempts">-</span><span class="lbl">avg tries to solve</span></div>
+      <div class="tile"><span class="num" id="t-cards">-</span><span class="lbl">flashcards mastered</span></div>
+      <div class="tile"><span class="num" id="t-streak">-</span><span class="lbl">day streak</span></div>
+    </section>
+    <p id="details" class="muted"></p>
+
+    <h2>Last 14 days</h2>
+    <div id="chart" class="chart" role="img" aria-label="Answers per day over the last 14 days"></div>
+    <p class="muted" id="chart-note"></p>
+
+    <h2>Lessons and episodes</h2>
+    <table>
+      <thead>
+        <tr><th>Title</th><th>Status</th><th>Solved</th><th>Right / wrong</th><th>Avg tries</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <h2>Needs practice</h2>
+    <p class="muted">Exercises you got wrong and have not answered correctly since.</p>
+    <ul id="practice"></ul>
+  </div>
 
   <h2>Back up or move your progress</h2>
-  <p>Download a backup file and import it on another device or browser.</p>
+  <p>Download a backup file and import it on another device or browser. Importing merges with what is already here, so nothing is lost.</p>
   <p>
     <button type="button" id="export">Download backup</button>
     <label class="card" style="display:inline-block;margin:0 0 0 0.5rem;padding:0.4rem 0.8rem">
@@ -35,18 +95,97 @@ import MainLayout from "../layouts/MainLayout.astro";
   <p><button type="button" id="reset">Delete my progress</button></p>
 </MainLayout>
 
+<style is:global>
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+  .tile { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; background: var(--surface); display: flex; flex-direction: column; }
+  .tile .num { font-size: 1.8rem; font-weight: 700; line-height: 1.2; }
+  .tile .lbl { color: var(--muted); font-size: 0.9rem; }
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 8rem; border-bottom: 1px solid var(--border); padding-top: 0.5rem; }
+  .bar { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+  .bar.zero { background: var(--border); }
+  .status { white-space: nowrap; }
+</style>
+
 <script>
   import { load, reset, exportJson, importJson } from "../scripts/progress";
+  import { computeStats } from "../scripts/stats";
   import { syncAvailable, signIn, signOut, syncNow } from "../scripts/sync";
 
   const $ = (id: string) => document.getElementById(id)!;
+  const board = $("board");
+  const catalog = JSON.parse(board.dataset.catalog ?? "[]");
+  const cardIds: string[] = JSON.parse(board.dataset.cards ?? "[]");
 
-  function summary() {
-    const lessons = Object.values(load().lessons);
-    const completed = lessons.filter((l) => l.completed).length;
-    const answered = lessons.reduce((n, l) => n + Object.keys(l.exercises).length, 0);
-    const correct = lessons.reduce((n, l) => n + Object.values(l.exercises).filter((e) => e.correct).length, 0);
-    $("summary").textContent = `${completed} lessons completed, ${answered} exercises answered (${correct} correct).`;
+  const label: Record<string, string> = { completed: "Completed", "in-progress": "In progress", "not-started": "Not started" };
+
+  function render() {
+    const s = computeStats(load(), catalog, cardIds);
+    const pct = (v: number | null) => (v === null ? "-" : `${v}%`);
+    $("t-lessons").textContent = `${s.lessons.done}/${s.lessons.total}`;
+    $("t-episodes").textContent = `${s.episodes.done}/${s.episodes.total}`;
+    $("t-solved").textContent = `${s.exercises.solved}/${s.exercises.total}`;
+    $("t-accuracy").textContent = pct(s.exercises.accuracy);
+    $("t-firsttry").textContent = String(s.exercises.firstTry);
+    $("t-attempts").textContent = s.exercises.avgAttempts === null ? "-" : String(s.exercises.avgAttempts);
+    $("t-cards").textContent = `${s.cards.mastered}/${s.cards.total}`;
+    $("t-streak").textContent = String(s.streak.current);
+    $("details").textContent =
+      `${s.exercises.right} right and ${s.exercises.wrong} wrong answers in exercises. ` +
+      `Flashcards: ${s.cards.seen} seen, ${s.cards.due} due now, ${s.cards.reviews} reviews` +
+      (s.cards.accuracy === null ? "" : ` (${s.cards.accuracy}% remembered)`) +
+      `. Best streak ${s.streak.best} days, ${s.streak.activeDays} active days in total.`;
+
+    const max = Math.max(1, ...s.last14.map((d) => d.count));
+    const chart = $("chart");
+    chart.replaceChildren(
+      ...s.last14.map((d) => {
+        const bar = document.createElement("div");
+        bar.className = "bar" + (d.count === 0 ? " zero" : "");
+        bar.style.height = `${Math.max(2, Math.round((100 * d.count) / max))}%`;
+        bar.title = `${d.date}: ${d.count} answers`;
+        return bar;
+      }),
+    );
+    const total14 = s.last14.reduce((n, d) => n + d.count, 0);
+    $("chart-note").textContent = `${total14} answers and card reviews in the last 14 days. Hover a bar for the day.`;
+
+    $("rows").replaceChildren(
+      ...s.rows.map((r) => {
+        const tr = document.createElement("tr");
+        const title = document.createElement("td");
+        const a = document.createElement("a");
+        a.href = r.item.href;
+        a.textContent = `${r.item.kind === "episode" ? "Episode: " : ""}${r.item.title}`;
+        title.append(a);
+        const cells = [
+          label[r.status],
+          r.total ? `${r.solved}/${r.total}` : "-",
+          r.right + r.wrong ? `${r.right} / ${r.wrong}` : "-",
+          r.avgAttempts === null ? "-" : String(r.avgAttempts),
+        ].map((t, i) => {
+          const td = document.createElement("td");
+          td.textContent = (r.completed && i === 0 ? "✓ " : "") + t;
+          if (i === 0) td.className = "status";
+          return td;
+        });
+        tr.append(title, ...cells);
+        return tr;
+      }),
+    );
+
+    const list = $("practice");
+    list.replaceChildren(
+      ...(s.needsPractice.length === 0
+        ? [Object.assign(document.createElement("li"), { textContent: "Nothing right now. Nice." })]
+        : s.needsPractice.slice(0, 10).map((n) => {
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = n.item.href;
+            a.textContent = n.item.title;
+            li.append(a, ` (exercise ${n.exercise}, ${n.wrong} wrong so far)`);
+            return li;
+          })),
+    );
   }
 
   $("export").addEventListener("click", () => {
@@ -62,15 +201,15 @@ import MainLayout from "../layouts/MainLayout.astro";
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     const error = importJson(await file.text());
-    $("message").textContent = error ?? "Progress imported.";
-    summary();
+    $("message").textContent = error ?? "Progress imported and merged.";
+    render();
   });
 
   $("reset").addEventListener("click", () => {
     if (confirm("Delete all saved progress in this browser? This cannot be undone.")) {
       reset();
       $("message").textContent = "Progress deleted.";
-      summary();
+      render();
     }
   });
 
@@ -87,7 +226,7 @@ import MainLayout from "../layouts/MainLayout.astro";
       try {
         msg("Syncing...");
         msg(await syncNow());
-        summary();
+        render();
       } catch (e) {
         msg(`Sync failed: ${(e as Error).message}`);
       }
@@ -109,5 +248,5 @@ import MainLayout from "../layouts/MainLayout.astro";
     });
   }
 
-  summary();
+  render();
 </script>

@@ -23,8 +23,12 @@
 
     const before = progress.lessons[lessonId]?.exercises[exId];
     if (before) {
+      const wrong = Object.values(before.tally).reduce((n, t) => n + t.wrong, 0);
+      const right = Object.values(before.tally).reduce((n, t) => n + t.right, 0);
       previous.hidden = false;
-      previous.textContent = before.correct ? "Last time: correct." : "Last time: not correct yet.";
+      previous.textContent =
+        `${before.lastCorrect ? "Last time: correct." : "Last time: not correct yet."} ` +
+        (right + wrong > 0 ? `Total so far: ${right} right, ${wrong} wrong.` : "");
     }
 
     const finish = (ok: boolean) => {
@@ -43,7 +47,7 @@
     });
     box.querySelector("[data-reveal]")?.addEventListener("click", () => {
       explanation.hidden = false;
-      recordExercise(lessonId, exId, true);
+      recordExercise(lessonId, exId, true, false); // matching has no wrong answer, so it is not scored
     });
   });
 

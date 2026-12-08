@@ -71,3 +71,11 @@ Episodes live in `content/episodes/<level>/NNN-slug.mdx` (collection `episodes`)
 ### Decision: optional Google sign-in with Drive app-data storage
 
 Owner decision (2026-12-08): use Google sign-in, since many apps do and progress data is tiny. Implemented as optional sync of the progress JSON to Drive's hidden appDataFolder (`drive.appdata` scope), browser-side only, merged per exercise by newest timestamp. Off until `GOOGLE_CLIENT_ID` is set in `src/lib/config.ts`; local storage plus backup file remain the default and must always work without any account. Setup in docs/google-sync-setup.md. Untested with real sign-in until a client ID exists.
+
+## 2026-12-09
+
+### Scoreboard and progress data model v2
+
+Progress is now an event-summary record (`src/scripts/progress.ts`, version 2) kept in localStorage under the same key as version 1, which is migrated on load. Per exercise: right/wrong counters per device, last result, and the attempt count when first solved (`solvedAfter`, used for "tries until right" and "solved first try"). Per lesson/episode: completed flag with the time of the last toggle. Per flashcard: Leitner box, due time and per-device review counters. Daily activity counts per device feed the streak and the 14-day chart.
+
+Counters are stored per device so that import and Google sync can merge them (per-device maximum, then summed) without losing or double counting answers; merging is idempotent. The newest completed/undo toggle wins. The old separate flashcard store is folded into progress. Matching exercises, which cannot be answered wrong, count as solved but are not scored. The scoreboard (`/progress`) computes everything in the browser from the saved data plus a build-time catalog of lessons, episodes, exercises and cards (`src/scripts/stats.ts`). Logic tests: `npm test`.

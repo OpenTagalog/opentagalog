@@ -28,6 +28,8 @@ jobs:
         working-directory: website/opentagalog
       - run: npm run validate
         working-directory: website/opentagalog
+      - run: npm test
+        working-directory: website/opentagalog
       - run: npm run build
         working-directory: website/opentagalog
       - uses: actions/upload-pages-artifact@v3

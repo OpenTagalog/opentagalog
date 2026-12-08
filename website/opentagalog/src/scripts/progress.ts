@@ -1,21 +1,112 @@
 // Learner progress, stored only in this browser (no account, no server).
-// Shape is versioned so a future optional sync can reuse it.
-const KEY = "opentagalog.progress.v1";
+//
+// Version 2 keeps full history needed for a scoreboard: every right and wrong answer,
+// attempts until first solved, flashcard reviews, and daily activity.
+// Counters are kept per device ("tally" by device id) so that syncing two devices can
+// merge them without losing or double counting anything.
+const KEY = "opentagalog.progress.v1"; // storage key kept from version 1; the data inside is versioned
+const DEVICE_KEY = "opentagalog.device.v1";
+const OLD_FLASHCARD_KEY = "opentagalog.flashcards.v1";
 
-export type ExerciseResult = { correct: boolean; at: number };
-export type LessonProgress = { completed?: boolean; exercises: Record<string, ExerciseResult> };
-export type Progress = { version: 1; lessons: Record<string, LessonProgress> };
+export const CARD_GAPS_DAYS = [0, 1, 3, 7, 14]; // Leitner boxes: days until next review
+export const MASTERED_BOX = 3;
 
-const empty = (): Progress => ({ version: 1, lessons: {} });
+export type Tally = { right: number; wrong: number };
+export type ExerciseStat = {
+    tally: Record<string, Tally>;
+    lastCorrect: boolean;
+    at: number;
+    solvedAfter?: number; // number of attempts when first answered correctly
+    solvedAt?: number;
+};
+export type LessonProgress = {
+    completed?: boolean;
+    completedAt?: number; // time of the last completed/undo click; the newest wins when merging
+    exercises: Record<string, ExerciseStat>;
+};
+export type CardStat = { tally: Record<string, Tally>; box: number; due: number; at: number };
+export type Progress = {
+    version: 2;
+    lessons: Record<string, LessonProgress>;
+    cards: Record<string, CardStat>;
+    activity: Record<string, Record<string, number>>; // local date -> device -> answers
+};
+
+const empty = (): Progress => ({ version: 2, lessons: {}, cards: {}, activity: {} });
+
+export function deviceId(): string {
+    try {
+        let id = localStorage.getItem(DEVICE_KEY);
+        if (!id) {
+            id = Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(DEVICE_KEY, id);
+        }
+        return id;
+    } catch {
+        return "session";
+    }
+}
+
+export const sumTally = (t: Record<string, Tally> | undefined): Tally => {
+    let right = 0;
+    let wrong = 0;
+    for (const v of Object.values(t ?? {})) {
+        right += v.right;
+        wrong += v.wrong;
+    }
+    return { right, wrong };
+};
+
+export const dateKey = (d = new Date()): string =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Converts older saved data (version 1) to the current shape. */
+export function migrate(raw: any): Progress | null {
+    if (!raw || typeof raw !== "object" || typeof raw.lessons !== "object") return null;
+    if (raw.version === 2) {
+        return { version: 2, lessons: raw.lessons ?? {}, cards: raw.cards ?? {}, activity: raw.activity ?? {} };
+    }
+    if (raw.version === 1) {
+        const p = empty();
+        for (const [id, l] of Object.entries<any>(raw.lessons)) {
+            const exercises: Record<string, ExerciseStat> = {};
+            for (const [ex, r] of Object.entries<any>(l.exercises ?? {})) {
+                exercises[ex] = {
+                    tally: { legacy: { right: r.correct ? 1 : 0, wrong: r.correct ? 0 : 1 } },
+                    lastCorrect: !!r.correct,
+                    at: r.at ?? 0,
+                    ...(r.correct ? { solvedAfter: 1, solvedAt: r.at ?? 0 } : {}),
+                };
+            }
+            p.lessons[id] = { completed: !!l.completed, completedAt: 0, exercises };
+        }
+        return p;
+    }
+    return null;
+}
 
 export function load(): Progress {
+    let p = empty();
     try {
-        const p = JSON.parse(localStorage.getItem(KEY) ?? "");
-        if (p && typeof p === "object" && p.lessons && typeof p.lessons === "object") return p;
+        const parsed = migrate(JSON.parse(localStorage.getItem(KEY) ?? ""));
+        if (parsed) p = parsed;
     } catch {
         /* missing, corrupt or storage unavailable */
     }
-    return empty();
+    // One-time move of the old separate flashcard store into the progress record.
+    try {
+        const old = localStorage.getItem(OLD_FLASHCARD_KEY);
+        if (old) {
+            for (const [id, s] of Object.entries<any>(JSON.parse(old))) {
+                p.cards[id] ??= { tally: {}, box: s.box ?? 0, due: s.due ?? 0, at: 0 };
+            }
+            localStorage.removeItem(OLD_FLASHCARD_KEY);
+            save(p);
+        }
+    } catch {
+        /* ignore */
+    }
+    return p;
 }
 
 export function save(p: Progress): void {
@@ -26,19 +117,64 @@ export function save(p: Progress): void {
     }
 }
 
-function lesson(p: Progress, id: string): LessonProgress {
+function lessonOf(p: Progress, id: string): LessonProgress {
     return (p.lessons[id] ??= { exercises: {} });
 }
 
-export function recordExercise(lessonId: string, exerciseId: string, correct: boolean): void {
+function bumpActivity(p: Progress): void {
+    const day = (p.activity[dateKey()] ??= {});
+    day[deviceId()] = (day[deviceId()] ?? 0) + 1;
+}
+
+/** scored=false is for exercises that cannot be answered wrong (for example show-the-answer matching). */
+export function recordExercise(lessonId: string, exerciseId: string, correct: boolean, scored = true): void {
     const p = load();
-    lesson(p, lessonId).exercises[exerciseId] = { correct, at: Date.now() };
+    const s = (lessonOf(p, lessonId).exercises[exerciseId] ??= { tally: {}, lastCorrect: false, at: 0 });
+    if (scored) {
+        const t = (s.tally[deviceId()] ??= { right: 0, wrong: 0 });
+        if (correct) t.right++;
+        else t.wrong++;
+        bumpActivity(p);
+    }
+    s.lastCorrect = correct;
+    s.at = Date.now();
+    if (correct && s.solvedAfter === undefined) {
+        const total = sumTally(s.tally);
+        s.solvedAfter = Math.max(1, total.right + total.wrong);
+        s.solvedAt = s.at;
+    }
     save(p);
 }
 
 export function setCompleted(lessonId: string, completed: boolean): void {
     const p = load();
-    lesson(p, lessonId).completed = completed;
+    const l = lessonOf(p, lessonId);
+    l.completed = completed;
+    l.completedAt = Date.now();
+    save(p);
+}
+
+export function getCard(p: Progress, id: string): CardStat | undefined {
+    return p.cards[id];
+}
+
+/** Leitner box update after a flashcard review. */
+export function recordCard(id: string, good: boolean): void {
+    const p = load();
+    const c = (p.cards[id] ??= { tally: {}, box: 0, due: 0, at: 0 });
+    const t = (c.tally[deviceId()] ??= { right: 0, wrong: 0 });
+    if (good) t.right++;
+    else t.wrong++;
+    c.box = good ? Math.min(c.box + 1, CARD_GAPS_DAYS.length - 1) : 0;
+    c.at = Date.now();
+    c.due = c.at + CARD_GAPS_DAYS[c.box] * 86400000;
+    bumpActivity(p);
+    save(p);
+}
+
+export function resetCards(): void {
+    const p = load();
+    p.cards = {};
     save(p);
 }
 
@@ -46,14 +182,73 @@ export function reset(): void {
     save(empty());
 }
 
-/** Returns an error message, or null on success. */
+// ---------------------------------------------------------------- merging (import and sync)
+
+const maxTally = (a: Record<string, Tally> = {}, b: Record<string, Tally> = {}): Record<string, Tally> => {
+    const out: Record<string, Tally> = {};
+    for (const d of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        out[d] = {
+            right: Math.max(a[d]?.right ?? 0, b[d]?.right ?? 0),
+            wrong: Math.max(a[d]?.wrong ?? 0, b[d]?.wrong ?? 0),
+        };
+    }
+    return out;
+};
+
+function mergeExercise(a?: ExerciseStat, b?: ExerciseStat): ExerciseStat {
+    if (!a || !b) return (a ?? b)!;
+    const newer = a.at >= b.at ? a : b;
+    const solved = [a, b].filter((x) => x.solvedAfter !== undefined);
+    const first = solved.sort((x, y) => (x.solvedAt ?? 0) - (y.solvedAt ?? 0))[0];
+    return {
+        tally: maxTally(a.tally, b.tally),
+        lastCorrect: newer.lastCorrect,
+        at: newer.at,
+        ...(first ? { solvedAfter: first.solvedAfter, solvedAt: first.solvedAt } : {}),
+    };
+}
+
+/** Merges two progress records. Counters never go down, and the newest state wins for the rest. */
+export function mergeProgress(a: Progress, b: Progress): Progress {
+    const out = empty();
+    for (const id of new Set([...Object.keys(a.lessons), ...Object.keys(b.lessons)])) {
+        const x = a.lessons[id];
+        const y = b.lessons[id];
+        const exercises: Record<string, ExerciseStat> = {};
+        for (const ex of new Set([...Object.keys(x?.exercises ?? {}), ...Object.keys(y?.exercises ?? {})])) {
+            exercises[ex] = mergeExercise(x?.exercises[ex], y?.exercises[ex]);
+        }
+        const xt = x?.completedAt ?? 0;
+        const yt = y?.completedAt ?? 0;
+        const completed = xt === yt ? !!(x?.completed || y?.completed) : xt > yt ? !!x?.completed : !!y?.completed;
+        out.lessons[id] = { completed, completedAt: Math.max(xt, yt), exercises };
+    }
+    for (const id of new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])) {
+        const x = a.cards[id];
+        const y = b.cards[id];
+        if (!x || !y) {
+            out.cards[id] = (x ?? y)!;
+            continue;
+        }
+        const newer = x.at >= y.at ? x : y;
+        out.cards[id] = { tally: maxTally(x.tally, y.tally), box: newer.box, due: newer.due, at: newer.at };
+    }
+    for (const day of new Set([...Object.keys(a.activity), ...Object.keys(b.activity)])) {
+        const merged: Record<string, number> = {};
+        for (const d of new Set([...Object.keys(a.activity[day] ?? {}), ...Object.keys(b.activity[day] ?? {})])) {
+            merged[d] = Math.max(a.activity[day]?.[d] ?? 0, b.activity[day]?.[d] ?? 0);
+        }
+        out.activity[day] = merged;
+    }
+    return out;
+}
+
+/** Merges a backup file into the local progress. Returns an error message, or null on success. */
 export function importJson(text: string): string | null {
     try {
-        const p = JSON.parse(text);
-        if (!p || typeof p !== "object" || p.version !== 1 || typeof p.lessons !== "object") {
-            return "This file is not an Open Tagalog progress backup.";
-        }
-        save(p);
+        const incoming = migrate(JSON.parse(text));
+        if (!incoming) return "This file is not an Open Tagalog progress backup.";
+        save(mergeProgress(load(), incoming));
         return null;
     } catch {
         return "This file could not be read.";
