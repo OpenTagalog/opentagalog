@@ -1,19 +1,28 @@
 // Open Tagalog audio service (Cloudflare Worker).
 //
-// What it does: lets the admin and appointed native speakers upload recordings, and serves them to everyone.
-// Learners never sign in and are never registered here.
+// What it does: lets the admin and people the admin trusts upload native speaker recordings, and serves them to everyone.
+// Learners never sign in and are never registered here. Anyone who signs in on the Recorders page is listed for the
+// admin with no rights until the admin ticks some.
 //
 // Bindings and settings (see worker/README.md):
-//   AUDIO            KV namespace holding recordings, the manifest and the list of speakers
+//   AUDIO            KV namespace holding recordings, the manifest and the list of people
 //   GOOGLE_CLIENT_ID the public OAuth client ID of the site
 //   ADMIN_EMAIL      secret: Google email of the admin
 //   SESSION_SECRET   secret: random string used to sign session tokens
 //   ALLOWED_ORIGINS  optional, comma separated list of site origins allowed to call the API
+//
+// Rights, set per person by the admin:
+//   record  record and re-record in the browser
+//   files   download a recording for editing, and upload an edited file
+//   delete  remove a recording
+// The admin always has every right.
 
-const MAX_BYTES = 3 * 1024 * 1024; // a spoken word or sentence as 22 kHz mono WAV is far smaller
+const MAX_BYTES = 8 * 1024 * 1024; // a spoken word or sentence as lossless FLAC is far smaller
 const SESSION_DAYS = 30;
+const MAX_PEOPLE = 200; // stops anyone filling the list by signing in with many accounts
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
 const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399";
+const RIGHTS = ["record", "files", "delete"];
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -44,6 +53,16 @@ const json = (data, status = 200, headers = {}) =>
 
 const normEmail = (e) => String(e ?? "").trim().toLowerCase();
 const looksLikeEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 200;
+
+/** What kind of audio a file is, judged from its first bytes (not from what the caller claims). */
+function sniff(buffer) {
+    const head = new Uint8Array(buffer.slice(0, 12));
+    const tag = (from, to) => dec.decode(head.slice(from, to));
+    if (tag(0, 4) === "fLaC") return "flac";
+    if (tag(0, 4) === "RIFF" && tag(8, 12) === "WAVE") return "wav";
+    return null;
+}
+const MIME = { flac: "audio/flac", wav: "audio/wav" };
 
 // ------------------------------------------------------------------ sessions
 
@@ -76,25 +95,42 @@ async function verifyGoogle(env, idToken) {
     return normEmail(t.email);
 }
 
-// ------------------------------------------------------------------ storage
+// ------------------------------------------------------------------ storage and rights
 
 const getPeople = async (env) => (await env.AUDIO.get("people", "json")) ?? {};
 const putPeople = (env, people) => env.AUDIO.put("people", JSON.stringify(people));
 const getManifest = async (env) => (await env.AUDIO.get("manifest", "json")) ?? {};
 
-function roleOf(env, people, email) {
-    if (email && email === normEmail(env.ADMIN_EMAIL)) return "admin";
-    return people[email]?.role === "native" ? "native" : "none";
+const noRights = () => ({ record: false, files: false, delete: false });
+
+function cleanRights(input) {
+    const out = noRights();
+    for (const r of RIGHTS) out[r] = input?.[r] === true;
+    return out;
 }
+
+function rightsOf(env, people, email) {
+    if (email && email === normEmail(env.ADMIN_EMAIL)) return { record: true, files: true, delete: true };
+    const p = people[email];
+    if (!p) return noRights();
+    if (p.rights) return cleanRights(p.rights);
+    // Entries written before rights existed: speakers could record and use files.
+    return p.role === "native" ? { record: true, files: true, delete: false } : noRights();
+}
+
+const roleOf = (env, email, rights) =>
+    email === normEmail(env.ADMIN_EMAIL) ? "admin" : RIGHTS.some((r) => rights[r]) ? "native" : "none";
 
 async function who(env, request) {
     const header = request.headers.get("Authorization") ?? "";
     const email = await readSession(env, header.replace(/^Bearer\s+/i, ""));
     if (!email) return null;
     const people = await getPeople(env);
-    const role = roleOf(env, people, email);
-    return { email, role, people, consent: !!people[email]?.consentAt };
+    const rights = rightsOf(env, people, email);
+    return { email, rights, role: roleOf(env, email, rights), people, consent: !!people[email]?.consentAt };
 }
+
+const summary = (me) => ({ email: me.email, role: me.role, rights: me.rights, consent: me.consent });
 
 // ------------------------------------------------------------------ CORS
 
@@ -106,6 +142,7 @@ function corsFor(request, env) {
         headers["Access-Control-Allow-Origin"] = origin;
         headers["Access-Control-Allow-Methods"] = "GET,POST,DELETE,OPTIONS";
         headers["Access-Control-Allow-Headers"] = "Authorization,Content-Type";
+        headers["Access-Control-Expose-Headers"] = "Content-Disposition";
         headers["Access-Control-Max-Age"] = "86400";
     }
     return headers;
@@ -132,6 +169,7 @@ async function route(request, env) {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method;
     const key = url.searchParams.get("k");
+    const badKey = !key || !KEY_PATTERN.test(key);
 
     if (path === "/" && method === "GET") return json({ service: "opentagalog-audio", ok: true });
 
@@ -140,11 +178,11 @@ async function route(request, env) {
         return json(await getManifest(env), 200, { "Cache-Control": "public, max-age=30" });
     }
     if (path === "/audio" && method === "GET") {
-        if (!key || !KEY_PATTERN.test(key)) return json({ error: "Bad key" }, 400);
+        if (badKey) return json({ error: "Bad key" }, 400);
         const bytes = await env.AUDIO.get(`a:${key}`, "arrayBuffer");
         if (!bytes) return json({ error: "Not found" }, 404);
         // The page asks for ?v=<version>, so a new recording gets a new URL and old ones can be cached for long.
-        return new Response(bytes, { headers: { "Content-Type": "audio/wav", "Cache-Control": "public, max-age=31536000, immutable" } });
+        return new Response(bytes, { headers: { "Content-Type": MIME[sniff(bytes)] ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable" } });
     }
 
     // ----- sign in: swap a Google sign-in token for a 30 day session token
@@ -153,52 +191,66 @@ async function route(request, env) {
         const email = await verifyGoogle(env, body.idToken);
         if (!email) return json({ error: "Sign-in could not be verified" }, 401);
         const people = await getPeople(env);
-        const role = roleOf(env, people, email);
-        if (role !== "none") {
-            people[email] = { ...(people[email] ?? { role: "native", addedAt: Date.now() }), lastAt: Date.now() };
-            await putPeople(env, people);
+        const isAdmin = email === normEmail(env.ADMIN_EMAIL);
+        if (!isAdmin && !people[email] && Object.keys(people).length < MAX_PEOPLE) {
+            // A new person signing in on the Recorders page: listed for the admin, with no rights yet.
+            people[email] = { rights: noRights(), addedAt: Date.now() };
         }
-        return json({ token: await makeSession(env, email), email, role, consent: !!people[email]?.consentAt });
+        if (people[email]) people[email].lastAt = Date.now();
+        else if (isAdmin) people[email] = { rights: { record: true, files: true, delete: true }, addedAt: Date.now(), lastAt: Date.now() };
+        await putPeople(env, people);
+        const rights = rightsOf(env, people, email);
+        return json({ token: await makeSession(env, email), ...summary({ email, rights, role: roleOf(env, email, rights), consent: !!people[email]?.consentAt }) });
     }
 
     const me = await who(env, request);
     if (!me) return json({ error: "Please sign in" }, 401);
 
-    if (path === "/me" && method === "GET") return json({ email: me.email, role: me.role, consent: me.consent });
+    if (path === "/me" && method === "GET") return json(summary(me));
 
     if (path === "/consent" && method === "POST") {
-        if (me.role === "none") return json({ error: "Not a recorder" }, 403);
-        me.people[me.email] = { ...(me.people[me.email] ?? { role: "native", addedAt: Date.now() }), consentAt: Date.now() };
+        if (me.role === "none") return json({ error: "No rights yet" }, 403);
+        me.people[me.email] = { ...(me.people[me.email] ?? { rights: me.rights, addedAt: Date.now() }), consentAt: Date.now() };
         await putPeople(env, me.people);
         return json({ ok: true });
     }
 
     if (path === "/upload" && method === "POST") {
-        if (me.role === "none") return json({ error: "Not a recorder" }, 403);
+        const edited = url.searchParams.get("mode") === "edited";
+        if (edited ? !me.rights.files : !(me.rights.record || me.rights.files)) return json({ error: "Not allowed" }, 403);
         if (!me.consent) return json({ error: "Please accept the recording terms first" }, 403);
-        if (!key || !KEY_PATTERN.test(key)) return json({ error: "Bad key" }, 400);
+        if (badKey) return json({ error: "Bad key" }, 400);
         const bytes = await request.arrayBuffer();
         if (bytes.byteLength > MAX_BYTES) return json({ error: "Recording too large" }, 413);
-        const head = new Uint8Array(bytes.slice(0, 12));
-        const isWav = dec.decode(head.slice(0, 4)) === "RIFF" && dec.decode(head.slice(8, 12)) === "WAVE";
-        if (!isWav) return json({ error: "Recording must be a WAV file" }, 415);
+        const format = sniff(bytes);
+        if (!format) return json({ error: "Recording must be a FLAC or WAV file" }, 415);
         await env.AUDIO.put(`a:${key}`, bytes);
         const manifest = await getManifest(env);
         const v = Date.now();
-        manifest[key] = { v };
+        manifest[key] = { v, f: format };
         await env.AUDIO.put("manifest", JSON.stringify(manifest));
-        if (me.role === "native") {
+        if (me.email !== normEmail(env.ADMIN_EMAIL) && me.people[me.email]) {
             me.people[me.email].count = (me.people[me.email].count ?? 0) + 1;
             await putPeople(env, me.people);
         }
-        return json({ ok: true, v });
+        return json({ ok: true, v, format });
     }
 
-    // ----- admin only
-    if (me.role !== "admin") return json({ error: "Admin only" }, 403);
+    if (path === "/download" && method === "GET") {
+        if (!me.rights.files) return json({ error: "Not allowed" }, 403);
+        if (badKey) return json({ error: "Bad key" }, 400);
+        const bytes = await env.AUDIO.get(`a:${key}`, "arrayBuffer");
+        if (!bytes) return json({ error: "Not found" }, 404);
+        const format = sniff(bytes) ?? "bin";
+        const name = key.replace(/[^a-z0-9._-]+/gi, "_");
+        return new Response(bytes, {
+            headers: { "Content-Type": MIME[format] ?? "application/octet-stream", "Content-Disposition": `attachment; filename="${name}.${format}"`, "Cache-Control": "no-store" },
+        });
+    }
 
     if (path === "/audio" && method === "DELETE") {
-        if (!key || !KEY_PATTERN.test(key)) return json({ error: "Bad key" }, 400);
+        if (!me.rights.delete) return json({ error: "Not allowed" }, 403);
+        if (badKey) return json({ error: "Bad key" }, 400);
         await env.AUDIO.delete(`a:${key}`);
         const manifest = await getManifest(env);
         delete manifest[key];
@@ -206,17 +258,31 @@ async function route(request, env) {
         return json({ ok: true });
     }
 
+    // ----- admin only: who is listed and what they may do
+    if (me.role !== "admin") return json({ error: "Admin only" }, 403);
+
     if (path === "/people" && method === "GET") {
-        return json({ people: Object.entries(me.people).map(([email, p]) => ({ email, ...p })) });
+        const manifest = await getManifest(env);
+        return json({
+            recordings: Object.keys(manifest).length,
+            people: Object.entries(me.people)
+                .filter(([email]) => email !== normEmail(env.ADMIN_EMAIL))
+                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email) })),
+        });
     }
     if (path === "/people" && method === "POST") {
         const body = await request.json().catch(() => ({}));
         const email = normEmail(body.email);
         if (!looksLikeEmail(email)) return json({ error: "That does not look like an email address" }, 400);
-        if (Object.keys(me.people).length >= 50) return json({ error: "Too many speakers" }, 400);
-        me.people[email] = { ...(me.people[email] ?? {}), role: "native", addedAt: me.people[email]?.addedAt ?? Date.now() };
+        if (email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin always has every right" }, 400);
+        if (!me.people[email] && Object.keys(me.people).length >= MAX_PEOPLE) return json({ error: "Too many people" }, 400);
+        const existing = me.people[email] ?? { addedAt: Date.now() };
+        // Without a rights object a new person gets the usual speaker rights; the dashboard sends the full set.
+        const rights = body.rights ? cleanRights(body.rights) : me.people[email] ? rightsOf(env, me.people, email) : { record: true, files: true, delete: false };
+        me.people[email] = { ...existing, rights };
+        delete me.people[email].role;
         await putPeople(env, me.people);
-        return json({ ok: true });
+        return json({ ok: true, rights });
     }
     if (path === "/people" && method === "DELETE") {
         const email = normEmail(url.searchParams.get("email"));

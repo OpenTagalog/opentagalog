@@ -32,6 +32,14 @@ The site is static. A static page cannot verify who may record, accept an upload
 | Native speaker | + to record | play button, re-record |
 | Admin | + to record | play button, re-record, roles page |
 
+## Format, files and rights (added 2026-12-11)
+
+- **Stored as FLAC**, compressed and lossless (mono, 44.1 kHz, 16 bit), made in the browser from the phone recording after trimming silence at the ends and raising the level. WAV is also accepted when a file is uploaded.
+- **Files tools** for people with the Files right: download a recording as a FLAC file, edit it elsewhere (for example cut silence in Audacity), and upload the edited file. Uploads must really be FLAC or WAV (checked by content, not by name), up to 8 MB.
+- **Rights, set per person by the admin** with checkboxes on the Recorders page: **Record** (record and re-record in the browser), **Files** (download and upload edited files), **Delete** (remove recordings). The admin always has all three. Rights apply at once, and recorders' pages re-check them on every load.
+- **Dashboard:** everyone who signs in on the Recorders page is listed with no rights until the admin ticks some ("new, no rights yet" comes first). It shows recordings per person, whether they agreed to the terms, and last activity. Learners never appear because they never sign in there.
+- **Honest limit:** the played recording is public by design, since everyone must be able to listen and the content is CC BY-SA, so its address can be fetched by anyone. The download button, the edited-file upload and the delete button are what is restricted.
+
 ## Words that share a spelling
 
 Recordings are keyed by entry id, so *baka* (cow, BA-ka) and *baka* (maybe, ba-KA) get separate recordings.

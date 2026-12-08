@@ -29,3 +29,5 @@
 - Added docs/native-audio-plan.md: design for native speaker recordings with admin and speaker roles
 - Built native speaker recording: Cloudflare Worker service (roles, consent, upload, playback), recorder dialog with + and re-record buttons, Recorders page with a to-do list and speaker management, play buttons in lessons, episodes, dictionary and flashcards; switched off until the service is deployed
 - Deployed the audio service to Cloudflare and switched native speaker recording on (admin: the owner; no speakers added yet)
+- Recordings are now stored as FLAC (compressed lossless); people with the Files right can download, edit and re-upload them
+- Admin dashboard on the Recorders page: everyone who signed in, with checkboxes for the rights Record, Files and Delete

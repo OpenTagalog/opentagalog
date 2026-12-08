@@ -17,9 +17,9 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 
 | KV key | Content |
 |--------|---------|
-| `a:<key>` | one recording (22 kHz mono WAV) |
+| `a:<key>` | one recording (FLAC, or WAV if uploaded as WAV) |
 | `manifest` | which keys have a recording, and its version |
-| `people` | appointed native speakers: email, consent time, recording count, last active |
+| `people` | everyone who signed in on the Recorders page: email, rights (record, files, delete), consent time, recording count, last active |
 
 Learners are never registered or logged here.
 
