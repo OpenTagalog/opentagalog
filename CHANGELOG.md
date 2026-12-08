@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A Sign out link in the footer of every page while signed in as a recorder
+
 - Recorders: ticking a right now asks for confirmation too
 
 - Recorders: unticking a right now asks for confirmation, like Remove and ticking Admin
