@@ -18,3 +18,4 @@
 - Added optional Google Drive progress sync (switched off until a client ID is configured) and docs/google-sync-setup.md
 - Added Privacy page (needed for the Google OAuth consent screen) and footer link
 - Enabled optional Google sync: Google Cloud project, consent screen, drive.appdata scope and OAuth client ID configured (app still in Testing mode)
+- Published the Google OAuth app to production; optional Google sync tested end to end on the live site

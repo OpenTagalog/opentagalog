@@ -49,7 +49,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 ## Phase 7: Gamification
 
 - [x] Local progress: completed lessons and exercise answers saved in the browser, with backup export/import (/progress)
-- [~] Optional Google Drive sync: code built, needs an OAuth client ID (docs/google-sync-setup.md), untested with real sign-in
+- [x] Optional Google Drive sync: live and tested (docs/google-sync-setup.md); two-device merge still to verify
 - [ ] Streaks, points, achievements (local only)
 - [ ] Games built on vocabulary data
 
