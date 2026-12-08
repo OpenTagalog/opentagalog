@@ -211,6 +211,10 @@ const todo = [
               box.checked = p.rights[right];
               box.setAttribute("aria-label", `${right} for ${p.email}`);
               box.addEventListener("change", async () => {
+                if (box.checked && right !== "admin" && !confirm(`Give "${right}" to ${p.email}? It applies at once.`)) {
+                  box.checked = false;
+                  return;
+                }
                 if (!box.checked && !confirm(`Take away "${right}" from ${p.email}? It ends at once.`)) {
                   box.checked = true;
                   return;
