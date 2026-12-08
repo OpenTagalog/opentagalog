@@ -51,3 +51,11 @@ The owner's earlier planning (ChatGPT, no longer available) concluded that the c
 ### Pronunciation notation
 
 Stress and length matter in Tagalog (for example `BA-ka` cow vs `ba-KA` maybe). The course uses the English-style respelling with capitals for the stressed syllable, and an optional IPA column (stress ˈ, length ː, glottal stop ʔ), added on the owner's request. This relaxes the earlier "no IPA in beginner lessons" rule: IPA stays optional and secondary. All IPA is draft until natively reviewed. Unit 0 holds the sounds and spelling lessons.
+
+## 2026-12-08
+
+### Progress tracking: local first, optional login later
+
+The owner asked for a login that stores answers and completed lessons. The Charter says no mandatory accounts and no unnecessary data collection, and GitHub Pages is static (no server). Decision:
+1. Now: progress is stored in browser localStorage (`opentagalog.progress.v1`, versioned JSON) with downloadable backup and import. No login, no server, no data collection. Implemented in `src/scripts/progress.ts`, shown on /progress and the course index.
+2. Later, only if wanted: an optional opt-in account that syncs the same JSON to a backend. Needs a hosting/privacy decision (service choice, GDPR, cost) and must never be required to use the course. Candidates: a self-hostable open source backend, or sign-in with an existing identity provider.

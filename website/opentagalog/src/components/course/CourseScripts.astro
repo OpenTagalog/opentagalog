@@ -1,4 +1,6 @@
 <script>
+  import { load, recordExercise, setCompleted } from "../../scripts/progress";
+
   // Audio: browser text-to-speech only. It is NOT native speech.
   document.querySelectorAll<HTMLElement>("[data-speak]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -9,14 +11,27 @@
     });
   });
 
+  const progress = load();
+
   document.querySelectorAll<HTMLElement>(".exercise").forEach((box) => {
     const key = JSON.parse(box.dataset.key ?? "{}");
+    const lessonId = box.dataset.lesson!;
+    const exId = box.dataset.ex!;
     const feedback = box.querySelector<HTMLElement>(".feedback")!;
+    const previous = box.querySelector<HTMLElement>(".previous")!;
     const explanation = box.querySelector<HTMLElement>(".explanation")!;
+
+    const before = progress.lessons[lessonId]?.exercises[exId];
+    if (before) {
+      previous.hidden = false;
+      previous.textContent = before.correct ? "Last time: correct." : "Last time: not correct yet.";
+    }
+
     const finish = (ok: boolean) => {
       feedback.hidden = false;
       feedback.textContent = ok ? "Correct!" : "Not quite. Read the explanation below.";
       explanation.hidden = false;
+      recordExercise(lessonId, exId, ok);
     };
     box.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) =>
       b.addEventListener("click", () => finish(Number(b.dataset.choice) === key.answer)),
@@ -28,6 +43,24 @@
     });
     box.querySelector("[data-reveal]")?.addEventListener("click", () => {
       explanation.hidden = false;
+      recordExercise(lessonId, exId, true);
     });
   });
+
+  const complete = document.getElementById("complete");
+  if (complete) {
+    const id = complete.dataset.lesson!;
+    const note = document.getElementById("complete-note")!;
+    const render = (done: boolean) => {
+      complete.setAttribute("aria-pressed", String(done));
+      complete.textContent = done ? "✓ Completed (click to undo)" : "Mark lesson as completed";
+      note.textContent = "Saved only in this browser.";
+    };
+    render(!!progress.lessons[id]?.completed);
+    complete.addEventListener("click", () => {
+      const next = complete.getAttribute("aria-pressed") !== "true";
+      setCompleted(id, next);
+      render(next);
+    });
+  }
 </script>

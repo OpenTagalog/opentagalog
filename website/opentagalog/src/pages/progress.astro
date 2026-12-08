@@ -1,0 +1,64 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+---
+<MainLayout title="Progress" description="Your saved progress, stored only in your browser.">
+  <h1>Your progress</h1>
+  <p>
+    Open Tagalog needs no account. Your completed lessons and exercise answers are saved <strong>only in this browser</strong>, on this device. Nothing is sent to a server.
+  </p>
+  <p id="summary" class="muted"></p>
+
+  <h2>Back up or move your progress</h2>
+  <p>Download a backup file and import it on another device or browser.</p>
+  <p>
+    <button type="button" id="export">Download backup</button>
+    <label class="card" style="display:inline-block;margin:0 0 0 0.5rem;padding:0.4rem 0.8rem">
+      Import backup <input type="file" id="import" accept="application/json,.json" />
+    </label>
+  </p>
+  <p id="message" role="status" class="muted"></p>
+
+  <h2>Start over</h2>
+  <p><button type="button" id="reset">Delete my progress</button></p>
+</MainLayout>
+
+<script>
+  import { load, reset, exportJson, importJson } from "../scripts/progress";
+
+  const $ = (id: string) => document.getElementById(id)!;
+
+  function summary() {
+    const lessons = Object.values(load().lessons);
+    const completed = lessons.filter((l) => l.completed).length;
+    const answered = lessons.reduce((n, l) => n + Object.keys(l.exercises).length, 0);
+    const correct = lessons.reduce((n, l) => n + Object.values(l.exercises).filter((e) => e.correct).length, 0);
+    $("summary").textContent = `${completed} lessons completed, ${answered} exercises answered (${correct} correct).`;
+  }
+
+  $("export").addEventListener("click", () => {
+    const blob = new Blob([exportJson()], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "opentagalog-progress.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $("import").addEventListener("change", async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const error = importJson(await file.text());
+    $("message").textContent = error ?? "Progress imported.";
+    summary();
+  });
+
+  $("reset").addEventListener("click", () => {
+    if (confirm("Delete all saved progress in this browser? This cannot be undone.")) {
+      reset();
+      $("message").textContent = "Progress deleted.";
+      summary();
+    }
+  });
+
+  summary();
+</script>

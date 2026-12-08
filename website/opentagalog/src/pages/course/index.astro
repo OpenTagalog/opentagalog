@@ -10,6 +10,7 @@ const all = (await getCollection("course")).sort(
 ---
 <MainLayout title="Course">
   <h1>Tagalog course</h1>
+  <p id="progress-summary" class="muted"></p>
   <p class="muted">From absolute beginner (A0) to independent user (B2). Early draft.</p>
   {[...new Set(all.map((l) => `${l.data.level}|${l.data.unit}`))].map((g) => {
     const [level, unit] = g.split("|");
@@ -17,8 +18,8 @@ const all = (await getCollection("course")).sort(
       <section>
         <h2>{level}, Unit {unit}</h2>
         {all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => (
-          <article class="card">
-            <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /></h3>
+          <article class="card" data-lesson={l.id}>
+            <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /> <span class="done" hidden>&#10003; completed</span></h3>
             <p>{l.data.description}</p>
           </article>
         ))}
@@ -26,3 +27,18 @@ const all = (await getCollection("course")).sort(
     );
   })}
 </MainLayout>
+
+<script>
+  import { load } from "../../scripts/progress";
+  const p = load();
+  const cards = document.querySelectorAll<HTMLElement>("article[data-lesson]");
+  let done = 0;
+  cards.forEach((c) => {
+    if (p.lessons[c.dataset.lesson!]?.completed) {
+      c.querySelector<HTMLElement>(".done")!.hidden = false;
+      done++;
+    }
+  });
+  document.getElementById("progress-summary")!.textContent =
+    `${done} of ${cards.length} lessons completed (saved in this browser).`;
+</script>
