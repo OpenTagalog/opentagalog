@@ -16,7 +16,7 @@ Read first: [CHARTER.md](CHARTER.md), [EDUCATIONAL-STANDARDS.md](EDUCATIONAL-STA
 ## Folder structure
 
 ```text
-content/     Educational materials (planned, not yet created)
+content/     Educational materials: course/ (lessons), episodes/ (podcast-style listening episodes)
 website/     Astro site, in website/opentagalog/
 assets/      Shared resources, audio, images (planned)
 scripts/     Automation and validation tools (planned)

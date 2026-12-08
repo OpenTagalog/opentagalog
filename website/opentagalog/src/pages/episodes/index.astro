@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
+import ReviewBadge from "../../components/course/ReviewBadge.astro";
+
+const all = (await getCollection("episodes")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
+);
+---
+<MainLayout title="Episodes" description="Short listening episodes with transcript, translation and comprehension tasks.">
+  <h1>Listening episodes</h1>
+  <p>
+    Short dialogues in the style of podcast courses. Listen first, then read the transcript and translation, then check your understanding.
+  </p>
+  <p class="muted">Early draft. Native speaker recordings are planned.</p>
+  {all.map((e) => (
+    <article class="card">
+      <h2 style="margin-top:0">
+        <a href={url(`/episodes/${e.id}/`)}>{e.data.level} &middot; Episode {e.data.number}: {e.data.title}</a>
+        <ReviewBadge status={e.data.review} />
+      </h2>
+      <p class="muted">{e.data.topic}</p>
+      <p>{e.data.description}</p>
+    </article>
+  ))}
+</MainLayout>

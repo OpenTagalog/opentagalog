@@ -1,0 +1,54 @@
+---
+import { getCollection, render } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
+import ReviewBadge from "../../components/course/ReviewBadge.astro";
+import Vocabulary from "../../components/course/Vocabulary.astro";
+import Exercise from "../../components/course/Exercise.astro";
+import EpisodePlayer from "../../components/course/EpisodePlayer.astro";
+import CourseScripts from "../../components/course/CourseScripts.astro";
+
+export async function getStaticPaths() {
+  const all = (await getCollection("episodes")).sort(
+    (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
+  );
+  return all.map((episode, i) => ({
+    params: { slug: episode.id },
+    props: { episode, prev: all[i - 1], next: all[i + 1] },
+  }));
+}
+
+const { episode, prev, next } = Astro.props;
+const { data } = episode;
+const { Content } = await render(episode);
+const progressId = `episode/${episode.id}`;
+---
+<MainLayout title={data.title} description={data.description}>
+  <p class="muted">{data.level}, Episode {data.number} &middot; {data.topic}</p>
+  <h1>{data.title} <ReviewBadge status={data.review} /></h1>
+  <p>{data.description}</p>
+
+  <EpisodePlayer audio={data.audio} transcript={data.transcript} review={data.review} />
+
+  <Content />
+
+  {data.keyPhrases.length > 0 && (<><h2>Key phrases</h2><Vocabulary items={data.keyPhrases} /></>)}
+
+  {data.exercises.length > 0 && (
+    <>
+      <h2>Check your understanding</h2>
+      {data.exercises.map((ex, i) => <Exercise exercise={ex} number={i + 1} lessonId={progressId} />)}
+    </>
+  )}
+
+  <p>
+    <button type="button" id="complete" data-lesson={progressId} aria-pressed="false">Mark episode as completed</button>
+    <span class="muted" id="complete-note"></span>
+  </p>
+
+  <nav aria-label="Episode navigation" style="display:flex;justify-content:space-between;gap:1rem">
+    {prev ? <a href={url(`/episodes/${prev.id}/`)}>&larr; {prev.data.title}</a> : <span />}
+    {next ? <a href={url(`/episodes/${next.id}/`)}>{next.data.title} &rarr;</a> : <span />}
+  </nav>
+  <CourseScripts />
+</MainLayout>

@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(join(root, "website/opentagalog/package.json"));
 const YAML = require("yaml");
 
-const courseDir = join(root, "content/course");
+const courseDirs = ["content/course", "content/episodes"].map((d) => join(root, d));
 const errors = [];
 const stats = { lessons: 0, items: 0, draft: 0 };
 
@@ -30,19 +30,20 @@ function checkAudio(file, where, audio) {
 
 const seenOrder = new Set();
 
-for (const path of walk(courseDir).filter((p) => p.endsWith(".mdx"))) {
+for (const path of courseDirs.flatMap((d) => (existsSync(d) ? walk(d) : [])).filter((p) => p.endsWith(".mdx"))) {
     const file = relative(root, path);
     const match = readFileSync(path, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (!match) { errors.push(`${file}: missing frontmatter`); continue; }
     const data = YAML.parse(match[1]);
     stats.lessons++;
 
-    const order = `${data.level}/${data.unit}/${data.order}`;
-    if (seenOrder.has(order)) errors.push(`${file}: duplicate level/unit/order ${order}`);
+    const order = data.transcript ? `episode/${data.level}/${data.number}` : `${data.level}/${data.unit}/${data.order}`;
+    if (seenOrder.has(order)) errors.push(`${file}: duplicate position ${order}`);
     seenOrder.add(order);
+    checkAudio(file, "episode audio", data.audio);
 
     const ids = new Set();
-    for (const group of ["vocabulary", "dialogues", "exercises"]) {
+    for (const group of ["vocabulary", "keyPhrases", "dialogues", "exercises"]) {
         for (const item of data[group] ?? []) {
             const key = `${group}:${item.id}`;
             if (ids.has(key)) errors.push(`${file}: duplicate ${group} id "${item.id}"`);
@@ -52,7 +53,7 @@ for (const path of walk(courseDir).filter((p) => p.endsWith(".mdx"))) {
             checkAudio(file, `${group} "${item.id}"`, item.audio);
         }
     }
-    for (const v of data.vocabulary ?? []) {
+    for (const v of [...(data.vocabulary ?? []), ...(data.keyPhrases ?? [])]) {
         if (/[- ]/.test(v.pronunciation ?? "") && !/[A-Z]/.test(v.pronunciation)) {
             errors.push(`${file}: vocabulary "${v.id}" pronunciation has no capitalised stressed syllable`);
         }

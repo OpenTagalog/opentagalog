@@ -3,16 +3,19 @@ import { getCollection } from "astro:content";
 import MainLayout from "../layouts/MainLayout.astro";
 
 const lessons = await getCollection("course");
-// Cards come straight from lesson vocabulary (single source of truth).
-const cards = lessons.flatMap((l) =>
-  l.data.vocabulary.map((v) => ({
-    id: `${l.id}:${v.id}`,
-    tagalog: v.tagalog,
-    english: v.english,
-    pronunciation: v.pronunciation,
-    review: v.review,
-  })),
-);
+const episodes = await getCollection("episodes");
+// Cards come straight from lesson vocabulary and episode key phrases (single source of truth).
+const toCard = (prefix: string, v: any) => ({
+  id: `${prefix}:${v.id}`,
+  tagalog: v.tagalog,
+  english: v.english,
+  pronunciation: v.pronunciation,
+  review: v.review,
+});
+const cards = [
+  ...lessons.flatMap((l) => l.data.vocabulary.map((v) => toCard(l.id, v))),
+  ...episodes.flatMap((e) => e.data.keyPhrases.map((v) => toCard(`episode/${e.id}`, v))),
+];
 ---
 <MainLayout title="Flashcards">
   <h1>Flashcards</h1>
