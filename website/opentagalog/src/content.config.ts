@@ -98,6 +98,37 @@ const course = defineCollection({
         }),
 });
 
+// Podcast-style listening episodes: one short dialogue per episode, listened to
+// first, then read with translation, then practised with comprehension tasks.
+const episodes = defineCollection({
+    loader: glob({
+        pattern: "**/*.mdx",
+        base: "../../content/episodes",
+    }),
+    schema: z.object({
+        title: z.string(),
+        description: z.string(),
+        level: z.enum(["A0", "A1", "A2", "B1", "B2"]),
+        number: z.number().int().positive(),
+        topic: z.string(),
+        audio, // whole-episode recording; source "none" until real audio exists
+        review,
+        transcript: z
+            .array(
+                z.object({
+                    speaker: z.string(),
+                    tagalog: z.string(),
+                    english: z.string(),
+                    note: z.string().optional(),
+                }),
+            )
+            .min(1),
+        keyPhrases: z.array(vocabulary).default([]),
+        exercises: z.array(exercise).default([]),
+    }),
+});
+
 export const collections = {
     course,
+    episodes,
 };

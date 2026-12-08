@@ -1,0 +1,97 @@
+---
+import ReviewBadge from "./ReviewBadge.astro";
+import { url } from "../../lib/url";
+const { audio, transcript, review } = Astro.props;
+const hasAudio = audio.source !== "none" && audio.file;
+---
+<section class="card" id="player">
+  <h2 style="margin-top:0">Listen</h2>
+
+  {hasAudio ? (
+    <audio controls preload="none" src={url(`/${audio.file}`)}></audio>
+  ) : (
+    <p class="muted">No recording yet. Native speaker audio is planned. Until then you can play the dialogue with your browser's synthetic voice. It is not a native speaker and may not have a Tagalog voice at all.</p>
+  )}
+  {hasAudio && audio.source === "tts" && <p class="muted">This recording is synthetic (text-to-speech), not a native speaker.</p>}
+
+  <p>
+    <button type="button" id="play-all">&#9654; Play dialogue (synthetic voice)</button>
+    <button type="button" id="stop-all">Stop</button>
+    <label>Speed
+      <select id="speed">
+        <option value="0.6">Slow</option>
+        <option value="0.8" selected>Normal</option>
+        <option value="1">Fast</option>
+      </select>
+    </label>
+  </p>
+
+  <p>
+    <button type="button" id="toggle-transcript" aria-expanded="false">Show transcript</button>
+    <button type="button" id="toggle-english" aria-pressed="true">English: on</button>
+  </p>
+
+  <div id="transcript" hidden>
+    <ol style="list-style:none;padding:0">
+      {transcript.map((line, i) => (
+        <li data-line={i} class="line" style="margin:0.6rem 0;padding:0.4rem 0.6rem;border-left:4px solid transparent">
+          <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span>
+          <button type="button" data-speak={line.tagalog} aria-label={`Play line ${i + 1}`}>&#128266;</button>
+          <br />
+          <span class="muted english">{line.english}</span>
+          {line.note && <span class="muted"> ({line.note})</span>}
+        </li>
+      ))}
+    </ol>
+    <ReviewBadge status={review} />
+  </div>
+</section>
+
+<script define:vars={{ lines: transcript.map((l) => l.tagalog) }}>
+  const $ = (id) => document.getElementById(id);
+  let playing = false;
+
+  function highlight(i) {
+    document.querySelectorAll(".line").forEach((el) => {
+      el.style.borderLeftColor = Number(el.dataset.line) === i ? "var(--accent)" : "transparent";
+    });
+  }
+
+  function stop() {
+    playing = false;
+    speechSynthesis.cancel();
+    highlight(-1);
+  }
+
+  function playFrom(i) {
+    if (!playing || i >= lines.length) return stop();
+    const u = new SpeechSynthesisUtterance(lines[i]);
+    u.lang = "fil-PH";
+    u.rate = Number($("speed").value);
+    highlight(i);
+    u.onend = () => playFrom(i + 1);
+    u.onerror = () => stop();
+    speechSynthesis.speak(u);
+  }
+
+  $("play-all").addEventListener("click", () => {
+    speechSynthesis.cancel();
+    playing = true;
+    playFrom(0);
+  });
+  $("stop-all").addEventListener("click", stop);
+
+  $("toggle-transcript").addEventListener("click", (e) => {
+    const box = $("transcript");
+    box.hidden = !box.hidden;
+    e.currentTarget.setAttribute("aria-expanded", String(!box.hidden));
+    e.currentTarget.textContent = box.hidden ? "Show transcript" : "Hide transcript";
+  });
+
+  $("toggle-english").addEventListener("click", (e) => {
+    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    e.currentTarget.textContent = on ? "English: on" : "English: off";
+    document.querySelectorAll(".english").forEach((el) => (el.hidden = !on));
+  });
+</script>

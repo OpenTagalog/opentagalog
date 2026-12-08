@@ -14,3 +14,4 @@
 - Added optional IPA field and Unit 0 lesson "Sounds, Stress and Length"
 - Added Help page (how to read pronunciation guides and IPA) and nav link
 - Added local progress tracking (completed lessons, exercise answers) with /progress page, backup export and import
+- Added podcast-style episodes: /episodes pages, listening-first player, key phrases in flashcards, first draft episode "Meeting Someone New"

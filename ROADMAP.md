@@ -44,7 +44,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 
 - [ ] Audio file conventions and licensing (assets/audio)
 - [ ] Native recordings workflow; labelled TTS as fallback
-- [ ] Podcast-style listening episodes with transcripts and tasks
+- [~] Podcast-style listening episodes with transcripts and tasks: format and first draft episode done, recordings missing
 
 ## Phase 7: Gamification
 

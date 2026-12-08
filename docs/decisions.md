@@ -59,3 +59,11 @@ Stress and length matter in Tagalog (for example `BA-ka` cow vs `ba-KA` maybe). 
 The owner asked for a login that stores answers and completed lessons. The Charter says no mandatory accounts and no unnecessary data collection, and GitHub Pages is static (no server). Decision:
 1. Now: progress is stored in browser localStorage (`opentagalog.progress.v1`, versioned JSON) with downloadable backup and import. No login, no server, no data collection. Implemented in `src/scripts/progress.ts`, shown on /progress and the course index.
 2. Later, only if wanted: an optional opt-in account that syncs the same JSON to a backend. Needs a hosting/privacy decision (service choice, GDPR, cost) and must never be required to use the course. Candidates: a self-hostable open source backend, or sign-in with an existing identity provider.
+
+### Optional sign-in storage (idea, not built)
+
+If optional sign-in is added: Google Drive's hidden app-data folder can hold the progress JSON from a static site (browser-side OAuth, no server of ours). GitHub would need a small server for the OAuth secret exchange, so it is a worse fit. Local storage with backup file stays the default and must always work without any account.
+
+### Podcast-style episode format
+
+Episodes live in `content/episodes/<level>/NNN-slug.mdx` (collection `episodes`). One episode = one short dialogue (`transcript`: speaker, Tagalog, English, optional note), whole-episode `audio` (source native/tts/none), `keyPhrases` (feed the flashcards), `exercises` for comprehension (same types as lessons), plus MDX body for language notes. The page is listening-first: the transcript starts hidden, with show/hide for transcript and English, line-by-line playback, and slow/normal/fast. With no recording, playback uses the browser's synthetic voice and is labelled as such. When native recordings exist, they go in `website/opentagalog/public/audio/` and `audio.file` points to them (validated by `npm run validate`). Progress and completion reuse the local progress store under the key `episode/<id>`. Inspired by podcast courses such as Russland.Journal, content written from scratch.
