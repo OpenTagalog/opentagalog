@@ -27,4 +27,4 @@ Per exercise the newest answer wins. A lesson counts as completed if it is compl
 
 Google Cloud project `open-tagalog` is set up: Drive API enabled, consent screen branded with the home page and privacy policy, scope `drive.appdata` (listed as non-sensitive), OAuth client "Open Tagalog website" (Web application, origin https://opentagalog.github.io). The public client ID is in `src/lib/config.ts`. No client secret is used or stored; never commit one.
 
-The app is still in "Testing" mode, so only listed test users can sign in. Publish it on the Audience page of Google Auth Platform to open it to every learner. Real sign-in has not been tested yet. The merge logic is tested.
+The app was published to production on 2026-12-08, so any learner with a Google account can sign in. Real sign-in and sync were tested successfully on the live site ("Synced with your Google Drive"). Still untested: syncing between two devices with different progress.
