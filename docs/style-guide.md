@@ -198,7 +198,7 @@ Whenever available:
 
 Native speaker recordings are preferred.
 
-Browser Text-to-Speech (TTS) may be used until native recordings become available.
+No computer voice (text-to-speech) is used. It cannot reproduce Tagalog stress and teaches wrong pronunciation. Until native recordings exist, lessons simply have no audio.
 
 ---
 

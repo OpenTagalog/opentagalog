@@ -87,3 +87,9 @@ Dictionary data lives in `content/dictionary/entries.yaml` (Astro `file()` loade
 ### Flashcards come from the dictionary; homographs stay separate
 
 Flashcards now use the merged dictionary (`src/lib/dictionary.ts`), so a card exists for every entry, with decks by topic or lesson and a direction setting. Card progress is keyed by dictionary entry id; earlier lesson-based ids are migrated on load (`renameCard`). The merge of lesson vocabulary into dictionary entries requires matching Tagalog and overlapping English, so words that share a spelling (baka: cow / maybe) are kept apart. The scoreboard's card totals use the same entries.
+
+## 2026-12-09
+
+### No computer voice
+
+Browser text-to-speech was removed everywhere (lessons, episodes, dictionary, flashcards). It pronounced BA-ka and ba-KA the same, which teaches the wrong thing in a course that depends on stress. Until native speaker recordings exist the site has no audio and says so. Episodes without audio show the transcript by default; with a native recording the player appears and the transcript starts hidden (listen first). `audio.source: native` plus a file is the only way audio plays; `tts` remains in the schema only so old data validates and is not played. A native speaker recording workflow is being designed.

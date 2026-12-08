@@ -24,3 +24,5 @@
 - Added the Dictionary: 326 entries imported from the owner word list plus course vocabulary, organised by topic, lesson or episode, Tagalog A-Z or English A-Z, with search and filters; 11 doubtful entries flagged to verify
 - Flashcards now come from the dictionary: decks by topic or lesson, Tagalog-first, English-first or mixed, review-first scheduling, keyboard shortcuts; earlier card progress migrates automatically
 - Fixed the dictionary merging words that share a spelling (baka: cow and baka: maybe are now separate entries)
+- Removed the computer (text-to-speech) voice everywhere: it cannot reproduce Tagalog stress
+- Added lessons Numbers 1 to 10, Family Members, Colours, and episode 3 "Meeting the Family" (all draft)

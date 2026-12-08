@@ -6,8 +6,7 @@ const { dialogue } = Astro.props;
   <h3>{dialogue.title} <ReviewBadge status={dialogue.review} /></h3>
   {dialogue.lines.map((line) => (
     <p>
-      <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span>
-      <button type="button" data-speak={line.tagalog} aria-label="Listen">&#128266;</button><br />
+      <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span> <br />
       <span class="muted">{line.english}</span>
     </p>
   ))}

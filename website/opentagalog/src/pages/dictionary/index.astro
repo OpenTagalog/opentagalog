@@ -10,7 +10,7 @@ const { entries, lessonOrder } = await loadDictionary();
     Look words up and organise them your way: by <strong>topic</strong>, by the <strong>lesson</strong> where you meet them, or alphabetically in <strong>Tagalog</strong> or <strong>English</strong>.
   </p>
   <p class="muted">
-    Early draft. Entries are <span class="badge">draft, needs native review</span> until a native or fluent speaker has checked them, and entries marked "to verify" have a known doubt. The speaker button uses your browser's synthetic voice, not a native speaker.
+    Early draft. Entries are <span class="badge">draft, needs native review</span> until a native or fluent speaker has checked them, and entries marked "to verify" have a known doubt.
   </p>
 
   <div id="dict" data-entries={JSON.stringify(entries)} data-lessons={JSON.stringify(lessonOrder)}>
@@ -168,12 +168,8 @@ const { entries, lessonOrder } = await loadDictionary();
     const main = el("div", "main");
     const a = el("span", "a", e.tagalog);
     a.lang = "fil";
-    const speak = el("button", undefined, "\u{1F50A}");
-    speak.type = "button";
-    speak.dataset.speak = e.tagalog;
-    speak.setAttribute("aria-label", `Listen to ${e.tagalog}`);
     const b = el("span", "b", e.english);
-    main.append(a, speak, b);
+    main.append(a, b);
     if (e.check) {
       const w = el("span", "warn", "to verify");
       w.title = e.check;
@@ -243,17 +239,6 @@ const { entries, lessonOrder } = await loadDictionary();
     render();
   };
   [q, by, onlyLessons, sensitive, ...kinds].forEach((c) => c.addEventListener(c === q ? "input" : "change", update));
-
-  // Listen buttons: synthetic browser voice only, not native speech.
-  root.addEventListener("click", (ev) => {
-    const btn = (ev.target as HTMLElement).closest<HTMLElement>("[data-speak]");
-    if (!btn) return;
-    const u = new SpeechSynthesisUtterance(btn.dataset.speak);
-    u.lang = "fil-PH";
-    u.rate = 0.8;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  });
 
   readUrl();
   render();

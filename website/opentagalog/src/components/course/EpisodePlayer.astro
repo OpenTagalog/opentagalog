@@ -2,7 +2,8 @@
 import ReviewBadge from "./ReviewBadge.astro";
 import { url } from "../../lib/url";
 const { audio, transcript, review } = Astro.props;
-const hasAudio = audio.source !== "none" && audio.file;
+// Only native speaker recordings are played. There is deliberately no computer voice.
+const hasAudio = audio.source === "native" && !!audio.file;
 ---
 <section class="card" id="player">
   <h2 style="margin-top:0">Listen</h2>
@@ -10,33 +11,19 @@ const hasAudio = audio.source !== "none" && audio.file;
   {hasAudio ? (
     <audio controls preload="none" src={url(`/${audio.file}`)}></audio>
   ) : (
-    <p class="muted">No recording yet. Native speaker audio is planned. Until then you can play the dialogue with your browser's synthetic voice. It is not a native speaker and may not have a Tagalog voice at all.</p>
+    <p class="muted">There is no recording yet. Native speaker audio is planned. Until then, read the transcript below and say the lines aloud yourself.</p>
   )}
-  {hasAudio && audio.source === "tts" && <p class="muted">This recording is synthetic (text-to-speech), not a native speaker.</p>}
 
   <p>
-    <button type="button" id="play-all">&#9654; Play dialogue (synthetic voice)</button>
-    <button type="button" id="stop-all">Stop</button>
-    <label>Speed
-      <select id="speed">
-        <option value="0.6">Slow</option>
-        <option value="0.8" selected>Normal</option>
-        <option value="1">Fast</option>
-      </select>
-    </label>
-  </p>
-
-  <p>
-    <button type="button" id="toggle-transcript" aria-expanded="false">Show transcript</button>
+    <button type="button" id="toggle-transcript" aria-expanded={!hasAudio}>{hasAudio ? "Show transcript" : "Hide transcript"}</button>
     <button type="button" id="toggle-english" aria-pressed="true">English: on</button>
   </p>
 
-  <div id="transcript" hidden>
+  <div id="transcript" hidden={hasAudio}>
     <ol style="list-style:none;padding:0">
       {transcript.map((line, i) => (
         <li data-line={i} class="line" style="margin:0.6rem 0;padding:0.4rem 0.6rem;border-left:4px solid transparent">
           <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span>
-          <button type="button" data-speak={line.tagalog} aria-label={`Play line ${i + 1}`}>&#128266;</button>
           <br />
           <span class="muted english">{line.english}</span>
           {line.note && <span class="muted"> ({line.note})</span>}
@@ -47,51 +34,22 @@ const hasAudio = audio.source !== "none" && audio.file;
   </div>
 </section>
 
-<script define:vars={{ lines: transcript.map((l) => l.tagalog) }}>
-  const $ = (id) => document.getElementById(id);
-  let playing = false;
-
-  function highlight(i) {
-    document.querySelectorAll(".line").forEach((el) => {
-      el.style.borderLeftColor = Number(el.dataset.line) === i ? "var(--accent)" : "transparent";
-    });
-  }
-
-  function stop() {
-    playing = false;
-    speechSynthesis.cancel();
-    highlight(-1);
-  }
-
-  function playFrom(i) {
-    if (!playing || i >= lines.length) return stop();
-    const u = new SpeechSynthesisUtterance(lines[i]);
-    u.lang = "fil-PH";
-    u.rate = Number($("speed").value);
-    highlight(i);
-    u.onend = () => playFrom(i + 1);
-    u.onerror = () => stop();
-    speechSynthesis.speak(u);
-  }
-
-  $("play-all").addEventListener("click", () => {
-    speechSynthesis.cancel();
-    playing = true;
-    playFrom(0);
-  });
-  $("stop-all").addEventListener("click", stop);
+<script>
+  const $ = (id: string) => document.getElementById(id)!;
 
   $("toggle-transcript").addEventListener("click", (e) => {
     const box = $("transcript");
     box.hidden = !box.hidden;
-    e.currentTarget.setAttribute("aria-expanded", String(!box.hidden));
-    e.currentTarget.textContent = box.hidden ? "Show transcript" : "Hide transcript";
+    const btn = e.currentTarget as HTMLElement;
+    btn.setAttribute("aria-expanded", String(!box.hidden));
+    btn.textContent = box.hidden ? "Show transcript" : "Hide transcript";
   });
 
   $("toggle-english").addEventListener("click", (e) => {
-    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
-    e.currentTarget.setAttribute("aria-pressed", String(on));
-    e.currentTarget.textContent = on ? "English: on" : "English: off";
-    document.querySelectorAll(".english").forEach((el) => (el.hidden = !on));
+    const btn = e.currentTarget as HTMLElement;
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.textContent = on ? "English: on" : "English: off";
+    document.querySelectorAll<HTMLElement>(".english").forEach((el) => (el.hidden = !on));
   });
 </script>

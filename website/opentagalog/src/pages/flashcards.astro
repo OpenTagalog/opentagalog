@@ -75,9 +75,7 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
           <button type="button" id="again">Again (1)</button>
           <button type="button" id="good">I knew it (2)</button>
         </span>
-        <button type="button" id="listen" hidden aria-label="Listen to the Tagalog word">&#128266; Listen</button>
       </p>
-      <p class="muted" style="margin:0">The speaker uses your browser's synthetic voice, not a native speaker.</p>
     </div>
     <button type="button" id="reset">Reset flashcard progress</button>
   </div>
@@ -141,7 +139,6 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
 
     $("back").hidden = true;
     $("rate").hidden = true;
-    $("listen").hidden = true;
     $("flip").hidden = false;
     $("status").textContent = `${due.length} to review, ${fresh.length} new in this deck`;
     $("draft").hidden = true;
@@ -155,7 +152,6 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
     tagalogFirst = dirSel.value === "ta" || (dirSel.value === "mixed" && Math.random() < 0.5);
     $("front").textContent = tagalogFirst ? current.tagalog : current.english;
     $("front").lang = tagalogFirst ? "fil" : "en";
-    $("listen").hidden = !tagalogFirst;
   }
 
   $("flip").addEventListener("click", () => {
@@ -166,7 +162,6 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
     $("details").textContent = [c.pronunciation, c.ipa, c.note, c.kind !== "word" ? c.kind : ""].filter(Boolean).join(" · ");
     $("back").hidden = false;
     $("rate").hidden = false;
-    $("listen").hidden = false;
     $("flip").hidden = true;
     $("draft").hidden = c.review !== "draft";
     $("verify").hidden = !c.check;
@@ -180,15 +175,6 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
   }
   $("again").addEventListener("click", () => rate(false));
   $("good").addEventListener("click", () => rate(true));
-  $("listen").addEventListener("click", () => {
-    if (!current) return;
-    const u = new SpeechSynthesisUtterance(current.tagalog);
-    u.lang = "fil-PH";
-    u.rate = 0.8;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  });
-
   [deckSel, dirSel, explicit, ...kinds].forEach((c) =>
     c.addEventListener("change", () => {
       writeUrl();
