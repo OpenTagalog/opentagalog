@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorders: unticking a right now asks for confirmation, like Remove and ticking Admin
+
 - Recorders: an **Admin** checkbox in the people table lets the admin appoint further admins (they manage the list and rights, never the server admin); a "Recorders" link appears in the main menu for people who have a session and some right
 
 - Added 20 more drafted "Kitchen & Table" words (sandok, siyansi, sumpit, pinggan, sangkalan, kudkuran, salaan, kalan, hurno, kaserola, kawa, takure, pitsel, bandeha, lusong, lababo, gripo, garapon, bote, palamigan); 5 flagged `check`
