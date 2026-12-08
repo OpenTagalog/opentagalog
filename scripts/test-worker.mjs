@@ -175,6 +175,23 @@ store.set("people", JSON.stringify({ ...JSON.parse(store.get("people")), "legacy
 const legacy = await signIn("legacy@example.com");
 ok(legacy.rights.record && legacy.rights.files && !legacy.rights.delete, "entries from before rights existed still work");
 
+// ----- appointing a second admin
+await setRights(admin, "second@example.com", { record: false, files: false, delete: false, admin: true });
+const second_ = await signIn("second@example.com");
+ok(second_.role === "admin" && second_.rights.admin && second_.rights.record && second_.rights.files && second_.rights.delete, "a person given the admin right is an admin with every right");
+r = await call("/people", { token: second_.token });
+list = await r.json();
+ok(r.status === 200 && !list.people.some((p) => p.email === "admin@example.com"), "the second admin sees the list, without the server admin in it");
+r = await setRights(second_, "helper@example.com", { record: true, files: false, delete: false });
+ok(r.status === 200, "the second admin can give others rights");
+r = await setRights(second_, "admin@example.com", { record: false });
+ok(r.status === 400, "nobody can edit the server admin");
+await setRights(admin, "second@example.com", { record: true, files: false, delete: false, admin: false });
+r = await call("/people", { token: second_.token });
+ok(r.status === 403, "taking the admin right away ends list access at once");
+r = await call("/people", { token: newcomer.token });
+ok(r.status === 403, "a speaker without the admin right still cannot see the list");
+
 // ----- limits
 for (let i = 0; i < 230; i++) await signIn(`stranger${i}@example.com`);
 list = await (await call("/people", { token: admin.token })).json();

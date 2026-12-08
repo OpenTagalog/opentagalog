@@ -69,7 +69,7 @@ const todo = [
     <section id="admin" hidden>
       <h2>People and rights</h2>
       <p class="muted">
-        Everyone who signs in on this page is listed here, with no rights until you tick some. You always have every right. Changes apply at once.
+        Everyone who signs in on this page is listed here, with no rights until you tick some. You always have every right and cannot be changed. An <strong>Admin</strong> can also manage this list. Changes apply at once.
       </p>
       <p id="overview" class="muted" role="status"></p>
       <div style="overflow-x:auto">
@@ -80,6 +80,7 @@ const todo = [
               <th title="Record and re-record in the browser">Record</th>
               <th title="Download a recording for editing and upload an edited file">Files</th>
               <th title="Delete recordings">Delete</th>
+              <th title="Manage this list and everyone's rights. Includes all the other rights.">Admin</th>
               <th>Recordings</th>
               <th>Agreed to terms</th>
               <th>Last active</th>
@@ -156,7 +157,7 @@ const todo = [
 
   const rightsText = (s: Session) => {
     const r = rightsOf(s);
-    const list = [r.record && "record", r.files && "download and upload edited files", r.delete && "delete recordings"].filter(Boolean);
+    const list = [r.record && "record", r.files && "download and upload edited files", r.delete && "delete recordings", r.admin && "manage people and rights"].filter(Boolean);
     return list.length ? list.join(", ") : "nothing yet";
   };
 
@@ -165,6 +166,9 @@ const todo = [
     $("me").hidden = !s;
     $("recorder").hidden = !canRecord(s);
     $("admin").hidden = s?.role !== "admin";
+    // Everyone with a right can see the Recorders menu link.
+    const nav = document.getElementById("nav-recorders");
+    if (nav) nav.hidden = !s || s.role === "none";
     if (s) {
       $("who").textContent =
         s.role === "admin"
@@ -177,21 +181,21 @@ const todo = [
     if (s?.role === "admin") void renderPeople();
   }
 
-  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean }; count?: number; consentAt?: number; lastAt?: number };
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number };
 
   async function renderPeople() {
     const res = await authed("/people");
     if (!res.ok) return;
     const { people, recordings } = (await res.json()) as { people: Person[]; recordings: number };
     const when = (t?: number) => (t ? new Date(t).toLocaleDateString() : "-");
-    const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete);
+    const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete && !p.rights.admin);
     $("overview").textContent = `${people.length} people listed, ${waiting.length} waiting for rights, ${recordings} recordings so far.`;
     // People waiting for rights come first, then the most recently active.
     people.sort((a, b) => Number(waiting.includes(b)) - Number(waiting.includes(a)) || (b.lastAt ?? 0) - (a.lastAt ?? 0));
 
     $("people").replaceChildren(
       ...(people.length === 0
-        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="8" class="muted">Nobody yet. People appear here after they sign in on this page.</td>' })]
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="9" class="muted">Nobody yet. People appear here after they sign in on this page.</td>' })]
         : people.map((p) => {
             const tr = el("tr");
             const who = el("td", p.email);
@@ -200,7 +204,7 @@ const todo = [
               badge.className = "badge";
               who.append(" ", badge);
             }
-            const boxes = (["record", "files", "delete"] as const).map((right) => {
+            const boxes = (["record", "files", "delete", "admin"] as const).map((right) => {
               const td = el("td");
               const box = document.createElement("input");
               box.type = "checkbox";
@@ -208,6 +212,10 @@ const todo = [
               box.setAttribute("aria-label", `${right} for ${p.email}`);
               box.addEventListener("change", async () => {
                 const next = { ...p.rights, [right]: box.checked };
+                if (right === "admin" && box.checked && !confirm(`Make ${p.email} an admin? They will see this list and can change everyone's rights, except yours.`)) {
+                  box.checked = false;
+                  return;
+                }
                 box.disabled = true;
                 const r = await authed("/people", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: p.email, rights: next }) });
                 box.disabled = false;

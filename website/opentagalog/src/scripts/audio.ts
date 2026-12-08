@@ -11,7 +11,7 @@ const MAX_SECONDS = 12;
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 export type Role = "admin" | "native" | "none";
-export type Rights = { record: boolean; files: boolean; delete: boolean };
+export type Rights = { record: boolean; files: boolean; delete: boolean; admin: boolean };
 export type Session = { token: string; email: string; role: Role; rights: Rights; consent: boolean };
 type Manifest = Record<string, { v: number }>;
 
@@ -36,7 +36,7 @@ export function saveSession(s: Session | null): void {
         /* storage unavailable */
     }
 }
-const NO_RIGHTS: Rights = { record: false, files: false, delete: false };
+const NO_RIGHTS: Rights = { record: false, files: false, delete: false, admin: false };
 export const rightsOf = (s: Session | null): Rights => ({ ...NO_RIGHTS, ...(s?.rights ?? {}) });
 /** Can this person see recorder tools at all? */
 export const canRecord = (s: Session | null): boolean => !!s && (rightsOf(s).record || rightsOf(s).files);
