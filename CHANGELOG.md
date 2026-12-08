@@ -28,3 +28,4 @@
 - Added lessons Numbers 1 to 10, Family Members, Colours, and episode 3 "Meeting the Family" (all draft)
 - Added docs/native-audio-plan.md: design for native speaker recordings with admin and speaker roles
 - Built native speaker recording: Cloudflare Worker service (roles, consent, upload, playback), recorder dialog with + and re-record buttons, Recorders page with a to-do list and speaker management, play buttons in lessons, episodes, dictionary and flashcards; switched off until the service is deployed
+- Deployed the audio service to Cloudflare and switched native speaker recording on (admin: the owner; no speakers added yet)
