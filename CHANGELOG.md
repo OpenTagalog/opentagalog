@@ -20,3 +20,4 @@
 - Enabled optional Google sync: Google Cloud project, consent screen, drive.appdata scope and OAuth client ID configured (app still in Testing mode)
 - Published the Google OAuth app to production; optional Google sync tested end to end on the live site
 - Added the Scoreboard (/progress): right/wrong, tries until solved, completion, flashcard mastery, streak, 14-day chart, needs-practice list; progress data model v2 with migration, per-device counters and merge; npm test
+- Added Unit 0 lessons "The Five Vowels" and "The Abakada: Letters and Syllables", and A0 episode 2 "Excuse Me, Sorry, Thank You" (all draft)
