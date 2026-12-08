@@ -61,5 +61,5 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 ## Phase 9: Levels A1 to B2
 
 - [ ] A1, A2, B1, B2 curricula mapped from docs/course-plan.md
-- [ ] Dictionary and grammar reference
+- [~] Dictionary: first version live (350 entries, four views, search; docs/dictionary.md). Grammar reference still to do
 - [ ] Printable workbooks

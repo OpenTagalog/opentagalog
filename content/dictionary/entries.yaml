@@ -1,0 +1,2308 @@
+# Dictionary entries. Source of truth for the dictionary page.
+# Imported 2026-12-09 from the owner's word list (Words.odt), then edited here.
+# Every entry is a draft until a native or fluent speaker has checked it.
+# check: a doubt to resolve. sensitive: hidden unless the reader opts in.
+
+- id: "ang-the"
+  tagalog: "Ang"
+  english: "The"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "isang-a-an"
+  tagalog: "Isang"
+  english: "A / an"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "at-and"
+  tagalog: "At"
+  english: "And"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "ng-of"
+  tagalog: "Ng"
+  english: "Of"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "kaya-so-thus"
+  tagalog: "Kaya"
+  english: "So / thus"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "kung-if-whether"
+  tagalog: "Kung"
+  english: "If / whether"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "din-also"
+  tagalog: "Din"
+  english: "also"
+  kind: word
+  topics: ["General"]
+  source: owner-notes
+  review: draft
+- id: "ay-am-is-are-were"
+  tagalog: "Ay"
+  english: "Am / is / are / were"
+  kind: word
+  topics: ["Without literal meaning"]
+  source: owner-notes
+  review: draft
+- id: "mo-reference-to"
+  tagalog: "Mo"
+  english: "Reference to"
+  kind: word
+  topics: ["Without literal meaning"]
+  source: owner-notes
+  review: draft
+- id: "sa-vector-direction-on-"
+  tagalog: "Sa"
+  english: "Vector / direction (on/under/behind, etc.)"
+  kind: word
+  topics: ["Without literal meaning"]
+  source: owner-notes
+  review: draft
+- id: "mga-plural-form"
+  tagalog: "Mga"
+  english: "Plural form"
+  kind: word
+  topics: ["Without literal meaning"]
+  source: owner-notes
+  review: draft
+- id: "kaliwa-left"
+  tagalog: "Kaliwa"
+  english: "Left"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "kanan-right"
+  tagalog: "Kanan"
+  english: "Right"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "derecho-ahead"
+  tagalog: "Derecho"
+  english: "Ahead"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "likod-back"
+  tagalog: "Likod"
+  english: "Back"
+  kind: word
+  topics: ["Directions & Locations", "Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "sa-taas-sa-itaas-up"
+  tagalog: "Sa taas / sa itaas"
+  english: "Up"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "ibaba-sa-baba-down"
+  tagalog: "Ibaba / sa baba"
+  english: "Down"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "ibabaw-on-top"
+  tagalog: "Ibabaw"
+  english: "On Top"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "ilalim-sa-ilalim-below"
+  tagalog: "Ilalim / sa ilalim"
+  english: "Below"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "sa-harap-sa-harapan-in-front"
+  tagalog: "Sa harap/sa harapan"
+  english: "In front"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "likod-sa-likuran-behind"
+  tagalog: "Likod / sa likuran"
+  english: "Behind"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "sulok-corner"
+  tagalog: "Sulok"
+  english: "Corner"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "saan-where"
+  tagalog: "Saan?"
+  english: "Where?"
+  kind: phrase
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "ito-this-these"
+  tagalog: "Ito"
+  english: "This / these"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "doon-there"
+  tagalog: "Doon"
+  english: "There"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "yun-that"
+  tagalog: "Yun"
+  english: "That"
+  kind: word
+  topics: ["Directions & Locations"]
+  source: owner-notes
+  review: draft
+- id: "ilog-river"
+  tagalog: "Ilog"
+  english: "River"
+  kind: word
+  topics: ["Geography, Environment & Weather"]
+  source: owner-notes
+  review: draft
+- id: "lupa-land-earth-ground-so"
+  tagalog: "Lupa"
+  english: "Land / earth / ground / soil"
+  kind: word
+  topics: ["Geography, Environment & Weather"]
+  source: owner-notes
+  review: draft
+- id: "ulan-rain"
+  tagalog: "Ulan"
+  english: "Rain"
+  kind: word
+  topics: ["Geography, Environment & Weather"]
+  source: owner-notes
+  review: draft
+- id: "mapa-map"
+  tagalog: "Mapa"
+  english: "map"
+  kind: word
+  topics: ["Geography, Environment & Weather"]
+  source: owner-notes
+  review: draft
+- id: "isa-one"
+  tagalog: "Isa"
+  english: "One"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "anim-six"
+  tagalog: "Anim"
+  english: "Six"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "dalawa-two"
+  tagalog: "Dalawa"
+  english: "Two"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "pito-seven"
+  tagalog: "Pito"
+  english: "Seven"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "tatlo-three"
+  tagalog: "Tatlo"
+  english: "Three"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "walo-eight"
+  tagalog: "Walo"
+  english: "Eight"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "apat-four"
+  tagalog: "Apat"
+  english: "Four"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "siyam-nine"
+  tagalog: "Siyam"
+  english: "Nine"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "lima-five"
+  tagalog: "Lima"
+  english: "Five"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "sampu-ten"
+  tagalog: "Sampu"
+  english: "Ten"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "wala-sero-null"
+  tagalog: "Wala / sero"
+  english: "null"
+  kind: phrase
+  topics: ["Numbers"]
+  check: "Wala means none or nothing. Sero is zero."
+  source: owner-notes
+  review: draft
+- id: "libo-a-thousand"
+  tagalog: "Libo"
+  english: "A thousand"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labing-isa-eleven"
+  tagalog: "Labing-isa"
+  english: "Eleven"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labingdalawa-twelve"
+  tagalog: "Labingdalawa"
+  english: "Twelve"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labingtatlo-thirteen"
+  tagalog: "Labingtatlo"
+  english: "Thirteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labing-apat-fourteen"
+  tagalog: "Labing-apat"
+  english: "Fourteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labinglima-fifteen"
+  tagalog: "Labinglima"
+  english: "Fifteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labing-anim-sixteen"
+  tagalog: "Labing-anim"
+  english: "Sixteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labingpito-seventeen"
+  tagalog: "Labingpito"
+  english: "Seventeen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labingwalo-eighteen"
+  tagalog: "Labingwalo"
+  english: "Eighteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "labingsiyam-nineteen"
+  tagalog: "Labingsiyam"
+  english: "Nineteen"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "dalawapu-twenty"
+  tagalog: "Dalawapu"
+  english: "Twenty"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "dalawamput-isa-21"
+  tagalog: "dalawampu't isa"
+  english: "21"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "dalawamput-dalawa-22"
+  tagalog: "dalawampu't dalawa"
+  english: "22"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "tatlumpu-30"
+  tagalog: "tatlumpu"
+  english: "30"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "apatnapu-40"
+  tagalog: "apatnapu"
+  english: "40"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "limampu-50"
+  tagalog: "limampu"
+  english: "50"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "animnapu-60"
+  tagalog: "animnapu"
+  english: "60"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "pitumpu-70"
+  tagalog: "pitumpu"
+  english: "70"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "walumpu-80"
+  tagalog: "walumpu"
+  english: "80"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "siyamnapu-90"
+  tagalog: "siyamnapu"
+  english: "90"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "isang-daan-100"
+  tagalog: "Isang daan"
+  english: "100"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "dalawang-daan-200"
+  tagalog: "Dalawang daan"
+  english: "200"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "tatlong-daan-300"
+  tagalog: "Tatlong daan"
+  english: "300"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "apat-na-daan-400"
+  tagalog: "Apat na daan"
+  english: "400"
+  kind: phrase
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "limang-daan-500"
+  tagalog: "Limang daan"
+  english: "500"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "anim-na-daan-600"
+  tagalog: "Anim na daan"
+  english: "600"
+  kind: phrase
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "pitong-daan-700"
+  tagalog: "Pitong daan"
+  english: "700"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "walong-daan-800"
+  tagalog: "Walong daan"
+  english: "800"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "siyam-na-daan-900"
+  tagalog: "Siyam na daan"
+  english: "900"
+  kind: phrase
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "isang-libo-isa-na-libo-1000"
+  tagalog: "Isang libo / Isa na libo"
+  english: "1000"
+  kind: phrase
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "sampung-libo-10-000"
+  tagalog: "Sampung libo"
+  english: "10.000"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "isang-milyon-1-000-000"
+  tagalog: "Isang milyon"
+  english: "1.000.000"
+  kind: word
+  topics: ["Numbers"]
+  source: owner-notes
+  review: draft
+- id: "lupon-circle"
+  tagalog: "Lupon"
+  english: "circle"
+  kind: word
+  topics: ["Geometry"]
+  source: owner-notes
+  review: draft
+- id: "walang-anuman-youre-welcome"
+  tagalog: "Walang anuman"
+  english: "You’re welcome"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "tayo-na-lets-go"
+  tagalog: "Tayo na!"
+  english: "Let’s go"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "salamat-thank-you"
+  tagalog: "Salamat"
+  english: "Thank you"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "tayo-na-stand-up"
+  tagalog: "Tayo na."
+  english: "Stand up"
+  kind: phrase
+  topics: ["Greetings, wishes, congratulations"]
+  check: "Tayo na usually means 'let's go'. 'Stand up' is normally tumayo."
+  source: owner-notes
+  review: draft
+- id: "grabe-kana-youre-outrageous"
+  tagalog: "Grabe kana"
+  english: "You're outrageous!"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "magandang-umaga-good-morning"
+  tagalog: "Magandang Umaga"
+  english: "Good morning"
+  kind: word
+  topics: ["Greetings, wishes, congratulations", "Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magandang-gabi-good-evening"
+  tagalog: "Magandang Gabi"
+  english: "Good evening"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "magandang-hapon-good-afternoon"
+  tagalog: "Magandang Hapon"
+  english: "Good afternoon"
+  kind: word
+  topics: ["Greetings, wishes, congratulations", "Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "kumusta-ka-how-are-you"
+  tagalog: "Kumusta ka?"
+  english: "How are you?"
+  kind: phrase
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "mabuti-naman-fine-also"
+  tagalog: "Mabuti naman"
+  english: "Fine also"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "kamusta-hello"
+  tagalog: "Kamusta"
+  english: "Hello!"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "pag-ibig-love"
+  tagalog: "Pag-ibig"
+  english: "Love"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "kapayapaan-peace"
+  tagalog: "Kapayapaan"
+  english: "Peace"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "tiwala-trust"
+  tagalog: "Tiwala"
+  english: "Trust"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "respeto-respect"
+  tagalog: "Respeto"
+  english: "Respect"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "pagkakaibigan-friendship"
+  tagalog: "Pagkakaibigan"
+  english: "Friendship"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "maligayang-pagdating-welcome"
+  tagalog: "Maligayang pagdating"
+  english: "Welcome"
+  kind: word
+  topics: ["Greetings, wishes, congratulations"]
+  source: owner-notes
+  review: draft
+- id: "paalam-goodbye"
+  tagalog: "Paalam"
+  english: "Goodbye"
+  kind: word
+  topics: ["Greetings, wishes, congratulations", "Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "kulay-colour"
+  tagalog: "Kulay"
+  english: "colour"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "kahel-orange"
+  tagalog: "Kahel"
+  english: "Orange"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "pula-red"
+  tagalog: "Pula"
+  english: "Red"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "berde-green"
+  tagalog: "Berde"
+  english: "Green"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "dilaw-yellow"
+  tagalog: "Dilaw"
+  english: "Yellow"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "violet-violet"
+  tagalog: "Violet"
+  english: "Violet"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "asul-blue"
+  tagalog: "Asul"
+  english: "Blue"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "itim-black"
+  tagalog: "Itim"
+  english: "Black"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "pink-pink"
+  tagalog: "Pink"
+  english: "Pink"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "puti-white"
+  tagalog: "Puti"
+  english: "White"
+  kind: word
+  topics: ["Colours"]
+  source: owner-notes
+  review: draft
+- id: "yelo-ice"
+  tagalog: "Yelo"
+  english: "Ice"
+  kind: word
+  topics: ["Food & Beverages"]
+  source: owner-notes
+  review: draft
+- id: "umagahan-breakfast"
+  tagalog: "Umagahan"
+  english: "Breakfast"
+  kind: word
+  topics: ["Food & Beverages"]
+  source: owner-notes
+  review: draft
+- id: "almusal-breakfast"
+  tagalog: "Almusal"
+  english: "Breakfast"
+  kind: word
+  topics: ["Food & Beverages"]
+  source: owner-notes
+  review: draft
+- id: "mais-corn"
+  tagalog: "Mais"
+  english: "corn"
+  kind: word
+  topics: ["Flora"]
+  source: owner-notes
+  review: draft
+- id: "hayop-animal"
+  tagalog: "Hayop"
+  english: "Animal"
+  kind: word
+  topics: ["Fauna"]
+  source: owner-notes
+  review: draft
+- id: "buto-bone"
+  tagalog: "Buto"
+  english: "bone"
+  kind: word
+  topics: ["Anatomy", "Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "ulo-head"
+  tagalog: "Ulo"
+  english: "Head"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "anit-scalp"
+  tagalog: "Anit"
+  english: "Scalp"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "buhok-hair"
+  tagalog: "Buhok"
+  english: "Hair"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "noo-forehead"
+  tagalog: "Noo"
+  english: "Forehead"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mukha-face"
+  tagalog: "Mukha"
+  english: "Face"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "tainga-tenga-ears"
+  tagalog: "Tainga / tenga"
+  english: "Ears"
+  kind: phrase
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mata-eyes"
+  tagalog: "Mata"
+  english: "Eyes"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "kilay-eyebrow"
+  tagalog: "Kilay"
+  english: "Eyebrow"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "pilik-mata-eyelid"
+  tagalog: "Pilik mata"
+  english: "Eyelid"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "ilong-nose"
+  tagalog: "Ilong"
+  english: "Nose"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-labi-lips"
+  tagalog: "Mga labi"
+  english: "Lips"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-pisngi-cheeks"
+  tagalog: "Mga pisngi"
+  english: "Cheeks"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "bibig-mouth"
+  tagalog: "Bibig"
+  english: "Mouth"
+  kind: word
+  topics: ["Anatomy", "Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "batok-nape"
+  tagalog: "Batok"
+  english: "Nape"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "leeg-neck"
+  tagalog: "Leeg"
+  english: "Neck"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "braso-arm"
+  tagalog: "Braso"
+  english: "Arm"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "balikat-shoulder"
+  tagalog: "Balikat"
+  english: "Shoulder"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "siko-elbow"
+  tagalog: "Siko"
+  english: "Elbow"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-daliri-fingers"
+  tagalog: "Mga daliri"
+  english: "Fingers"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-kamay-hands"
+  tagalog: "Mga kamay"
+  english: "Hands"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "palad-palm"
+  tagalog: "Palad"
+  english: "Palm"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "dibdib-chest"
+  tagalog: "Dibdib"
+  english: "Chest"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-suso-breasts"
+  tagalog: "Mga suso"
+  english: "Breasts"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "mga-utong-nipples"
+  tagalog: "Mga utong"
+  english: "Nipples"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "kili-kili-armpit"
+  tagalog: "Kili-kili"
+  english: "Armpit"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "pusod-navel"
+  tagalog: "Pusod"
+  english: "Navel"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "kuko-fingernail"
+  tagalog: "Kuko"
+  english: "Fingernail"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "balat-skin"
+  tagalog: "Balat"
+  english: "Skin"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "balahibo-bodyhair"
+  tagalog: "Balahibo"
+  english: "Bodyhair"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "uban-grey-hair"
+  tagalog: "Uban"
+  english: "Grey hair"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "baywang-bewang-hip"
+  tagalog: "Baywang / bewang"
+  english: "Hip"
+  kind: phrase
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "singit-groin"
+  tagalog: "singit"
+  english: "Groin"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "puwet-pwet-butt"
+  tagalog: "Puwet / pwet"
+  english: "Butt"
+  kind: phrase
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "pisngi-ng-puwet-butt-cheek"
+  tagalog: "Pisngi ng puwet"
+  english: "Butt cheek"
+  kind: phrase
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "titi-penis"
+  tagalog: "Titi"
+  english: "Penis"
+  kind: word
+  topics: ["Anatomy"]
+  sensitive: true
+  source: owner-notes
+  review: draft
+- id: "bayag-itlog-testicle"
+  tagalog: "Bayag / itlog"
+  english: "Testicle"
+  kind: phrase
+  topics: ["Anatomy"]
+  sensitive: true
+  source: owner-notes
+  review: draft
+- id: "puki-pekpek-vagina"
+  tagalog: "Puki / pekpek"
+  english: "Vagina"
+  kind: phrase
+  topics: ["Anatomy"]
+  sensitive: true
+  source: owner-notes
+  review: draft
+- id: "hita-thigh"
+  tagalog: "Hita"
+  english: "Thigh"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "binti-leg"
+  tagalog: "Binti"
+  english: "Leg"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "paa-foot"
+  tagalog: "Paa"
+  english: "Foot"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "sakong-heel"
+  tagalog: "Sakong"
+  english: "Heel"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "alak-alakan-calf-muscle"
+  tagalog: "Alak-alakan"
+  english: "Calf muscle"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "tuhod-knee"
+  tagalog: "Tuhod"
+  english: "Knee"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "bukong-bukong-ankle"
+  tagalog: "Bukong bukong"
+  english: "Ankle"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "bulbol-pubic-hair"
+  tagalog: "Bulbol"
+  english: "Pubic hair"
+  kind: word
+  topics: ["Anatomy"]
+  sensitive: true
+  source: owner-notes
+  review: draft
+- id: "kuko-nail"
+  tagalog: "Kuko"
+  english: "Nail"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "talampakan-foot-sole"
+  tagalog: "Talampakan"
+  english: "Foot sole"
+  kind: word
+  topics: ["Anatomy"]
+  source: owner-notes
+  review: draft
+- id: "hinlalaki-thumb"
+  tagalog: "Hinlalaki"
+  english: "Thumb"
+  kind: word
+  topics: ["Anatomy: hand"]
+  source: owner-notes
+  review: draft
+- id: "hintuturo-index-finger"
+  tagalog: "Hintuturo"
+  english: "Index finger"
+  kind: word
+  topics: ["Anatomy: hand"]
+  source: owner-notes
+  review: draft
+- id: "hinlalato-middle-finger"
+  tagalog: "Hinlalato"
+  english: "Middle finger"
+  kind: word
+  topics: ["Anatomy: hand"]
+  source: owner-notes
+  review: draft
+- id: "palasingsingan-ring-finger"
+  tagalog: "Palasingsingan"
+  english: "Ring finger"
+  kind: word
+  topics: ["Anatomy: hand"]
+  source: owner-notes
+  review: draft
+- id: "hinliliit-pinky-finger"
+  tagalog: "Hinliliit"
+  english: "Pinky finger"
+  kind: word
+  topics: ["Anatomy: hand"]
+  source: owner-notes
+  review: draft
+- id: "gilagid-gum"
+  tagalog: "Gilagid"
+  english: "Gum"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "ngalangala-palate"
+  tagalog: "Ngalangala"
+  english: "Palate"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "dila-tongue"
+  tagalog: "Dila"
+  english: "Tongue"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "ngipin-tooth"
+  tagalog: "Ngipin"
+  english: "Tooth"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "tonsil-tonsil"
+  tagalog: "Tonsil"
+  english: "Tonsil"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "laway-saliva"
+  tagalog: "Laway"
+  english: "Saliva"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "labi-lip"
+  tagalog: "Labi"
+  english: "Lip"
+  kind: word
+  topics: ["Anatomy: mouth"]
+  source: owner-notes
+  review: draft
+- id: "bungo-skull"
+  tagalog: "Bungo"
+  english: "Skull"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "utak-brain"
+  tagalog: "Utak"
+  english: "Brain"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "lalamunan-throat"
+  tagalog: "Lalamunan"
+  english: "Throat"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "kalamnan-muscle"
+  tagalog: "Kalamnan"
+  english: "Muscle"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "ugat-vein"
+  tagalog: "Ugat"
+  english: "Vein"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "puso-heart"
+  tagalog: "Puso"
+  english: "Heart"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "baga-lung"
+  tagalog: "Baga"
+  english: "Lung"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "atay-liver"
+  tagalog: "Atay"
+  english: "Liver"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "bituka-intestine"
+  tagalog: "Bituka"
+  english: "Intestine"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "apdo-liver"
+  tagalog: "Apdo"
+  english: "Liver"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  check: "Apdo usually means bile or gallbladder. Liver is atay (listed separately)."
+  source: owner-notes
+  review: draft
+- id: "dugo-blood"
+  tagalog: "Dugo"
+  english: "Blood"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "tiyan-tyan-stomach"
+  tagalog: "Tiyan / tyan"
+  english: "Stomach"
+  kind: phrase
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "obaryo-ovary"
+  tagalog: "Obaryo"
+  english: "Ovary"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "pantog-gallbladder"
+  tagalog: "Pantog"
+  english: "Gallbladder"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  check: "Pantog usually means urinary bladder. Gallbladder is usually apdo."
+  source: owner-notes
+  review: draft
+- id: "lapay-pancreas"
+  tagalog: "Lapay"
+  english: "Pancreas"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "tumbong-anus"
+  tagalog: "Tumbong"
+  english: "Anus"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "kartilago-cartilage"
+  tagalog: "Kartilago"
+  english: "Cartilage"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "bahay-bata-uterus"
+  tagalog: "Bahay-bata"
+  english: "Uterus"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "malaking-bituka-large-intestines"
+  tagalog: "Malaking bituka"
+  english: "Large intestines"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "maliit-na-bituka-small-intestines"
+  tagalog: "Maliit na bituka"
+  english: "Small intestines"
+  kind: phrase
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "kanang-baga-right-lung"
+  tagalog: "Kanang baga"
+  english: "Right lung"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "kaliwang-baga-left-lung"
+  tagalog: "Kaliwang baga"
+  english: "Left lung"
+  kind: word
+  topics: ["Anatomy: inner organs"]
+  source: owner-notes
+  review: draft
+- id: "tutuli-ear-wax"
+  tagalog: "Tutuli"
+  english: "Ear wax"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "luha-tears"
+  tagalog: "Luha"
+  english: "Tears"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "pawis-sweat"
+  tagalog: "Pawis"
+  english: "Sweat"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "ihi-urine"
+  tagalog: "Ihi"
+  english: "Urine"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "tae-poop-feces"
+  tagalog: "Tae"
+  english: "Poop / feces"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "regla-menstruation"
+  tagalog: "Regla"
+  english: "Menstruation"
+  kind: word
+  topics: ["Anatomy: excretions"]
+  source: owner-notes
+  review: draft
+- id: "kompyuter-computer"
+  tagalog: "Kompyuter"
+  english: "Computer"
+  kind: word
+  topics: ["Office"]
+  source: owner-notes
+  review: draft
+- id: "kopya-copy"
+  tagalog: "Kopya"
+  english: "Copy"
+  kind: word
+  topics: ["Office"]
+  source: owner-notes
+  review: draft
+- id: "bolpen-ballpen"
+  tagalog: "Bolpen"
+  english: "Ballpen"
+  kind: word
+  topics: ["Office"]
+  source: owner-notes
+  review: draft
+- id: "tsart-chart"
+  tagalog: "Tsart"
+  english: "Chart"
+  kind: word
+  topics: ["Office"]
+  source: owner-notes
+  review: draft
+- id: "plastik-plastic"
+  tagalog: "Plastik"
+  english: "Plastic"
+  kind: word
+  topics: ["Materials"]
+  source: owner-notes
+  review: draft
+- id: "asin-salt"
+  tagalog: "Asin"
+  english: "Salt"
+  kind: word
+  topics: ["Materials"]
+  source: owner-notes
+  review: draft
+- id: "ako-i-me"
+  tagalog: "Ako"
+  english: "I/me"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "siya-he-she"
+  tagalog: "Siya"
+  english: "He / she"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "kami-tayo-we"
+  tagalog: "Kami / Tayo"
+  english: "we"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "ito-it"
+  tagalog: "Ito"
+  english: "It"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "ikaw-mo-sayo-you"
+  tagalog: "Ikaw / mo Sayo"
+  english: "you"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "sila-they-them-their"
+  tagalog: "Sila"
+  english: "They / them / their"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "sakin-akin-me"
+  tagalog: "Sakin / akin"
+  english: "Me"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "atin-us"
+  tagalog: "Atin"
+  english: "us"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "lalaki-lalake-man"
+  tagalog: "Lalaki / lalake"
+  english: "Man"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "batang-lalaki-boy"
+  tagalog: "Batang lalaki"
+  english: "Boy"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "babae-woman"
+  tagalog: "Babae"
+  english: "Woman"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "batang-babae-girl"
+  tagalog: "Batang babae"
+  english: "girl"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "mama-mother-miss"
+  tagalog: "Mama"
+  english: "Mother / miss"
+  kind: word
+  topics: ["Persons"]
+  check: "Mama can mean 'mom' or 'sir/mister' depending on stress. 'Miss' does not fit."
+  source: owner-notes
+  review: draft
+- id: "tao-man-person"
+  tagalog: "Tao"
+  english: "Man / person"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "anak-child"
+  tagalog: "Anak"
+  english: "Child"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "bata-child"
+  tagalog: "Bata"
+  english: "Child"
+  kind: word
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "anak-na-lalaki-son"
+  tagalog: "Anak na lalaki"
+  english: "Son"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "anak-na-babae-daughter"
+  tagalog: "Anak na babae"
+  english: "Daughter"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "kapatid-na-lalaki-brother"
+  tagalog: "Kapatid na lalaki"
+  english: "Brother"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "kapatid-na-babae-sister"
+  tagalog: "Kapatid na babae"
+  english: "Sister"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "akakatandang-kapatid-na-lalaki-older-brother"
+  tagalog: "Akakatandang kapatid na lalaki"
+  english: "Older brother"
+  kind: phrase
+  topics: ["Persons"]
+  check: "Spelling to check: probably 'nakatatandang kapatid na lalaki'."
+  source: owner-notes
+  review: draft
+- id: "akakatandang-kapatid-na-babae-older-sister"
+  tagalog: "akakatandang Kapatid na babae"
+  english: "Older sister"
+  kind: phrase
+  topics: ["Persons"]
+  check: "Spelling to check: probably 'nakatatandang kapatid na babae'."
+  source: owner-notes
+  review: draft
+- id: "nakakatanda-mas-matanda-older-person"
+  tagalog: "Nakakatanda ,mas matanda"
+  english: "Older (person)"
+  kind: phrase
+  topics: ["Persons"]
+  source: owner-notes
+  review: draft
+- id: "bola-ball"
+  tagalog: "Bola"
+  english: "ball"
+  kind: word
+  topics: ["Sport"]
+  source: owner-notes
+  review: draft
+- id: "damit-clothes"
+  tagalog: "Damit"
+  english: "Clothes"
+  kind: word
+  topics: ["Clothes"]
+  source: owner-notes
+  review: draft
+- id: "bota-boot"
+  tagalog: "Bota"
+  english: "Boot"
+  kind: word
+  topics: ["Transportation"]
+  source: owner-notes
+  review: draft
+- id: "barko-ship"
+  tagalog: "Barko"
+  english: "Ship"
+  kind: word
+  topics: ["Transportation"]
+  source: owner-notes
+  review: draft
+- id: "bisikleta-bicycle"
+  tagalog: "Bisikleta"
+  english: "Bicycle"
+  kind: word
+  topics: ["Transportation"]
+  source: owner-notes
+  review: draft
+- id: "laki-size"
+  tagalog: "Laki"
+  english: "Size"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "init-heat"
+  tagalog: "Init"
+  english: "heat"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "oras-time-hour"
+  tagalog: "Oras"
+  english: "Time / hour"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "mas-less"
+  tagalog: "Mas"
+  english: "less"
+  kind: word
+  topics: ["Physical"]
+  check: "Mas usually means 'more', not 'less'."
+  source: owner-notes
+  review: draft
+- id: "tono-tone"
+  tagalog: "Tono"
+  english: "Tone"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "luma-old-older-things"
+  tagalog: "Luma"
+  english: "Old / Older (things)"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "bago-before-time"
+  tagalog: "Bago"
+  english: "Before (time)"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "bago-new-things"
+  tagalog: "Bago"
+  english: "New (things)"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "nakaraan-past"
+  tagalog: "Nakaraan"
+  english: "Past"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "siglo-century"
+  tagalog: "Siglo"
+  english: "Century"
+  kind: word
+  topics: ["Physical"]
+  source: owner-notes
+  review: draft
+- id: "nakakatuwa-funny"
+  tagalog: "Nakakatuwa"
+  english: "Funny"
+  kind: word
+  topics: ["Expressions"]
+  source: owner-notes
+  review: draft
+- id: "galit-anger"
+  tagalog: "Galit"
+  english: "Anger"
+  kind: word
+  topics: ["Expressions"]
+  source: owner-notes
+  review: draft
+- id: "kaarawan-birthday"
+  tagalog: "Kaarawan"
+  english: "Birthday"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "anibersaryo-anniversary"
+  tagalog: "Anibersaryo"
+  english: "Anniversary"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "holiday-holiday"
+  tagalog: "Holiday"
+  english: "Holiday"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "burol-funeral-burial"
+  tagalog: "Burol"
+  english: "Funeral/Burial"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "pagtatapos-graduation"
+  tagalog: "Pagtatapos"
+  english: "Graduation"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "kasal-wedding"
+  tagalog: "Kasal"
+  english: "Wedding"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "binabati-kita-congratulations"
+  tagalog: "Binabati kita"
+  english: "Congratulations"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "pagbutihin-mo-good-luck"
+  tagalog: "Pagbutihin mo"
+  english: "Good luck"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  check: "Literally 'do your best' rather than 'good luck'."
+  source: owner-notes
+  review: draft
+- id: "regalo-gift"
+  tagalog: "Regalo"
+  english: "Gift"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "kasiyahan-party"
+  tagalog: "Kasiyahan"
+  english: "Party"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "selebrasyon-celebration"
+  tagalog: "Selebrasyon"
+  english: "Celebration"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "kard-pangkaarawan-birthday-card"
+  tagalog: "Kard pangkaarawan"
+  english: "Birthday card"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "musika-music"
+  tagalog: "Musika"
+  english: "Music"
+  kind: word
+  topics: ["Holidays & Celebrations"]
+  source: owner-notes
+  review: draft
+- id: "kaso-case"
+  tagalog: "Kaso"
+  english: "Case"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "patay-dead"
+  tagalog: "Patay"
+  english: "dead"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "kampo-camp"
+  tagalog: "Kampo"
+  english: "Camp"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "sagot-answer"
+  tagalog: "Sagot"
+  english: "Answer"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "tawag-call"
+  tagalog: "Tawag"
+  english: "Call"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "mabuti-fine"
+  tagalog: "Mabuti"
+  english: "Fine"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "pakiusap-please"
+  tagalog: "Pakiusap"
+  english: "Please"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "naman-also"
+  tagalog: "Naman"
+  english: "also"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "oo-yes"
+  tagalog: "Oo"
+  english: "Yes"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "hindi-no"
+  tagalog: "Hindi"
+  english: "no"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "pakiulit-again"
+  tagalog: "Pakiulit"
+  english: "Again"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "dahan-dahan-slowly"
+  tagalog: "Dahan-dahan"
+  english: "slowly"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "kaunti-little"
+  tagalog: "Kaunti"
+  english: "Little"
+  kind: word
+  topics: ["Unsorted"]
+  source: owner-notes
+  review: draft
+- id: "paumanhin-sorry"
+  tagalog: "Paumanhin"
+  english: "sorry"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magandang-gabi-good-night"
+  tagalog: "Magandang gabi"
+  english: "Good night"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "hindi-kita-narinig-i-didnt-hear-you"
+  tagalog: "Hindi kita narinig"
+  english: "I didn’t hear you"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "ano-ang-iyong-pangalan-whats-your-name"
+  tagalog: "Ano ang iyong pangalan"
+  english: "What’s your name?"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "ang-pangalan-ko-ay-my-name-is"
+  tagalog: "Ang pangalan ko ay …."
+  english: "My name is …."
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "taga-saan-ka-where-are-you-from"
+  tagalog: "Taga saan ka?"
+  english: "Where are you from?"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  check: "Usually written 'Taga-saan ka?'."
+  source: owner-notes
+  review: draft
+- id: "saan-ka-nakatira-where-do-you-live"
+  tagalog: "Saan ka nakatira?"
+  english: "Where do you live?"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "kamusta-ka-how-are-you"
+  tagalog: "Kamusta Ka?"
+  english: "How are you?"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "mabuti-nama-salamat-fine-thank-you"
+  tagalog: "Mabuti nama, salamat"
+  english: "Fine, thank you"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "ikaw-kamusta-and-you"
+  tagalog: "Ikaw, kamusta?"
+  english: "And you?"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "mabuti-naman-ako-im-fine-too"
+  tagalog: "Mabuti naman ako"
+  english: "I’m fine too"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "masaya-akong-makilala-ka-nice-to-meet-you"
+  tagalog: "Masaya akong makilala ka"
+  english: "Nice to meet you"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "masaya-akong-makita-ka-nice-to-see-you"
+  tagalog: "Masaya akong makita ka"
+  english: "Nice to see you"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magandang-araw-sa-iyo-have-a-nice-day"
+  tagalog: "Magandang araw sa iyo"
+  english: "Have a nice day"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magkita-tayo-mamaya-see-you-later"
+  tagalog: "Magkita tayo mamaya"
+  english: "See you later"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magkita-tayo-bukas-see-you-tomorrow"
+  tagalog: "Magkita tayo bukas"
+  english: "See you tomorrow"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "magkita-tayo-lets-meet"
+  tagalog: "Magkita tayo"
+  english: "Let’s meet"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "maganda-ang-araw-ngayon-its-a-beautiful-day"
+  tagalog: "Maganda ang araw ngayon"
+  english: "It’s a beautiful day"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "ang-langit-ay-maganda-the-sky-is-beautiful"
+  tagalog: "Ang langit ay maganda"
+  english: "The sky is beautiful"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "mayroong-maraming-bituin-there-are-so-many-st"
+  tagalog: "Mayroong maraming bituin"
+  english: "There are so many stars"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "ang-buwan-ay-buong-buo-its-a-full-moon"
+  tagalog: "Ang buwan ay buong-buo"
+  english: "It’s a full moon"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "gustung-gusto-ko-ang-araw-i-love-the-sun"
+  tagalog: "Gustung-gusto ko ang araw"
+  english: "I love the sun"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "kapayapaan-sa-mundo-peace-on-earth"
+  tagalog: "Kapayapaan sa mundo"
+  english: "Peace on Earth"
+  kind: phrase
+  topics: ["Phrases: Greetings & Chitchat"]
+  source: owner-notes
+  review: draft
+- id: "paki-bukas-yong-pinto-please-open-that-doo"
+  tagalog: "Paki bukas yong pinto"
+  english: "Please open that door"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "paano-ito-sasabihin-how-do-you-say"
+  tagalog: "Paano ito sasabihin"
+  english: "How do you say?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "paki-bukas-ang-pinto-please-open-the-door"
+  tagalog: "Paki bukas ang pinto"
+  english: "Please open the door"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "magsalita-ka-nang-dahan-dahan-speak-slowly"
+  tagalog: "Magsalita ka nang dahan-dahan"
+  english: "Speak slowly"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "paki-sarado-ang-pinto-please-close-the-doo"
+  tagalog: "Paki sarado ang pinto"
+  english: "Please close the door"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "pakiulit-pakiusap-repeat-please"
+  tagalog: "Pakiulit, pakiusap"
+  english: "Repeat, please"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "paisa-isang-salita-word-for-word"
+  tagalog: "Paisa-isang salita"
+  english: "Word for word"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "oo-kaunti-yes-a-little"
+  tagalog: "Oo, kaunti"
+  english: "Yes, a little"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "ano-ang-sinabi-mo-what-did-you-say"
+  tagalog: "Ano ang sinabi mo?"
+  english: "What did you say?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "hindi-kita-maintindihan-i-dont-understand"
+  tagalog: "Hindi kita maintindihan"
+  english: "I don’t understand"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "naiintindihan-mo-ba-do-you-understand"
+  tagalog: "Naiintindihan mo ba?"
+  english: "Do you understand?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "ano-ang-ibig-sabihin-what-does-it-mean"
+  tagalog: "Ano ang ibig sabihin"
+  english: "What does it mean?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "hindi-ko-alam-i-dont-know"
+  tagalog: "Hindi ko alam"
+  english: "I don’t know"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "nagsasalita-ka-ba-ng-ingles-do-you-know-how-to-s"
+  tagalog: "Nagsasalita ka ba ng Ingles?"
+  english: "Do you know how to speak English?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "nakakapagsalita-ka-ba-ng-inglis-do-you-speak-english"
+  tagalog: "Nakakapagsalita ka ba ng Inglis?"
+  english: "Do you speak English?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "manigong-bagong-taon-happy-new-year"
+  tagalog: "Manigong Bagong Taon"
+  english: "Happy New Year"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "maligayang-kaarawan-happy-birthday"
+  tagalog: "Maligayang kaarawan"
+  english: "Happy birthday"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "gusto-mo-bang-sumayaw-do-you-want-to-dance"
+  tagalog: "Gusto mo bang sumayaw?"
+  english: "Do you want to dance?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "oo-gusto-kong-sumayaw-yes-i-want-to-dance"
+  tagalog: "Oo, gusto kong sumayaw"
+  english: "Yes, I want to dance"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "ayaw-kong-sumayaw-i-dont-want-to-dance"
+  tagalog: "Ayaw kong sumayaw"
+  english: "I don’t want to dance"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "pakakasalan-mo-ba-ako-will-you-marry-me"
+  tagalog: "Pakakasalan mo ba ako?"
+  english: "Will you marry me?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "padaan-po-excuse-me"
+  tagalog: "Padaan po"
+  english: "Excuse me"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "maaari-ba-kitang-tulungan-may-i-help-you"
+  tagalog: "Maaari ba kitang tulungan?"
+  english: "May I help you"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "mayroon-ka-bang-tanong-do-you-have-a-questi"
+  tagalog: "Mayroon ka bang tanong?"
+  english: "Do you have a question?"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "kinagagalak-kitang-makilala-nice-to-meet-you"
+  tagalog: "Kinagagalak kitang makilala"
+  english: "Nice to meet you"
+  kind: phrase
+  topics: ["Phrases: Courtesy"]
+  source: owner-notes
+  review: draft
+- id: "sipa-to-kick"
+  tagalog: "Sipa"
+  english: "To kick"
+  kind: verb
+  topics: ["Verbs"]
+  source: owner-notes
+  review: draft
+- id: "lakad-to-walk"
+  tagalog: "Lakad"
+  english: "To walk"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {past: "Naglakad", present: "Naglalakad", future: "Lalakad"}
+  source: owner-notes
+  review: draft
+- id: "talon-to-jump"
+  tagalog: "Talon"
+  english: "To jump"
+  kind: verb
+  topics: ["Verbs"]
+  source: owner-notes
+  review: draft
+- id: "higa-to-lay"
+  tagalog: "Higa"
+  english: "To lay"
+  kind: verb
+  topics: ["Verbs"]
+  source: owner-notes
+  review: draft
+- id: "takbo-to-run"
+  tagalog: "Takbo"
+  english: "To run"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {past: "Tumakbo", present: "Tumatakbo", future: "Tatakbo"}
+  source: owner-notes
+  review: draft
+- id: "pandiwa-look-search"
+  tagalog: "Pandiwa"
+  english: "Look / Search"
+  kind: verb
+  topics: ["Verbs"]
+  check: "Pandiwa means 'verb' (grammar). Look or search is hanap."
+  source: owner-notes
+  review: draft
+- id: "tawagan-to-call"
+  tagalog: "Tawagan"
+  english: "To call"
+  kind: verb
+  topics: ["Verbs"]
+  source: owner-notes
+  review: draft
+- id: "tayo-to-stand"
+  tagalog: "Tayo"
+  english: "To stand"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {past: "Tumayo (natayo, naitayo)", present: "Nakatayo", future: "Tatayo"}
+  source: owner-notes
+  review: draft
+- id: "tayo-to-construct"
+  tagalog: "Tayo"
+  english: "To construct"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {past: "Naitayo", present: "Naitatayo", future: "Itatayo"}
+  source: owner-notes
+  review: draft
+- id: "hanapin-to-look-search"
+  tagalog: "Hanapin"
+  english: "To look / search"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {past: "Nahanap", present: "Hinahanap", future: "Hahanapin"}
+  source: owner-notes
+  review: draft
+- id: "upo-to-sit"
+  tagalog: "Upo"
+  english: "To sit"
+  kind: verb
+  topics: ["Verbs"]
+  forms: {present: "Nakaupo"}
+  source: owner-notes
+  review: draft

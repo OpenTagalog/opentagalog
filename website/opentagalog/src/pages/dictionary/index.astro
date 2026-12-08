@@ -1,0 +1,311 @@
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../../layouts/MainLayout.astro";
+import { url } from "../../lib/url";
+
+const lessons = (await getCollection("course")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
+);
+const episodes = (await getCollection("episodes")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
+);
+const notes = await getCollection("dictionary");
+
+// Course material in teaching order, used for the "by lesson" view.
+const sources = [
+  ...lessons.map((l) => ({
+    ref: { id: l.id, title: l.data.title, href: url(`/course/${l.id}/`), label: `${l.data.level} Unit ${l.data.unit}: ${l.data.title}` },
+    words: l.data.vocabulary,
+  })),
+  ...episodes.map((e) => ({
+    ref: { id: `episode/${e.id}`, title: e.data.title, href: url(`/episodes/${e.id}/`), label: `${e.data.level} Episode ${e.data.number}: ${e.data.title}` },
+    words: e.data.keyPhrases,
+  })),
+];
+
+const norm = (s: string) => s.toLowerCase().replace(/[.!?,]+$/g, "").replace(/\s+/g, " ").trim();
+
+// One list: the written dictionary, enriched with, and extended by, everything taught in lessons and episodes.
+const entries: any[] = notes.map((n) => ({ id: n.id, ...n.data, lessons: [] }));
+const byKey = new Map<string, any>();
+for (const e of entries) byKey.set(norm(e.tagalog), e);
+for (const { ref, words } of sources) {
+  for (const v of words) {
+    let e = byKey.get(norm(v.tagalog));
+    if (!e) {
+      e = {
+        id: `course-${norm(v.tagalog).replace(/[^a-z0-9ñ]+/g, "-")}`,
+        tagalog: v.tagalog,
+        english: v.english,
+        kind: v.tagalog.includes(" ") ? "phrase" : "word",
+        topics: ["From the course"],
+        sensitive: false,
+        source: "course",
+        review: v.review,
+        lessons: [],
+      };
+      entries.push(e);
+      byKey.set(norm(v.tagalog), e);
+    }
+    e.pronunciation ??= v.pronunciation;
+    e.ipa ??= v.ipa;
+    e.note ??= v.note;
+    if (!e.lessons.some((r: any) => r.id === ref.id)) e.lessons.push(ref);
+  }
+}
+const lessonOrder = sources.map((s) => s.ref);
+---
+<MainLayout title="Dictionary" description="Tagalog-English dictionary you can organise by topic, lesson or alphabet.">
+  <h1>Dictionary</h1>
+  <p>
+    Look words up and organise them your way: by <strong>topic</strong>, by the <strong>lesson</strong> where you meet them, or alphabetically in <strong>Tagalog</strong> or <strong>English</strong>.
+  </p>
+  <p class="muted">
+    Early draft. Entries are <span class="badge">draft, needs native review</span> until a native or fluent speaker has checked them, and entries marked "to verify" have a known doubt. The speaker button uses your browser's synthetic voice, not a native speaker.
+  </p>
+
+  <div id="dict" data-entries={JSON.stringify(entries)} data-lessons={JSON.stringify(lessonOrder)}>
+    <div class="dict-controls card">
+      <p>
+        <label for="q">Search</label><br />
+        <input id="q" type="search" placeholder="Tagalog or English" autocomplete="off" style="width:100%;max-width:28rem;min-height:2.5rem;padding:0 0.6rem" />
+      </p>
+      <p>
+        <label for="by">Organise by</label>
+        <select id="by" style="min-height:2.5rem">
+          <option value="topic">Topic</option>
+          <option value="lesson">Lesson or episode</option>
+          <option value="tagalog">Tagalog A to Z</option>
+          <option value="english">English A to Z</option>
+        </select>
+      </p>
+      <fieldset style="border:0;padding:0;margin:0 0 0.5rem">
+        <legend class="muted">Show</legend>
+        <label><input type="checkbox" class="kind" value="word" checked /> Words</label>
+        <label><input type="checkbox" class="kind" value="phrase" checked /> Phrases</label>
+        <label><input type="checkbox" class="kind" value="verb" checked /> Verbs</label>
+      </fieldset>
+      <p style="margin:0">
+        <label><input type="checkbox" id="only-lessons" /> Only words from lessons</label>
+        <label><input type="checkbox" id="sensitive" /> Include crude or very explicit anatomy words</label>
+      </p>
+    </div>
+
+    <p id="count" class="muted" role="status"></p>
+    <nav id="jump" aria-label="Jump to group" class="dict-jump"></nav>
+    <div id="results"></div>
+  </div>
+</MainLayout>
+
+<style is:global>
+  .dict-controls label { margin-right: 1rem; }
+  .dict-jump { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; margin: 0.5rem 0 1rem; }
+  .dict-jump[hidden] { display: none; }
+  .dict-group h2 { margin: 1.5rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
+  .dict-entry { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+  .dict-entry .main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+  .dict-entry .a { font-weight: 700; font-size: 1.1rem; }
+  .dict-entry .b { }
+  .dict-entry .meta { color: var(--muted); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-top: 0.15rem; }
+  .dict-entry button { min-height: 2rem; padding: 0.1rem 0.5rem; }
+  .dict-entry .warn { background: var(--warn-bg); color: var(--warn-fg); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; }
+</style>
+
+<script>
+  type Ref = { id: string; title: string; href: string; label: string };
+  type Entry = {
+    id: string; tagalog: string; english: string; kind: "word" | "phrase" | "verb"; topics: string[];
+    pronunciation?: string; ipa?: string; note?: string; check?: string; sensitive: boolean;
+    forms?: { past?: string; present?: string; future?: string }; lessons: Ref[];
+  };
+
+  const root = document.getElementById("dict")!;
+  const entries: Entry[] = JSON.parse(root.dataset.entries ?? "[]");
+  const lessonOrder: Ref[] = JSON.parse(root.dataset.lessons ?? "[]");
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const q = $<HTMLInputElement>("q");
+  const by = $<HTMLSelectElement>("by");
+  const kinds = [...document.querySelectorAll<HTMLInputElement>(".kind")];
+  const onlyLessons = $<HTMLInputElement>("only-lessons");
+  const sensitive = $<HTMLInputElement>("sensitive");
+
+  const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const collator = new Intl.Collator("fil", { sensitivity: "base" });
+  // "to run" sorts under R, but "A / an" stays under A.
+  const stripEnglishLead = (s: string) => s.replace(/^(to|a|an|the)\s+(?=[a-z])/i, "");
+  const letterGroup = (t: string) => (/^[a-z]/.test(t) ? t[0].toUpperCase() : "#");
+
+  function letterOfTagalog(s: string): string {
+    const t = fold(s);
+    return t.startsWith("ng") ? "NG" : letterGroup(t);
+  }
+  const letterOfEnglish = (s: string) => letterGroup(fold(stripEnglishLead(s)));
+
+  // ----- state in the address bar, so a view can be shared or bookmarked
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    q.value = p.get("q") ?? "";
+    by.value = ["topic", "lesson", "tagalog", "english"].includes(p.get("by") ?? "") ? p.get("by")! : "topic";
+    const k = p.get("show");
+    if (k) kinds.forEach((c) => (c.checked = k.split(",").includes(c.value)));
+    onlyLessons.checked = p.get("lessons") === "1";
+    sensitive.checked = p.get("explicit") === "1";
+  }
+  function writeUrl() {
+    const p = new URLSearchParams();
+    if (q.value) p.set("q", q.value);
+    if (by.value !== "topic") p.set("by", by.value);
+    const on = kinds.filter((c) => c.checked).map((c) => c.value);
+    if (on.length !== kinds.length) p.set("show", on.join(","));
+    if (onlyLessons.checked) p.set("lessons", "1");
+    if (sensitive.checked) p.set("explicit", "1");
+    const s = p.toString();
+    history.replaceState(null, "", s ? `?${s}` : location.pathname);
+  }
+
+  function matches(e: Entry): boolean {
+    if (!kinds.find((c) => c.value === e.kind)?.checked) return false;
+    if (e.sensitive && !sensitive.checked) return false;
+    if (onlyLessons.checked && e.lessons.length === 0) return false;
+    const term = fold(q.value.trim());
+    if (!term) return true;
+    return fold(`${e.tagalog} ${e.english} ${e.note ?? ""}`).includes(term);
+  }
+
+  function group(list: Entry[]): { key: string; title: string; items: Entry[]; href?: string }[] {
+    const map = new Map<string, Entry[]>();
+    const push = (k: string, e: Entry) => map.set(k, [...(map.get(k) ?? []), e]);
+    const mode = by.value;
+    for (const e of list) {
+      if (mode === "topic") e.topics.forEach((t) => push(t, e));
+      else if (mode === "lesson") (e.lessons.length ? e.lessons.map((l) => l.id) : ["__none"]).forEach((k) => push(k, e));
+      else if (mode === "tagalog") push(letterOfTagalog(e.tagalog), e);
+      else push(letterOfEnglish(e.english), e);
+    }
+    const sortWithin = (a: Entry, b: Entry) =>
+      mode === "english" ? collator.compare(stripEnglishLead(a.english), stripEnglishLead(b.english)) : collator.compare(a.tagalog, b.tagalog);
+    let keys = [...map.keys()];
+    if (mode === "lesson") {
+      const order = new Map(lessonOrder.map((l, i) => [l.id, i]));
+      keys.sort((a, b) => (order.get(a) ?? 1e6) - (order.get(b) ?? 1e6));
+    } else if (mode === "tagalog") {
+      // Abakada order: ng comes right after n.
+      keys.sort((a, b) => (a === "NG" ? "N\u0001" : a).localeCompare(b === "NG" ? "N\u0001" : b));
+    } else {
+      keys.sort((a, b) => collator.compare(a, b));
+    }
+    // Numbers and symbols go last in the A to Z views.
+    if (mode === "tagalog" || mode === "english") keys = [...keys.filter((k) => k !== "#"), ...keys.filter((k) => k === "#")];
+    return keys.map((k) => {
+      const l = lessonOrder.find((x) => x.id === k);
+      return {
+        key: k,
+        title: mode === "lesson" ? (k === "__none" ? "Not in a lesson yet" : (l?.label ?? k)) : k,
+        href: l?.href,
+        items: map.get(k)!.sort(sortWithin),
+      };
+    });
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function entryNode(e: Entry, mode: string): HTMLElement {
+    const art = el("article", "dict-entry");
+    const main = el("div", "main");
+    const a = el("span", "a", e.tagalog);
+    a.lang = "fil";
+    const speak = el("button", undefined, "\u{1F50A}");
+    speak.type = "button";
+    speak.dataset.speak = e.tagalog;
+    speak.setAttribute("aria-label", `Listen to ${e.tagalog}`);
+    const b = el("span", "b", e.english);
+    main.append(a, speak, b);
+    if (e.check) {
+      const w = el("span", "warn", "to verify");
+      w.title = e.check;
+      main.append(w);
+    }
+    art.append(main);
+
+    const meta = el("div", "meta");
+    if (e.pronunciation) meta.append(el("span", undefined, e.pronunciation));
+    if (e.ipa) meta.append(el("span", undefined, e.ipa));
+    if (e.kind !== "word") meta.append(el("span", undefined, e.kind));
+    if (e.forms) {
+      const f = e.forms;
+      meta.append(el("span", undefined, [f.past && `past: ${f.past}`, f.present && `present: ${f.present}`, f.future && `future: ${f.future}`].filter(Boolean).join(", ")));
+    }
+    if (mode !== "topic") meta.append(el("span", undefined, e.topics.join(", ")));
+    if (mode !== "lesson") {
+      for (const l of e.lessons) {
+        const link = el("a", undefined, l.title);
+        link.href = l.href;
+        meta.append(link);
+      }
+    }
+    if (e.note) meta.append(el("span", undefined, e.note));
+    if (e.check) meta.append(el("span", undefined, `Doubt: ${e.check}`));
+    if (meta.childNodes.length) art.append(meta);
+    return art;
+  }
+
+  function render() {
+    const shown = entries.filter(matches);
+    const groups = group(shown);
+    const mode = by.value;
+    $("count").textContent = `${shown.length} of ${entries.length} entries`;
+
+    $("jump").replaceChildren(
+      ...groups.map((g) => {
+        const a = el("a", undefined, mode === "lesson" ? g.title.split(":")[0] : g.title);
+        a.href = `#g-${encodeURIComponent(g.key)}`;
+        a.title = g.title;
+        return a;
+      }),
+    );
+    $("jump").hidden = mode === "lesson" || groups.length < 2;
+
+    $("results").replaceChildren(
+      ...(groups.length === 0
+        ? [el("p", "muted", "No entries match. Try another search or tick more of the options.")]
+        : groups.map((g) => {
+            const sec = el("section", "dict-group");
+            sec.id = `g-${encodeURIComponent(g.key)}`;
+            const h = el("h2");
+            if (g.href) {
+              const a = el("a", undefined, g.title);
+              a.href = g.href;
+              h.append(a);
+            } else h.textContent = g.title;
+            h.append(el("span", "muted", ` (${g.items.length})`));
+            sec.append(h, ...g.items.map((e) => entryNode(e, mode)));
+            return sec;
+          })),
+    );
+  }
+
+  const update = () => {
+    writeUrl();
+    render();
+  };
+  [q, by, onlyLessons, sensitive, ...kinds].forEach((c) => c.addEventListener(c === q ? "input" : "change", update));
+
+  // Listen buttons: synthetic browser voice only, not native speech.
+  root.addEventListener("click", (ev) => {
+    const btn = (ev.target as HTMLElement).closest<HTMLElement>("[data-speak]");
+    if (!btn) return;
+    const u = new SpeechSynthesisUtterance(btn.dataset.speak);
+    u.lang = "fil-PH";
+    u.rate = 0.8;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+
+  readUrl();
+  render();
+</script>

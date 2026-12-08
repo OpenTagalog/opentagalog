@@ -65,6 +65,30 @@ for (const path of courseDirs.flatMap((d) => (existsSync(d) ? walk(d) : [])).fil
     }
 }
 
+// Dictionary: unique ids, no empty fields, no duplicate headword/meaning pairs.
+const dictFile = join(root, "content/dictionary/entries.yaml");
+let dictEntries = 0;
+let dictChecks = 0;
+if (existsSync(dictFile)) {
+    const list = YAML.parse(readFileSync(dictFile, "utf8")) ?? [];
+    const ids = new Set();
+    const pairs = new Set();
+    for (const e of list) {
+        dictEntries++;
+        if (ids.has(e.id)) errors.push(`dictionary: duplicate id "${e.id}"`);
+        ids.add(e.id);
+        for (const f of ["tagalog", "english", "kind"]) {
+            if (!e[f] || String(e[f]).trim() === "") errors.push(`dictionary "${e.id}": missing ${f}`);
+        }
+        if (!Array.isArray(e.topics) || e.topics.length === 0) errors.push(`dictionary "${e.id}": needs at least one topic`);
+        const pair = `${String(e.tagalog).toLowerCase()}|${String(e.english).toLowerCase()}`;
+        if (pairs.has(pair)) errors.push(`dictionary "${e.id}": duplicate headword and meaning`);
+        pairs.add(pair);
+        if (e.check) dictChecks++;
+    }
+}
+if (dictEntries) console.log(`${dictEntries} dictionary entries, ${dictChecks} with a doubt to resolve`);
+
 console.log(`${stats.lessons} lessons, ${stats.items} items, ${stats.draft} still draft (need native review)`);
 if (errors.length) {
     console.error(errors.map((e) => `ERROR ${e}`).join("\n"));
