@@ -37,15 +37,22 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a><span id="signout-wrap" hidden> &middot; <a href="#" id="signout-link">Sign out</a></span></p>
     </footer>
     <script>
-      import { getSession, refreshAudio, refreshSession } from "../scripts/audio";
+      import { getSession, refreshAudio, refreshSession, saveSession } from "../scripts/audio";
       // The Recorders link in the menu is only for people with a session who have some right.
       const showNav = (s: { role: string } | null) => {
         const a = document.getElementById("nav-recorders");
         if (a) a.hidden = !s || s.role === "none";
+        const w = document.getElementById("signout-wrap");
+        if (w) w.hidden = !s;
       };
+      document.getElementById("signout-link")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        saveSession(null);
+        location.reload();
+      });
       showNav(getSession());
       void refreshAudio();
       // Recorders: check with the service for changed rights (a no-op for everyone else, who has no session).
