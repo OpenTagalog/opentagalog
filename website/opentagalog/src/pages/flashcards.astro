@@ -60,9 +60,9 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
 
     <div class="card" id="card">
       <p id="status" role="status" class="muted"></p>
-      <p id="front" style="font-size:1.8rem;font-weight:700;margin:0.5rem 0"></p>
+      <p style="margin:0.5rem 0"><span id="front" style="font-size:1.8rem;font-weight:700"></span> <span id="slot-front" class="audio-slot"></span></p>
       <div id="back" hidden>
-        <p id="answer" style="font-size:1.3rem;margin:0.25rem 0"></p>
+        <p style="margin:0.25rem 0"><span id="answer" style="font-size:1.3rem"></span> <span id="slot-answer" class="audio-slot"></span></p>
         <p id="details" class="muted" style="margin:0.25rem 0"></p>
       </div>
       <p>
@@ -83,6 +83,7 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
 
 <script>
   import { load, recordCard, renameCard, resetCards } from "../scripts/progress";
+  import { refreshAudio } from "../scripts/audio";
 
   type Card = {
     id: string; tagalog: string; english: string; pronunciation?: string; ipa?: string; note?: string; check?: string;
@@ -125,6 +126,14 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
     return true;
   }
 
+  function setSlot(id: string, c: Card) {
+    const slot = $(id);
+    slot.dataset.audioKey = c.id;
+    slot.dataset.audioLabel = c.tagalog;
+    slot.dataset.audioDetail = c.english;
+    void refreshAudio(slot.parentElement!);
+  }
+
   let current: Card | undefined;
   let tagalogFirst = true;
 
@@ -152,6 +161,13 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
     tagalogFirst = dirSel.value === "ta" || (dirSel.value === "mixed" && Math.random() < 0.5);
     $("front").textContent = tagalogFirst ? current.tagalog : current.english;
     $("front").lang = tagalogFirst ? "fil" : "en";
+    // The recording belongs next to whichever side shows the Tagalog.
+    for (const id of ["slot-front", "slot-answer"]) {
+      const slot = $(id);
+      slot.replaceChildren();
+      delete slot.dataset.audioKey;
+    }
+    if (tagalogFirst) setSlot("slot-front", current);
   }
 
   $("flip").addEventListener("click", () => {
@@ -159,6 +175,7 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
     const c = current;
     $("answer").textContent = tagalogFirst ? c.english : c.tagalog;
     $("answer").lang = tagalogFirst ? "en" : "fil";
+    if (!tagalogFirst) setSlot("slot-answer", c);
     $("details").textContent = [c.pronunciation, c.ipa, c.note, c.kind !== "word" ? c.kind : ""].filter(Boolean).join(" · ");
     $("back").hidden = false;
     $("rate").hidden = false;

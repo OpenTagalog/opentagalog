@@ -6,6 +6,7 @@ import ReviewBadge from "../../components/course/ReviewBadge.astro";
 import Vocabulary from "../../components/course/Vocabulary.astro";
 import Exercise from "../../components/course/Exercise.astro";
 import EpisodePlayer from "../../components/course/EpisodePlayer.astro";
+import { loadDictionary } from "../../lib/dictionary";
 import CourseScripts from "../../components/course/CourseScripts.astro";
 
 export async function getStaticPaths() {
@@ -22,17 +23,19 @@ const { episode, prev, next } = Astro.props;
 const { data } = episode;
 const { Content } = await render(episode);
 const progressId = `episode/${episode.id}`;
+const cardToEntry = new Map((await loadDictionary()).entries.flatMap((e) => e.legacyCardIds.map((id) => [id, e.id] as const)));
+const audioKeys = data.keyPhrases.map((v) => cardToEntry.get(`${progressId}:${v.id}`));
 ---
 <MainLayout title={data.title} description={data.description}>
   <p class="muted">{data.level}, Episode {data.number} &middot; {data.topic}</p>
   <h1>{data.title} <ReviewBadge status={data.review} /></h1>
   <p>{data.description}</p>
 
-  <EpisodePlayer audio={data.audio} transcript={data.transcript} review={data.review} />
+  <EpisodePlayer audio={data.audio} transcript={data.transcript} review={data.review} episodeId={progressId} />
 
   <Content />
 
-  {data.keyPhrases.length > 0 && (<><h2>Key phrases</h2><Vocabulary items={data.keyPhrases} /></>)}
+  {data.keyPhrases.length > 0 && (<><h2>Key phrases</h2><Vocabulary items={data.keyPhrases} audioKeys={audioKeys} /></>)}
 
   {data.exercises.length > 0 && (
     <>

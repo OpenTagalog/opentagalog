@@ -4,3 +4,8 @@
 // Leave empty to keep sync switched off (progress then stays in this browser only).
 // See docs/google-sync-setup.md.
 export const GOOGLE_CLIENT_ID = "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com";
+
+// Native speaker recordings: the address of the audio service (the Worker in /worker).
+// Leave empty to switch the feature off: no play buttons appear and nobody can record.
+// See docs/native-audio-plan.md and worker/README.md.
+export const AUDIO_API = "";

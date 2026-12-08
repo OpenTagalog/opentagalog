@@ -1,0 +1,14 @@
+name = "opentagalog-audio"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Public settings. The admin email and the session secret are secrets, set with `wrangler secret put`.
+[vars]
+GOOGLE_CLIENT_ID = "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com"
+ALLOWED_ORIGINS = "https://opentagalog.github.io,http://localhost:4321"
+
+# KV namespace holding recordings, the manifest and the list of speakers.
+# Create it once with `npx wrangler kv namespace create AUDIO` and paste the id here.
+[[kv_namespaces]]
+binding = "AUDIO"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
