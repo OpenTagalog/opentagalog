@@ -16,3 +16,4 @@
 - Added local progress tracking (completed lessons, exercise answers) with /progress page, backup export and import
 - Added podcast-style episodes: /episodes pages, listening-first player, key phrases in flashcards, first draft episode "Meeting Someone New"
 - Added optional Google Drive progress sync (switched off until a client ID is configured) and docs/google-sync-setup.md
+- Added Privacy page (needed for the Google OAuth consent screen) and footer link
