@@ -1,7 +1,7 @@
 // Optional progress sync through the learner's own Google Drive.
 // Only the hidden "appDataFolder" is used: a private file that only this app can see.
 // No server of ours is involved; the browser talks to Google directly.
-import { load, save, type Progress } from "./progress";
+import { load, save, migrate, mergeProgress, type Progress } from "./progress";
 import { GOOGLE_CLIENT_ID } from "../lib/config";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -63,35 +63,19 @@ async function findFileId(): Promise<string | null> {
     return (await res.json()).files?.[0]?.id ?? null;
 }
 
-/** Newest answer wins per exercise; a lesson counts as completed if completed on either side. */
-export function merge(a: Progress, b: Progress): Progress {
-    const out: Progress = { version: 1, lessons: {} };
-    for (const id of new Set([...Object.keys(a.lessons), ...Object.keys(b.lessons)])) {
-        const x = a.lessons[id];
-        const y = b.lessons[id];
-        const exercises = { ...(x?.exercises ?? {}) };
-        for (const [ex, r] of Object.entries(y?.exercises ?? {})) {
-            if (!exercises[ex] || r.at > exercises[ex].at) exercises[ex] = r;
-        }
-        out.lessons[id] = { completed: !!(x?.completed || y?.completed), exercises };
-    }
-    return out;
-}
-
 /** Downloads, merges with local progress, saves locally and uploads. Returns a status message. */
 export async function syncNow(): Promise<string> {
     const id = await findFileId();
-    let remote: Progress = { version: 1, lessons: {} };
+    let remote: Progress | null = null;
     if (id) {
         const text = await (await call(`${DRIVE}/files/${id}?alt=media`)).text();
         try {
-            const p = JSON.parse(text);
-            if (p?.version === 1 && typeof p.lessons === "object") remote = p;
+            remote = migrate(JSON.parse(text));
         } catch {
             /* corrupt remote file: it will be replaced by the merged result */
         }
     }
-    const merged = merge(load(), remote);
+    const merged = remote ? mergeProgress(load(), remote) : load();
     save(merged);
     const body = JSON.stringify(merged);
     if (id) {

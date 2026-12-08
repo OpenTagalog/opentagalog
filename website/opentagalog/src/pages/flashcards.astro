@@ -20,7 +20,7 @@ const cards = [
 <MainLayout title="Flashcards">
   <h1>Flashcards</h1>
   <p class="muted">
-    Cards come from the course vocabulary. Progress is saved only in this browser (Leitner boxes: cards you know come back later).
+    Cards come from the course vocabulary. Progress is saved only in this browser (cards you know come back later; see the Scoreboard for your numbers).
   </p>
 
   <div class="card" id="deck" data-cards={JSON.stringify(cards)}>
@@ -38,27 +38,18 @@ const cards = [
 </MainLayout>
 
 <script>
+  import { load, recordCard, resetCards } from "../scripts/progress";
+
   type Card = { id: string; tagalog: string; english: string; pronunciation: string; review: string };
-  const KEY = "opentagalog.flashcards.v1";
-  const GAPS = [0, 1, 3, 7, 14]; // days until next review, per box
   const deck = document.getElementById("deck")!;
   const cards: Card[] = JSON.parse(deck.dataset.cards ?? "[]");
   const $ = (id: string) => document.getElementById(id)!;
 
-  type State = Record<string, { box: number; due: number }>;
-  const load = (): State => {
-    try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; }
-  };
-  const save = (s: State) => {
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
-  };
-
-  let state = load();
   let current: Card | undefined;
-  const day = 86400000;
 
   function next() {
     const now = Date.now();
+    const state = load().cards;
     const due = cards.filter((c) => (state[c.id]?.due ?? 0) <= now);
     current = due[Math.floor(Math.random() * due.length)];
     $("back").hidden = true;
@@ -78,9 +69,7 @@ const cards = [
 
   function rate(good: boolean) {
     if (!current) return;
-    const box = good ? Math.min((state[current.id]?.box ?? 0) + 1, GAPS.length - 1) : 0;
-    state[current.id] = { box, due: Date.now() + GAPS[box] * day };
-    save(state);
+    recordCard(current.id, good);
     next();
   }
 
@@ -93,6 +82,11 @@ const cards = [
   });
   $("again").addEventListener("click", () => rate(false));
   $("good").addEventListener("click", () => rate(true));
-  $("reset").addEventListener("click", () => { state = {}; save(state); next(); });
+  $("reset").addEventListener("click", () => {
+    if (confirm("Reset all flashcard progress? Your lesson progress stays.")) {
+      resetCards();
+      next();
+    }
+  });
   next();
 </script>

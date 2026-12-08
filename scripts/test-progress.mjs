@@ -1,0 +1,65 @@
+// Tests for the progress, merge and scoreboard logic. Run: npm test (in website/opentagalog)
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const esbuild = createRequire(join(root, "website/opentagalog/package.json"))("esbuild");
+const out = mkdtempSync(join(tmpdir(), "opentagalog-test-"));
+for (const name of ["progress", "stats"]) {
+    await esbuild.build({ entryPoints: [join(root, `website/opentagalog/src/scripts/${name}.ts`)], bundle: true, format: "esm", outfile: join(out, `${name}.bundle.mjs`), logLevel: "error" });
+}
+
+const store = new Map();
+globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+const P = await import(pathToFileURL(join(out, "progress.bundle.mjs")).href);
+const S = await import(pathToFileURL(join(out, "stats.bundle.mjs")).href);
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL", m); } else console.log("ok  ", m); };
+
+// v1 migration + old flashcards
+store.set("opentagalog.progress.v1", JSON.stringify({ version: 1, lessons: { L1: { completed: true, exercises: { e1: { correct: true, at: 5 }, e2: { correct: false, at: 6 } } } } }));
+store.set("opentagalog.flashcards.v1", JSON.stringify({ "L1:a": { box: 2, due: 123 } }));
+let p = P.load();
+ok(p.version === 2 && p.lessons.L1.completed === true, "v1 migrates to v2 and keeps completion");
+ok(p.lessons.L1.exercises.e1.solvedAfter === 1 && p.lessons.L1.exercises.e2.solvedAfter === undefined, "migrated solved flags");
+ok(p.cards["L1:a"].box === 2 && !store.has("opentagalog.flashcards.v1"), "old flashcard store merged and removed");
+
+// attempts until solved
+P.recordExercise("L2", "x", false); P.recordExercise("L2", "x", false); P.recordExercise("L2", "x", true); P.recordExercise("L2", "x", true);
+let x = P.load().lessons.L2.exercises.x;
+const t = P.sumTally(x.tally);
+ok(t.right === 2 && t.wrong === 2, "tally counts right and wrong");
+ok(x.solvedAfter === 3, "solved after 3 attempts (2 wrong then right)");
+P.recordExercise("L2", "m", true, false);
+ok(P.load().lessons.L2.exercises.m.solvedAfter === 1 && P.sumTally(P.load().lessons.L2.exercises.m.tally).right === 0, "unscored exercise solved without scoring");
+
+// cards
+P.recordCard("L1:b", true); P.recordCard("L1:b", true); P.recordCard("L1:b", true);
+ok(P.load().cards["L1:b"].box === 3, "card reaches box 3 (mastered)");
+P.recordCard("L1:b", false);
+ok(P.load().cards["L1:b"].box === 0, "wrong answer sends card back to box 0");
+
+// merge across devices: counts add up, nothing lost
+const a = P.load();
+const b = JSON.parse(JSON.stringify(a));
+for (const l of Object.values(b.lessons)) for (const e of Object.values(l.exercises)) { const tt = e.tally; const dev = Object.keys(tt)[0]; tt["otherdevice"] = { right: 4, wrong: 1 }; }
+b.lessons.L2.completed = false; b.lessons.L2.completedAt = Date.now() + 1000; // undo on the other device is newer
+a.lessons.L2.completed = true; a.lessons.L2.completedAt = Date.now();
+const m = P.mergeProgress(a, b);
+const mt = P.sumTally(m.lessons.L2.exercises.x.tally);
+ok(mt.right === 2 + 4 && mt.wrong === 2 + 1, "merge sums per-device counters");
+ok(m.lessons.L2.completed === false, "newer un-complete wins in merge");
+const again = P.mergeProgress(m, m);
+ok(JSON.stringify(again) === JSON.stringify(m), "merge is idempotent");
+
+// stats
+const catalog = [{ id: "L2", kind: "lesson", title: "Two", href: "#", exercises: ["x", "m", "never"] }, { id: "L1", kind: "lesson", title: "One", href: "#", exercises: ["e1", "e2"] }];
+const s = S.computeStats(P.load(), catalog, ["L1:a", "L1:b", "L1:c"]);
+ok(s.lessons.done === 1 && s.lessons.total === 2, "stats lessons done");
+ok(s.exercises.total === 5 && s.exercises.solved === 3, "stats exercises solved/total");
+ok(s.cards.total === 3 && s.cards.seen === 2, "stats cards seen");
+ok(s.needsPractice.some(n => n.exercise === "e2"), "needs practice lists unsolved wrong exercise");
+ok(s.streak.current >= 1 && s.last14.length === 14 && s.last14[13].count > 0, "streak and today activity");
+process.exit(fails ? 1 : 0);
