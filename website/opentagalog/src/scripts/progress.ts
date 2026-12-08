@@ -172,6 +172,16 @@ export function recordCard(id: string, good: boolean): void {
     save(p);
 }
 
+/** Moves progress from an old card id to a new one (cards are now keyed by dictionary entry). */
+export function renameCard(oldId: string, newId: string): void {
+    const p = load();
+    const c = p.cards[oldId];
+    if (!c) return;
+    if (!p.cards[newId]) p.cards[newId] = c;
+    delete p.cards[oldId];
+    save(p);
+}
+
 export function resetCards(): void {
     const p = load();
     p.cards = {};

@@ -32,7 +32,7 @@ Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/visio
 ## Phase 4: Exercise engine, flashcards, spaced repetition
 
 - [ ] Exercise types: multiple choice, fill in the blank, matching, ordering, typing
-- [x] Flashcards generated from vocabulary data (first version)
+- [x] Flashcards generated from the dictionary: deck by topic or lesson, either direction, review-first scheduling, keyboard shortcuts
 - [~] Spaced repetition: simple Leitner boxes in local storage done; export/import missing
 
 ## Phase 5: Mock exams

@@ -1,92 +1,217 @@
 ---
-import { getCollection } from "astro:content";
 import MainLayout from "../layouts/MainLayout.astro";
+import { loadDictionary } from "../lib/dictionary";
 
-const lessons = await getCollection("course");
-const episodes = await getCollection("episodes");
-// Cards come straight from lesson vocabulary and episode key phrases (single source of truth).
-const toCard = (prefix: string, v: any) => ({
-  id: `${prefix}:${v.id}`,
-  tagalog: v.tagalog,
-  english: v.english,
-  pronunciation: v.pronunciation,
-  review: v.review,
-});
-const cards = [
-  ...lessons.flatMap((l) => l.data.vocabulary.map((v) => toCard(l.id, v))),
-  ...episodes.flatMap((e) => e.data.keyPhrases.map((v) => toCard(`episode/${e.id}`, v))),
-];
+// Every dictionary entry is a card (single source of truth with the dictionary page).
+const { entries, lessonOrder } = await loadDictionary();
+const cards = entries.map((e) => ({
+  id: e.id,
+  tagalog: e.tagalog,
+  english: e.english,
+  pronunciation: e.pronunciation,
+  ipa: e.ipa,
+  note: e.note,
+  check: e.check,
+  review: e.review,
+  kind: e.kind,
+  topics: e.topics,
+  sensitive: e.sensitive,
+  lessons: e.lessons.map((l) => l.id),
+  legacy: e.legacyCardIds,
+}));
+const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.localeCompare(b));
 ---
-<MainLayout title="Flashcards">
+<MainLayout title="Flashcards" description="Practise dictionary words with spaced repetition.">
   <h1>Flashcards</h1>
   <p class="muted">
-    Cards come from the course vocabulary. Progress is saved only in this browser (cards you know come back later; see the Scoreboard for your numbers).
+    Cards come from the dictionary. Cards you know come back later, cards you miss come back sooner. Progress is saved only in this browser. See the Scoreboard for your numbers.
   </p>
 
-  <div class="card" id="deck" data-cards={JSON.stringify(cards)}>
-    <p id="status" role="status" class="muted"></p>
-    <p id="front" lang="fil" style="font-size:1.8rem;font-weight:700"></p>
-    <p id="back" hidden></p>
-    <p><span class="badge" id="draft" hidden>draft, needs native review</span></p>
-    <button type="button" id="flip">Show answer</button>
-    <span id="rate" hidden>
-      <button type="button" id="again">Again</button>
-      <button type="button" id="good">I knew it</button>
-    </span>
+  <div id="app" data-cards={JSON.stringify(cards)}>
+    <div class="card">
+      <p>
+        <label for="deck">Practise</label>
+        <select id="deck" style="min-height:2.5rem">
+          <option value="all">Everything</option>
+          <optgroup label="A topic">
+            {topics.map((t) => <option value={`topic:${t}`}>{t}</option>)}
+          </optgroup>
+          <optgroup label="A lesson or episode">
+            {lessonOrder.map((l) => <option value={`lesson:${l.id}`}>{l.label}</option>)}
+          </optgroup>
+        </select>
+      </p>
+      <p>
+        <label for="dir">Cards show</label>
+        <select id="dir" style="min-height:2.5rem">
+          <option value="ta">Tagalog first, answer in English</option>
+          <option value="et">English first, answer in Tagalog</option>
+          <option value="mixed">Mixed</option>
+        </select>
+      </p>
+      <fieldset style="border:0;padding:0;margin:0 0 0.5rem">
+        <legend class="muted">Include</legend>
+        <label><input type="checkbox" class="kind" value="word" checked /> Words</label>
+        <label><input type="checkbox" class="kind" value="phrase" checked /> Phrases</label>
+        <label><input type="checkbox" class="kind" value="verb" checked /> Verbs</label>
+        <label><input type="checkbox" id="explicit" /> Crude or very explicit anatomy words</label>
+      </fieldset>
+    </div>
+
+    <div class="card" id="card">
+      <p id="status" role="status" class="muted"></p>
+      <p id="front" style="font-size:1.8rem;font-weight:700;margin:0.5rem 0"></p>
+      <div id="back" hidden>
+        <p id="answer" style="font-size:1.3rem;margin:0.25rem 0"></p>
+        <p id="details" class="muted" style="margin:0.25rem 0"></p>
+      </div>
+      <p>
+        <span class="badge" id="draft" hidden>draft, needs native review</span>
+        <span class="badge" id="verify" hidden>to verify</span>
+      </p>
+      <p>
+        <button type="button" id="flip">Show answer (space)</button>
+        <span id="rate" hidden>
+          <button type="button" id="again">Again (1)</button>
+          <button type="button" id="good">I knew it (2)</button>
+        </span>
+        <button type="button" id="listen" hidden aria-label="Listen to the Tagalog word">&#128266; Listen</button>
+      </p>
+      <p class="muted" style="margin:0">The speaker uses your browser's synthetic voice, not a native speaker.</p>
+    </div>
+    <button type="button" id="reset">Reset flashcard progress</button>
   </div>
-  <button type="button" id="reset">Reset progress</button>
 </MainLayout>
 
 <script>
-  import { load, recordCard, resetCards } from "../scripts/progress";
+  import { load, recordCard, renameCard, resetCards } from "../scripts/progress";
 
-  type Card = { id: string; tagalog: string; english: string; pronunciation: string; review: string };
-  const deck = document.getElementById("deck")!;
-  const cards: Card[] = JSON.parse(deck.dataset.cards ?? "[]");
-  const $ = (id: string) => document.getElementById(id)!;
+  type Card = {
+    id: string; tagalog: string; english: string; pronunciation?: string; ipa?: string; note?: string; check?: string;
+    review: string; kind: string; topics: string[]; sensitive: boolean; lessons: string[]; legacy: string[];
+  };
+  const cards: Card[] = JSON.parse(document.getElementById("app")!.dataset.cards ?? "[]");
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const deckSel = $<HTMLSelectElement>("deck");
+  const dirSel = $<HTMLSelectElement>("dir");
+  const explicit = $<HTMLInputElement>("explicit");
+  const kinds = [...document.querySelectorAll<HTMLInputElement>(".kind")];
+
+  // Cards used to be keyed by lesson and word. Move any earlier progress to the dictionary entry.
+  for (const c of cards) for (const old of c.legacy) renameCard(old, c.id);
+
+  // ----- settings in the address bar
+  const p = new URLSearchParams(location.search);
+  if (p.get("deck")) deckSel.value = p.get("deck")!;
+  if (p.get("dir")) dirSel.value = p.get("dir")!;
+  if (p.get("show")) kinds.forEach((k) => (k.checked = p.get("show")!.split(",").includes(k.value)));
+  explicit.checked = p.get("explicit") === "1";
+  function writeUrl() {
+    const q = new URLSearchParams();
+    if (deckSel.value !== "all") q.set("deck", deckSel.value);
+    if (dirSel.value !== "ta") q.set("dir", dirSel.value);
+    const on = kinds.filter((k) => k.checked).map((k) => k.value);
+    if (on.length !== kinds.length) q.set("show", on.join(","));
+    if (explicit.checked) q.set("explicit", "1");
+    const s = q.toString();
+    history.replaceState(null, "", s ? `?${s}` : location.pathname);
+  }
+
+  function inDeck(c: Card): boolean {
+    if (!kinds.find((k) => k.value === c.kind)?.checked) return false;
+    if (c.sensitive && !explicit.checked) return false;
+    const [type, ...rest] = deckSel.value.split(":");
+    const value = rest.join(":");
+    if (type === "topic") return c.topics.includes(value);
+    if (type === "lesson") return c.lessons.includes(value);
+    return true;
+  }
 
   let current: Card | undefined;
+  let tagalogFirst = true;
 
   function next() {
     const now = Date.now();
     const state = load().cards;
-    const due = cards.filter((c) => (state[c.id]?.due ?? 0) <= now);
-    current = due[Math.floor(Math.random() * due.length)];
+    const deck = cards.filter(inDeck);
+    const due = deck.filter((c) => state[c.id] && state[c.id].due <= now);
+    const fresh = deck.filter((c) => !state[c.id]);
+    const pool = due.length ? due : fresh;
+    current = pool[Math.floor(Math.random() * pool.length)];
+
     $("back").hidden = true;
     $("rate").hidden = true;
+    $("listen").hidden = true;
     $("flip").hidden = false;
+    $("status").textContent = `${due.length} to review, ${fresh.length} new in this deck`;
+    $("draft").hidden = true;
+    $("verify").hidden = true;
+
     if (!current) {
-      $("front").textContent = "All done for now. Come back later.";
-      $("status").textContent = "";
+      $("front").textContent = deck.length ? "All done for now. Come back later." : "No cards match these settings.";
       $("flip").hidden = true;
-      $("draft").hidden = true;
       return;
     }
-    $("front").textContent = current.tagalog;
-    $("draft").hidden = current.review !== "draft";
-    $("status").textContent = `${due.length} of ${cards.length} cards due`;
+    tagalogFirst = dirSel.value === "ta" || (dirSel.value === "mixed" && Math.random() < 0.5);
+    $("front").textContent = tagalogFirst ? current.tagalog : current.english;
+    $("front").lang = tagalogFirst ? "fil" : "en";
+    $("listen").hidden = !tagalogFirst;
   }
+
+  $("flip").addEventListener("click", () => {
+    if (!current) return;
+    const c = current;
+    $("answer").textContent = tagalogFirst ? c.english : c.tagalog;
+    $("answer").lang = tagalogFirst ? "en" : "fil";
+    $("details").textContent = [c.pronunciation, c.ipa, c.note, c.kind !== "word" ? c.kind : ""].filter(Boolean).join(" · ");
+    $("back").hidden = false;
+    $("rate").hidden = false;
+    $("listen").hidden = false;
+    $("flip").hidden = true;
+    $("draft").hidden = c.review !== "draft";
+    $("verify").hidden = !c.check;
+    $("verify").title = c.check ?? "";
+  });
 
   function rate(good: boolean) {
     if (!current) return;
     recordCard(current.id, good);
     next();
   }
-
-  $("flip").addEventListener("click", () => {
-    if (!current) return;
-    $("back").textContent = `${current.english} (${current.pronunciation})`;
-    $("back").hidden = false;
-    $("rate").hidden = false;
-    $("flip").hidden = true;
-  });
   $("again").addEventListener("click", () => rate(false));
   $("good").addEventListener("click", () => rate(true));
+  $("listen").addEventListener("click", () => {
+    if (!current) return;
+    const u = new SpeechSynthesisUtterance(current.tagalog);
+    u.lang = "fil-PH";
+    u.rate = 0.8;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+
+  [deckSel, dirSel, explicit, ...kinds].forEach((c) =>
+    c.addEventListener("change", () => {
+      writeUrl();
+      next();
+    }),
+  );
   $("reset").addEventListener("click", () => {
     if (confirm("Reset all flashcard progress? Your lesson progress stays.")) {
       resetCards();
       next();
     }
   });
+
+  // Keyboard: space shows the answer, 1 = again, 2 = knew it.
+  document.addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === " " && !$("flip").hidden) {
+      e.preventDefault();
+      $("flip").click();
+    } else if (e.key === "1" && !$("rate").hidden) $("again").click();
+    else if (e.key === "2" && !$("rate").hidden) $("good").click();
+  });
+
   next();
 </script>

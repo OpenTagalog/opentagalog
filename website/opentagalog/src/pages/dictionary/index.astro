@@ -1,59 +1,8 @@
 ---
-import { getCollection } from "astro:content";
 import MainLayout from "../../layouts/MainLayout.astro";
-import { url } from "../../lib/url";
+import { loadDictionary } from "../../lib/dictionary";
 
-const lessons = (await getCollection("course")).sort(
-  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
-);
-const episodes = (await getCollection("episodes")).sort(
-  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
-);
-const notes = await getCollection("dictionary");
-
-// Course material in teaching order, used for the "by lesson" view.
-const sources = [
-  ...lessons.map((l) => ({
-    ref: { id: l.id, title: l.data.title, href: url(`/course/${l.id}/`), label: `${l.data.level} Unit ${l.data.unit}: ${l.data.title}` },
-    words: l.data.vocabulary,
-  })),
-  ...episodes.map((e) => ({
-    ref: { id: `episode/${e.id}`, title: e.data.title, href: url(`/episodes/${e.id}/`), label: `${e.data.level} Episode ${e.data.number}: ${e.data.title}` },
-    words: e.data.keyPhrases,
-  })),
-];
-
-const norm = (s: string) => s.toLowerCase().replace(/[.!?,]+$/g, "").replace(/\s+/g, " ").trim();
-
-// One list: the written dictionary, enriched with, and extended by, everything taught in lessons and episodes.
-const entries: any[] = notes.map((n) => ({ id: n.id, ...n.data, lessons: [] }));
-const byKey = new Map<string, any>();
-for (const e of entries) byKey.set(norm(e.tagalog), e);
-for (const { ref, words } of sources) {
-  for (const v of words) {
-    let e = byKey.get(norm(v.tagalog));
-    if (!e) {
-      e = {
-        id: `course-${norm(v.tagalog).replace(/[^a-z0-9ñ]+/g, "-")}`,
-        tagalog: v.tagalog,
-        english: v.english,
-        kind: v.tagalog.includes(" ") ? "phrase" : "word",
-        topics: ["From the course"],
-        sensitive: false,
-        source: "course",
-        review: v.review,
-        lessons: [],
-      };
-      entries.push(e);
-      byKey.set(norm(v.tagalog), e);
-    }
-    e.pronunciation ??= v.pronunciation;
-    e.ipa ??= v.ipa;
-    e.note ??= v.note;
-    if (!e.lessons.some((r: any) => r.id === ref.id)) e.lessons.push(ref);
-  }
-}
-const lessonOrder = sources.map((s) => s.ref);
+const { entries, lessonOrder } = await loadDictionary();
 ---
 <MainLayout title="Dictionary" description="Tagalog-English dictionary you can organise by topic, lesson or alphabet.">
   <h1>Dictionary</h1>

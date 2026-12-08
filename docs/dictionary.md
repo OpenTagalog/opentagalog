@@ -7,6 +7,14 @@ The dictionary page (`/dictionary/`) lets readers organise the same entries four
 - `content/dictionary/entries.yaml` is the written dictionary. Edit this file to add, correct or recategorise entries.
 - Vocabulary in lessons and key phrases in episodes are merged in at build time. Where a lesson word matches a dictionary entry (same Tagalog), the entry links to the lesson and gains its pronunciation and IPA. Words taught in lessons that are not in the YAML appear under the topic "From the course".
 
+## Words that share a spelling
+
+Several words can share a spelling and differ only in meaning or stress, for example **baka** (cow, BA-ka) and **baka** (maybe, ba-KA). A lesson word is attached to an existing dictionary entry only when the Tagalog matches **and** the English meanings overlap. Otherwise it becomes its own entry, so both appear. The merge lives in `src/lib/dictionary.ts` and is shared by the dictionary page, the flashcards and the scoreboard.
+
+## Flashcards
+
+Every dictionary entry is a flashcard (crude words only if the learner opts in). Decks: everything, one topic, or one lesson or episode. Cards can show Tagalog first, English first, or mixed. Cards due for review come before new ones; "again" sends a card back to the first box. Card progress is keyed by the dictionary entry id. Progress saved under the earlier lesson-based card ids is moved over automatically.
+
 ## Entry fields
 
 | Field | Meaning |
