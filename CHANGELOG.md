@@ -21,3 +21,4 @@
 - Published the Google OAuth app to production; optional Google sync tested end to end on the live site
 - Added the Scoreboard (/progress): right/wrong, tries until solved, completion, flashcard mastery, streak, 14-day chart, needs-practice list; progress data model v2 with migration, per-device counters and merge; npm test
 - Added Unit 0 lessons "The Five Vowels" and "The Abakada: Letters and Syllables", and A0 episode 2 "Excuse Me, Sorry, Thank You" (all draft)
+- Added the Dictionary: 326 entries imported from the owner word list plus course vocabulary, organised by topic, lesson or episode, Tagalog A-Z or English A-Z, with search and filters; 11 doubtful entries flagged to verify

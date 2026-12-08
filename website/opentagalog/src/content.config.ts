@@ -1,5 +1,5 @@
 import { defineCollection, z } from "astro:content";
-import { glob } from "astro/loaders";
+import { file, glob } from "astro/loaders";
 
 // Every Tagalog item carries a review status. AI-written content is "draft"
 // until a native or fluent speaker sets it to "reviewed".
@@ -128,7 +128,27 @@ const episodes = defineCollection({
     }),
 });
 
+// Dictionary: one YAML list, the source of truth. Lesson and episode vocabulary is merged in at build time.
+const dictionary = defineCollection({
+    loader: file("../../content/dictionary/entries.yaml"),
+    schema: z.object({
+        tagalog: z.string(),
+        english: z.string(),
+        kind: z.enum(["word", "phrase", "verb"]),
+        topics: z.array(z.string()).min(1),
+        pronunciation: z.string().optional(),
+        ipa: z.string().optional(),
+        forms: z.object({ past: z.string().optional(), present: z.string().optional(), future: z.string().optional() }).optional(),
+        note: z.string().optional(),
+        check: z.string().optional(), // a doubt to resolve before the entry is trusted
+        sensitive: z.boolean().default(false), // hidden unless the reader opts in
+        source: z.string().default("owner-notes"),
+        review,
+    }),
+});
+
 export const collections = {
     course,
     episodes,
+    dictionary,
 };
