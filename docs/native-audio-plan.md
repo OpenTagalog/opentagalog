@@ -1,0 +1,58 @@
+# Native speaker recordings: plan
+
+Status: design only, nothing built. Decision needed from the owner (see "To decide").
+
+## Goal
+
+Every word, phrase and dialogue line gets a recording by a native speaker, made on a phone, and everyone can play it. No computer voice. Only an admin and appointed native speakers see the recording controls.
+
+## Why a small server piece is needed
+
+The site is static. A static page cannot verify who may record, accept an upload, or keep a list of allowed speakers. One tiny serverless function can.
+
+## Recommended design (GitHub as storage)
+
+1. **Sign in with Google** (same client ID as the optional progress sync, with the basic email scope).
+2. **A small serverless function** (for example Cloudflare Workers, free tier) that:
+   - verifies the Google sign-in token,
+   - checks the role: `admin` (the owner) or `native` (emails added by the admin, kept privately in the function's storage, not in the public repo),
+   - accepts an uploaded recording and commits it to the repo through the GitHub API using a token that only the function holds.
+3. **The audio files live in the repo** (`website/opentagalog/public/audio/`) with a manifest that maps each dictionary entry, vocabulary item, dialogue line or episode to its file. The site redeploys and every visitor sees the play button. Playback needs no login and no server.
+4. **Recording on the phone** in the browser (the MediaRecorder API): tap +, record, listen back, upload. Phones record in different formats, so a GitHub Action converts every upload to one format that plays everywhere.
+5. **Re-recording:** native speakers and the admin see a re-record button next to existing audio. The new file replaces the old one; git history keeps the old version.
+6. **Roles page for the admin:** add or remove native speakers by Google email, see who is a recorder and when they last recorded.
+
+## What each person sees
+
+| Person | Without recording | With recording |
+|--------|-------------------|----------------|
+| Learner | nothing | play button |
+| Native speaker | + to record | play button, re-record |
+| Admin | + to record | play button, re-record, roles page |
+
+## Words that share a spelling
+
+Recordings are keyed by entry id, so *baka* (cow, BA-ka) and *baka* (maybe, ba-KA) get separate recordings.
+
+## Consent and privacy
+
+A voice is personal data. Each speaker agrees once, in the interface, that their recordings are published under CC BY-SA 4.0 and can be removed on request. The privacy page will describe this. Learners are never asked to sign in for listening.
+
+## What the admin can and cannot see
+
+The admin can see the recorders (native speakers and the admin). Learners never register on a server: their progress sync lives in their own Google Drive, so there is no learner list to show. Showing one would need learner accounts stored on our server, which contradicts the privacy page ("no server stores your data"), so this is not recommended.
+
+## Alternatives considered
+
+- **Firebase or Supabase:** easier user management and storage, but data and audio sit in a vendor database, which conflicts with the Charter's no-vendor-lock-in value.
+- **Recording through Google Drive:** would work for private files, but public playback and role checks still need a server.
+
+## Cost and accounts
+
+Free tiers cover this scale. The owner creates a free Cloudflare account and a GitHub token limited to this repository (contents write, rotated at most yearly). Both secrets live only in the function.
+
+## To decide
+
+1. Approve the design (or choose another).
+2. Create the Cloudflare account (or choose another host for the function).
+3. Name the first native speakers.

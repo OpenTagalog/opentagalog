@@ -26,3 +26,4 @@
 - Fixed the dictionary merging words that share a spelling (baka: cow and baka: maybe are now separate entries)
 - Removed the computer (text-to-speech) voice everywhere: it cannot reproduce Tagalog stress
 - Added lessons Numbers 1 to 10, Family Members, Colours, and episode 3 "Meeting the Family" (all draft)
+- Added docs/native-audio-plan.md: design for native speaker recordings with admin and speaker roles
