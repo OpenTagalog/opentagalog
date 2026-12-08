@@ -62,4 +62,14 @@ ok(s.exercises.total === 5 && s.exercises.solved === 3, "stats exercises solved/
 ok(s.cards.total === 3 && s.cards.seen === 2, "stats cards seen");
 ok(s.needsPractice.some(n => n.exercise === "e2"), "needs practice lists unsolved wrong exercise");
 ok(s.streak.current >= 1 && s.last14.length === 14 && s.last14[13].count > 0, "streak and today activity");
+// renaming old card ids to dictionary ids keeps progress and never overwrites newer progress
+P.recordCard("old:one", true); P.recordCard("old:one", true);
+P.renameCard("old:one", "dict-one");
+let rc = P.load().cards;
+ok(rc["dict-one"] && rc["dict-one"].box === 2 && !rc["old:one"], "renameCard moves progress to the new id");
+P.recordCard("old:two", true); P.recordCard("dict-two", false);
+P.renameCard("old:two", "dict-two");
+rc = P.load().cards;
+ok(rc["dict-two"].box === 0 && !rc["old:two"], "renameCard keeps existing progress on the new id and drops the old one");
+
 process.exit(fails ? 1 : 0);

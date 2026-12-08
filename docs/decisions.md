@@ -83,3 +83,7 @@ Counters are stored per device so that import and Google sync can merge them (pe
 ### Dictionary
 
 Dictionary data lives in `content/dictionary/entries.yaml` (Astro `file()` loader) and is merged with lesson and episode vocabulary at build time on the `/dictionary/` page. Four organising views (topic, lesson or episode, Tagalog A to Z, English A to Z) plus search and filters, with the view stored in the address. The owner's word list was imported unchanged except for structure; 11 doubtful entries are flagged with `check` rather than corrected, because we must not invent facts about Tagalog. Four crude anatomy words are marked `sensitive` and hidden unless the reader opts in, in line with the style guide's all-ages rule. Verb tense "rules" from the notes were left out of the dictionary pending a reviewed grammar lesson. Details in docs/dictionary.md.
+
+### Flashcards come from the dictionary; homographs stay separate
+
+Flashcards now use the merged dictionary (`src/lib/dictionary.ts`), so a card exists for every entry, with decks by topic or lesson and a direction setting. Card progress is keyed by dictionary entry id; earlier lesson-based ids are migrated on load (`renameCard`). The merge of lesson vocabulary into dictionary entries requires matching Tagalog and overlapping English, so words that share a spelling (baka: cow / maybe) are kept apart. The scoreboard's card totals use the same entries.
