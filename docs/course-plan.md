@@ -1,11 +1,37 @@
 # OpenTagalog Course Plan
 
-## Beginner (Lessons 001–060)
+How the plan is built, and why, is in [curriculum-framework.md](curriculum-framework.md). In short: levels follow the CEFR roughly (with our own **A0** for sounds and spelling), and the order of topics follows how other languages' beginner courses are ordered, applied to Tagalog. This plan is our own design and still needs review by a native speaker or Tagalog teacher.
 
-### Unit 1 – Getting Started
+Lesson numbers (001 to 180) are stable names. They do not change when a lesson moves between units. Items marked `[x]` exist as drafts.
 
-* [ ] 001 Greetings
-* [ ] 002 Introducing Yourself
+---
+
+# A0 – Foundations
+
+Sounds, stress, spelling and reading. No conversation yet.
+
+### Unit 0 – Sounds and spelling
+
+*Can do:* pronounce Tagalog syllables, hear and say word stress and vowel length, and read Abakada spelling aloud.
+
+* [x] 000 Sounds, Stress and Length (draft, needs native review)
+* [x] 000b The Five Vowels (draft, needs native review)
+* [x] 000c The Abakada: Letters and Syllables (draft, needs native review)
+* [ ] 000d Consonants and the sound *ng*
+* [ ] 000e The glottal stop and reading syllables
+* [ ] 000f Stress and meaning (*BA-ka* and *ba-KA*) practice
+* [ ] 000g Reading borrowed words (Spanish and English loans in Filipino spelling)
+
+---
+
+# A1 – Basic everyday communication
+
+### Unit 1 – Meeting people
+
+*Can do:* greet, say goodbye, be polite, and say who you are.
+
+* [x] 001 Greetings (draft, needs native review)
+* [x] 002 Introducing Yourself (draft, needs native review)
 * [ ] 003 Saying Goodbye
 * [ ] 004 Yes and No
 * [ ] 005 Please and Thank You
@@ -17,7 +43,9 @@
 
 ### Unit 2 – Numbers & Time
 
-* [ ] 011 Numbers 1–10
+*Can do:* count, ask for a number, tell the time and talk about days and dates.
+
+* [x] 011 Numbers 1–10 (draft, needs native review)
 * [ ] 012 Numbers 11–100
 * [ ] 013 Counting Objects
 * [ ] 014 Telling Time
@@ -28,20 +56,24 @@
 * [ ] 019 Talking about Today, Tomorrow and Yesterday
 * [ ] 020 Calendar Practice
 
-### Unit 3 – Daily Life
+### Unit 3 – People and Describing
 
-* [ ] 021 Family Members
+*Can do:* talk about family and friends, say what people do, and describe them.
+
+* [x] 021 Family Members (draft, needs native review)
 * [ ] 022 Friends
 * [ ] 023 Occupations
 * [ ] 024 Nationalities
 * [ ] 025 Languages
-* [ ] 026 Colors
+* [x] 026 Colors (draft, needs native review)
 * [ ] 027 Shapes
 * [ ] 028 Clothing
 * [ ] 029 The Human Body
 * [ ] 030 Describing People
 
 ### Unit 4 – Around the House
+
+*Can do:* name rooms, objects, food and drinks, and say what you do each day.
 
 * [ ] 031 Rooms in a House
 * [ ] 032 Furniture
@@ -56,6 +88,8 @@
 
 ### Unit 5 – Getting Around
 
+*Can do:* ask for and understand directions, shop, handle money and order food.
+
 * [ ] 041 Transportation
 * [ ] 042 Asking for Directions
 * [ ] 043 Giving Directions
@@ -69,6 +103,8 @@
 
 ### Unit 6 – Building Sentences
 
+*Can do:* make simple sentences, ask questions and say no.
+
 * [ ] 051 Personal Pronouns
 * [ ] 052 Demonstratives (this, that)
 * [ ] 053 Possession
@@ -80,11 +116,26 @@
 * [ ] 059 Beginner Conversation Practice
 * [ ] 060 Beginner Review
 
+### Unit 7 – First Verbs
+
+*Can do:* say simple things about what you did, are doing and will do.
+
+*Moved up from the old Unit 8: Tagalog verbs and aspect are needed from the start of real conversation. Needs native review before writing.*
+
+* [ ] 071 Introduction to Tagalog Verbs
+* [ ] 072 Actor Focus
+* [ ] 077 Verb Aspects
+* [ ] 078 Completed Aspect
+* [ ] 079 Progressive Aspect
+* [ ] 080 Contemplated Aspect
+
 ---
 
-## Elementary (Lessons 061–120)
+# A2 – Routine tasks and simple descriptions
 
-### Unit 7 – Everyday Communication
+### Unit 8 – Everyday Communication
+
+*Can do:* talk about yourself, family, work, school, free time and travel.
 
 * [ ] 061 Talking about Yourself
 * [ ] 062 Talking about Family
@@ -97,20 +148,18 @@
 * [ ] 069 Travel
 * [ ] 070 Vacations
 
-### Unit 8 – Verbs
+### Unit 9 – Verb Focus
 
-* [ ] 071 Introduction to Tagalog Verbs
-* [ ] 072 Actor Focus
+*Can do:* use the other verb focuses (object, location, benefactive, instrument).
+
 * [ ] 073 Object Focus
 * [ ] 074 Location Focus
 * [ ] 075 Benefactive Focus
 * [ ] 076 Instrument Focus
-* [ ] 077 Verb Aspects
-* [ ] 078 Completed Aspect
-* [ ] 079 Progressive Aspect
-* [ ] 080 Contemplated Aspect
 
-### Unit 9 – Grammar
+### Unit 10 – Grammar
+
+*Can do:* describe, compare and join sentences.
 
 * [ ] 081 Adjectives
 * [ ] 082 Adverbs
@@ -123,7 +172,9 @@
 * [ ] 089 Quantifiers
 * [ ] 090 Grammar Practice
 
-### Unit 10 – Everyday Situations
+### Unit 11 – Everyday Situations
+
+*Can do:* cope at the doctor, pharmacy, bank, post office, phone and online.
 
 * [ ] 091 At the Doctor
 * [ ] 092 Pharmacy
@@ -136,7 +187,9 @@
 * [ ] 099 Public Transport
 * [ ] 100 Airports
 
-### Unit 11 – Culture
+### Unit 12 – Culture and Review
+
+*Can do:* use polite and formal speech, know basic etiquette, and review A2.
 
 * [ ] 101 Filipino Hospitality
 * [ ] 102 Festivals
@@ -148,9 +201,6 @@
 * [ ] 108 Slang
 * [ ] 109 Regional Differences
 * [ ] 110 Cultural Etiquette
-
-### Unit 12 – Intermediate Review
-
 * [ ] 111 Reading Practice
 * [ ] 112 Listening Practice
 * [ ] 113 Speaking Practice
@@ -164,9 +214,11 @@
 
 ---
 
-## Advanced (Lessons 121–180)
+# B1 – Independent use in familiar situations
 
 ### Unit 13 – Advanced Grammar
+
+*Can do:* use complex sentences, conditions and reported speech.
 
 * [ ] 121 Complex Sentences
 * [ ] 122 Conditional Sentences
@@ -181,6 +233,8 @@
 
 ### Unit 14 – Real World Communication
 
+*Can do:* manage work, offices, health and education situations in Tagalog.
+
 * [ ] 131 Business Tagalog
 * [ ] 132 Job Interviews
 * [ ] 133 Government Offices
@@ -194,6 +248,8 @@
 
 ### Unit 15 – Media
 
+*Can do:* follow news, radio, television and songs on familiar topics.
+
 * [ ] 141 Reading Newspapers
 * [ ] 142 Television
 * [ ] 143 Radio
@@ -205,7 +261,13 @@
 * [ ] 149 Storytelling
 * [ ] 150 Opinion Pieces
 
+---
+
+# B2 – Independent user
+
 ### Unit 16 – Fluency
+
+*Can do:* take part in natural conversation, use idioms and proverbs, argue a view.
 
 * [ ] 151 Natural Conversations
 * [ ] 152 Idioms
@@ -220,6 +282,8 @@
 
 ### Unit 17 – Mastery
 
+*Can do:* read and write longer texts, formal documents and essays.
+
 * [ ] 161 Reading Short Stories
 * [ ] 162 Reading News Articles
 * [ ] 163 Formal Documents
@@ -232,6 +296,8 @@
 * [ ] 170 Vocabulary Mastery
 
 ### Unit 18 – Final Course
+
+*Can do:* show B2 skills in listening, reading, writing and speaking.
 
 * [ ] 171 Final Conversation Practice
 * [ ] 172 Advanced Listening Test

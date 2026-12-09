@@ -37,7 +37,7 @@ The course is podcast-first. The format is inspired by courses such as Russland.
 | B1 | Independent use in familiar situations |
 | B2 | Independent user: fluent interaction, abstract topics |
 
-The existing docs/course-plan.md (180 lessons labelled Beginner/Elementary/Advanced) will be mapped onto these levels.
+The levels follow the CEFR roughly, with A0 as our own name for pre-A1. How topics are ordered, and what we checked for Tagalog, is in [curriculum-framework.md](curriculum-framework.md). docs/course-plan.md maps the 180 planned lessons onto these levels.
 
 ## Non-goals
 

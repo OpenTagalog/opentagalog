@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added docs/curriculum-framework.md (how levels and topic order follow the CEFR roughly and the beginner order of other languages; result of checking for a Tagalog CEFR: none found). Rewrote docs/course-plan.md by level: A0 is now sounds and spelling only, greetings and introductions start A1. Moved the existing greetings, numbers, family, colours lessons and the three episodes from A0 to A1 (lesson ids unchanged, so saved progress is kept)
+
 - README links to the live site; the GitHub repository website and description now point to it too
 
 - A Sign out link in the footer of every page while signed in as a recorder
