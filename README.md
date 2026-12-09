@@ -6,6 +6,8 @@ Open Tagalog is an Open Educational Resource (OER).
 
 A free and open educational platform for learning Tagalog.
 
+**Start learning: https://opentagalog.github.io/opentagalog/**
+
 ---
 
 # About Open Tagalog
@@ -83,6 +85,8 @@ For more information, see:
 # Current Status
 
 Open Tagalog is currently under active development.
+
+The live course is at [opentagalog.github.io/opentagalog](https://opentagalog.github.io/opentagalog/). It is rebuilt from this repository every time `main` changes.
 
 The foundational project architecture, educational standards, and governance documents are being established before large-scale content production begins.
 
