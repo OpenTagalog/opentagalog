@@ -166,9 +166,8 @@ const todo = [
     $("me").hidden = !s;
     $("recorder").hidden = !canRecord(s);
     $("admin").hidden = s?.role !== "admin";
-    // Everyone with a right can see the Recorders menu link.
-    const nav = document.getElementById("nav-recorders");
-    if (nav) nav.hidden = !s || s.role === "none";
+    // The Account menu in the header follows the session.
+    window.dispatchEvent(new Event("otg-session"));
     if (s) {
       $("who").textContent =
         s.role === "admin"

@@ -27,37 +27,63 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         <a href={url("/episodes/")}>Episodes</a>
         <a href={url("/dictionary/")}>Dictionary</a>
         <a href={url("/flashcards/")}>Flashcards</a>
-        <a href={url("/progress/")}>Scoreboard</a>
         <a href={url("/help/")}>Help</a>
         <a href={url("/about/")}>About</a>
-        <a href={url("/record/")} id="nav-recorders" hidden>Recorders</a>
+        <details class="account" id="account">
+          <summary>Account</summary>
+          <div class="account-menu">
+            <p class="muted" id="account-who">Not signed in. You never need an account to learn.</p>
+            <a href={url("/progress/")}>Scoreboard</a>
+            <a href={url("/progress/#sync-section")}>Sync progress with Google</a>
+            <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
+            <a href={url("/record/")} id="acc-recsignin">Recorder sign-in</a>
+            <button type="button" id="acc-signout" hidden>Sign out</button>
+          </div>
+        </details>
       </nav>
     </header>
     <main>
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a><span id="signout-wrap" hidden> &middot; <a href="#" id="signout-link">Sign out</a></span></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a></p>
     </footer>
     <script>
       import { getSession, refreshAudio, refreshSession, saveSession } from "../scripts/audio";
-      // The Recorders link in the menu is only for people with a session who have some right.
-      const showNav = (s: { role: string } | null) => {
-        const a = document.getElementById("nav-recorders");
-        if (a) a.hidden = !s || s.role === "none";
-        const w = document.getElementById("signout-wrap");
-        if (w) w.hidden = !s;
-      };
-      document.getElementById("signout-link")?.addEventListener("click", (e) => {
-        e.preventDefault();
+      const $ = (id: string) => document.getElementById(id) as HTMLElement;
+      // The Account menu: what it shows depends on the recorder session, if there is one.
+      function renderAccount() {
+        const s = getSession();
+        const has = !!s;
+        const rights = !!s && s.role !== "none";
+        $("account-who").textContent = s
+          ? s.role === "none"
+            ? `Signed in as ${s.email}. No recorder rights yet.`
+            : `Signed in as ${s.email}.`
+          : "Not signed in. You never need an account to learn.";
+        $("acc-recorders").hidden = !rights;
+        $("acc-recsignin").hidden = has;
+        $("acc-signout").hidden = !has;
+      }
+      $("acc-signout").addEventListener("click", () => {
         saveSession(null);
-        location.reload();
+        renderAccount();
+        $("account").removeAttribute("open");
+        // Pages that show recorder tools update themselves.
+        window.dispatchEvent(new Event("otg-session"));
+        if (location.pathname.includes("/record")) location.reload();
       });
-      showNav(getSession());
+      window.addEventListener("otg-session", renderAccount);
+      // Close the menu with Escape or by clicking elsewhere.
+      document.addEventListener("keydown", (e) => e.key === "Escape" && $("account").removeAttribute("open"));
+      document.addEventListener("click", (e) => {
+        if (!$("account").contains(e.target as Node)) $("account").removeAttribute("open");
+      });
+      renderAccount();
       void refreshAudio();
       // Recorders: check with the service for changed rights (a no-op for everyone else, who has no session).
       void refreshSession().then((s) => {
-        showNav(s);
+        renderAccount();
         if (s) void refreshAudio();
       });
     </script>

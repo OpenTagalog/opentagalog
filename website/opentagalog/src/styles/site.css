@@ -37,6 +37,17 @@ main { max-width: 800px; margin: 0 auto; padding: 1rem; }
 .site-footer { border-bottom: 0; border-top: 1px solid var(--border); color: var(--muted); }
 .site-header nav { display: flex; gap: 1rem; }
 .brand { font-weight: 700; text-decoration: none; }
+.site-header nav { align-items: center; }
+.account { position: relative; }
+.account summary { cursor: pointer; color: var(--accent); list-style: none; text-decoration: underline; }
+.account summary::-webkit-details-marker { display: none; }
+.account summary::after { content: " BE"; }
+.account-menu {
+  position: absolute; right: 0; top: 2rem; z-index: 10; min-width: 15rem; display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.account-menu p { margin: 0; font-size: 0.9rem; }
+.account-menu [hidden] { display: none; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; }
 button {
