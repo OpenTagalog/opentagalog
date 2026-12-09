@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added draft A0 lesson "The Glottal Stop and Reading Syllables" (needs native review, especially the table of marks above vowels)
+
 - Added draft A0 lesson "Consonants and the Sound ng" (needs native review: the claims about unaspirated k p t and the tapped r in particular)
 
 - Added docs/curriculum-framework.md (how levels and topic order follow the CEFR roughly and the beginner order of other languages; result of checking for a Tagalog CEFR: none found). Rewrote docs/course-plan.md by level: A0 is now sounds and spelling only, greetings and introductions start A1. Moved the existing greetings, numbers, family, colours lessons and the three episodes from A0 to A1 (lesson ids unchanged, so saved progress is kept)
