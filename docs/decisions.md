@@ -111,3 +111,11 @@ The earlier single "native speaker" role became three rights set per person by t
 **Decision:** more than one admin is possible through an `admin` right in the people list; the admin set as a server secret stays the only account that cannot be edited or removed.
 
 **Why:** the owner wanted to appoint a second admin. Keeping the secret admin as an unchangeable root means nobody can lock the owner out. An admin right implies all other rights.
+
+## 2026-12-09 – Levels and unit order
+
+**Decision:** A0 means sounds, stress, spelling and reading only. Greetings and introductions start A1, as in the beginner courses of other languages. A1 to B2 follow the CEFR roughly. Topic order follows the beginner order of other languages (Goethe-Institut, Instituto Cervantes, Threshold Level / Niveau seuil as inspiration only, never copied). No official CEFR for Tagalog was found. See docs/curriculum-framework.md.
+
+**Why:** the owner speaks several languages and wants the plan to match how learners of those are taught. Stress and spelling need their own foundation level in Tagalog. Lesson ids come from file paths, so moving a lesson between levels by editing its `level` and `unit` fields keeps saved progress.
+
+**Follow-up:** the unit order needs review by a native speaker or Tagalog teacher. Verb aspect basics were moved from the old Unit 8 into A1 Unit 7 and need native review before lessons are written.
