@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New Account menu in the header of every page: Scoreboard, Sync progress with Google, Recorder sign-in, and (for recorders) who is signed in, Recorders and Sign out. The Scoreboard link moved there from the main menu; the footer Sign out link and the separate Recorders menu link were removed
+
 - Added draft A0 lesson "Reading Borrowed Words" (Spanish and English loans in Filipino spelling). Needs native review: spelling rules and stress of the example words. This completes the planned A0 Unit 0
 
 - Added draft A0 lesson "Stress and Meaning: BA-ka and ba-KA" with the pairs baka (cow, maybe) and gabi (taro, night). Needs native review, in particular that GA-bi means taro
