@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added draft A0 lesson "Reading Borrowed Words" (Spanish and English loans in Filipino spelling). Needs native review: spelling rules and stress of the example words. This completes the planned A0 Unit 0
+
 - Added draft A0 lesson "Stress and Meaning: BA-ka and ba-KA" with the pairs baka (cow, maybe) and gabi (taro, night). Needs native review, in particular that GA-bi means taro
 
 - Added draft A0 lesson "The Glottal Stop and Reading Syllables" (needs native review, especially the table of marks above vowels)

@@ -20,7 +20,7 @@ Sounds, stress, spelling and reading. No conversation yet.
 * [x] 000d Consonants and the sound *ng* (draft, needs native review)
 * [x] 000e The glottal stop and reading syllables (draft, needs native review)
 * [x] 000f Stress and meaning (*BA-ka* and *ba-KA*) practice (draft, needs native review)
-* [ ] 000g Reading borrowed words (Spanish and English loans in Filipino spelling)
+* [x] 000g Reading borrowed words (Spanish and English loans in Filipino spelling) (draft, needs native review)
 
 ---
 
