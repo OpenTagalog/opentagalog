@@ -19,7 +19,7 @@ Sounds, stress, spelling and reading. No conversation yet.
 * [x] 000c The Abakada: Letters and Syllables (draft, needs native review)
 * [x] 000d Consonants and the sound *ng* (draft, needs native review)
 * [x] 000e The glottal stop and reading syllables (draft, needs native review)
-* [ ] 000f Stress and meaning (*BA-ka* and *ba-KA*) practice
+* [x] 000f Stress and meaning (*BA-ka* and *ba-KA*) practice (draft, needs native review)
 * [ ] 000g Reading borrowed words (Spanish and English loans in Filipino spelling)
 
 ---
