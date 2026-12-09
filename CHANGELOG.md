@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- README links to the live site; the GitHub repository website and description now point to it too
+
 - A Sign out link in the footer of every page while signed in as a recorder
 
 - Recorders: ticking a right now asks for confirmation too
