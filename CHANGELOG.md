@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removing one's recordings is now a deliberate request: "Remove my recordings" in the menu, after an impact message (how many recordings and how many words would have none left) and a second confirmation where the person types REMOVE. The recordings go offline at once and are kept for 4 weeks, then a daily job deletes them. The admin is emailed when it starts, 3 days before and when done, and can restore or delete now. No new recordings while a removal is pending. Unticking the recorder box no longer offers deletion
+
 - Clear versions of single words: each voice can add a second recording per word, slow and careful with the stressed syllable clearly stronger (optional; needs the natural version first). Words with one get a second, hollow-triangle play button that uses the same voice as the natural one when possible. The recorder window has a Natural/Clear choice, the Recorders to-do list has a list of clear versions still to record, and counts show clear versions. Dialogue lines have none
 - Developer setting PUBLIC_AUDIO_API points a local build at a local copy of the service
 

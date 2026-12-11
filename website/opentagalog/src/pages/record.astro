@@ -206,8 +206,9 @@ const todo = [
   }
 
   type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
-  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile; clearCount?: number };
-  type VoiceRow = { voice: string; profile: Profile; count: number; clearCount?: number; owner: string | null };
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile; clearCount?: number; removal?: Removal | null };
+  type Removal = { requestedAt: number; deleteAt: number; count: number; clear: number; only: number };
+  type VoiceRow = { voice: string; profile: Profile; count: number; clearCount?: number; owner: string | null; removal?: Removal | null };
 
   const TONGUES: Record<string, string> = {
     "manila-ncr": "Manila (NCR)", batangas: "Batangas", cavite: "Cavite", "laguna-quezon": "Laguna / Quezon", bulacan: "Bulacan",
@@ -224,6 +225,21 @@ const todo = [
     ].filter(Boolean);
     return parts.length ? parts.join(", ") : "no details given";
   };
+
+  // A pending removal: the recordings are offline and wait 4 weeks. The admin can restore them or finish it now.
+  function removalButtons(voice: string, who: string, r: Removal): HTMLElement[] {
+    const restore = el("button", "Restore");
+    restore.type = "button";
+    restore.addEventListener("click", async () => {
+      const res = await authed(`/removal/restore?voice=${encodeURIComponent(voice)}`, { method: "POST" });
+      $("admin-msg").textContent = res.ok ? `Restored the recordings of ${who}.` : "Could not restore.";
+      void renderPeople();
+    });
+    const now = el("button", "Delete now");
+    now.type = "button";
+    now.addEventListener("click", () => void purge(voice, who, r.count));
+    return [restore, now];
+  }
 
   async function purge(voice: string, who: string, count: number) {
     if (!confirm(`Delete ALL ${count} recording${count === 1 ? "" : "s"} of ${who}?\n\nThis cannot be undone.`)) return;
@@ -304,7 +320,13 @@ const todo = [
             });
             const last = el("td");
             last.append(remove);
-            if (p.voice && (p.count ?? 0) > 0) {
+            if (p.voice && p.removal) {
+              last.append(" ", ...removalButtons(p.voice, p.email, p.removal));
+              const note = el("div", `Removal pending: ${p.removal.count} recordings offline (${p.removal.only} words with no other voice). Deleted for good on ${new Date(p.removal.deleteAt).toLocaleDateString()}.`);
+              note.className = "muted";
+              note.style.fontSize = "0.85rem";
+              who.append(note);
+            } else if (p.voice && (p.count ?? 0) > 0) {
               const wipe = el("button", "Delete recordings");
               wipe.type = "button";
               wipe.addEventListener("click", () => void purge(p.voice!, p.email, p.count ?? 0));
@@ -327,7 +349,8 @@ const todo = [
             wipe.disabled = v.count === 0;
             wipe.addEventListener("click", () => void purge(v.voice, `voice ${v.voice}`, v.count));
             const last = el("td");
-            last.append(wipe);
+            if (v.removal) last.append(...removalButtons(v.voice, v.owner ?? `voice ${v.voice}`, v.removal));
+            else last.append(wipe);
             tr.append(el("td", v.voice), el("td", describe(v.profile)), el("td", v.owner ?? "no longer on the list"), el("td", `${v.count}${v.clearCount ? ` (${v.clearCount} clear)` : ""}`), last);
             return tr;
           })),

@@ -7,6 +7,9 @@
 // Every recorder has their own voice (a random code, never their email). A recording lives in the slot of one voice, and
 // a person can only ever write to, download from or delete from their own voice. Only the admin can touch other voices.
 // The public manifest and voice list never contain an email address; the link from person to voice is private.
+// A person can ask to have their recordings removed (POST /removal). They go offline at once, are kept for 4 weeks so the
+// person can change their mind (DELETE /removal), and a daily job (scheduled) then deletes them for good. The admin is
+// emailed when it starts, 3 days before the end and when it is done.
 //
 // Bindings and settings (see worker/README.md):
 //   AUDIO            KV namespace holding recordings, the manifest and the list of people
@@ -190,6 +193,139 @@ async function purgeVoice(env, vid) {
     return n;
 }
 
+// ------------------------------------------------------------------ removal requests (offline now, deleted after 4 weeks)
+
+const REMOVAL_DAYS = 28;
+const REMINDER_DAYS = 3;
+const RECORDERS_URL = "https://opentagalog.github.io/opentagalog/record/";
+const getRemovals = async (env) => (await env.AUDIO.get("removals", "json")) ?? {};
+const putRemovals = (env, removals) => env.AUDIO.put("removals", JSON.stringify(removals));
+const dateOf = (t) => new Date(t).toISOString().slice(0, 10);
+
+/** Emails the admin (or the feedback address). Returns false when email is not set up or sending failed. */
+async function sendMail(env, { subject, text, replyTo }) {
+    if (!feedbackOn(env)) return false;
+    const mail = { sender: env.FEEDBACK_FROM, to: [env.FEEDBACK_TO], subject, text_body: text };
+    if (replyTo) mail.custom_headers = [{ header: "Reply-To", value: replyTo }];
+    try {
+        const res = await fetch("https://api.smtp2go.com/v3/email/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json", "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY },
+            body: JSON.stringify(mail),
+        });
+        const result = await res.json().catch(() => ({}));
+        return res.ok && !(Number(result?.data?.failed ?? 0) > 0);
+    } catch {
+        return false;
+    }
+}
+
+/** Takes a voice's recordings offline now and schedules their deletion. Nothing is deleted yet. */
+async function takeOffline(env, people, email) {
+    const vid = people[email]?.voice;
+    if (!vid) return { error: "You have no recordings to remove", status: 400 };
+    const removals = await getRemovals(env);
+    if (removals[vid]) return { ok: true, ...removalInfo(removals[vid]) };
+    const manifest = await getManifest(env);
+    const entries = {};
+    let only = 0;
+    let clear = 0;
+    for (const key of Object.keys(manifest)) {
+        const mine = manifest[key].voices?.[vid];
+        if (!mine) continue;
+        if (Object.keys(manifest[key].voices).length === 1) only++; // words that would have no recording at all
+        if (mine.c) clear++;
+        entries[key] = mine;
+        delete manifest[key].voices[vid];
+        settle(manifest, key);
+    }
+    const count = Object.keys(entries).length;
+    if (count === 0) return { error: "You have no recordings to remove", status: 400 };
+    await putManifest(env, manifest);
+    const now = Date.now();
+    removals[vid] = { email, requestedAt: now, deleteAt: now + REMOVAL_DAYS * 864e5, count, clear, only, entries };
+    await putRemovals(env, removals);
+    await sendMail(env, {
+        subject: `[Open Tagalog] Removal requested: voice ${vid}`,
+        text: [
+            `${email} asked to remove their recordings.`,
+            "",
+            `Voice code: ${vid}`,
+            `Recordings taken offline now: ${count} (${clear} with a clear version)`,
+            `Words that now have no recording at all: ${only}`,
+            `Requested: ${dateOf(now)}`,
+            `They will be deleted for good on: ${dateOf(removals[vid].deleteAt)}`,
+            "",
+            "You can still talk to them. Restore or delete now at: " + RECORDERS_URL,
+        ].join("\n"),
+    });
+    return { ok: true, ...removalInfo(removals[vid]) };
+}
+
+const removalInfo = (r) => ({ requestedAt: r.requestedAt, deleteAt: r.deleteAt, count: r.count, clear: r.clear, only: r.only });
+
+/** Puts the recordings of a voice back online. */
+async function restoreRemoval(env, vid) {
+    const removals = await getRemovals(env);
+    const r = removals[vid];
+    if (!r) return false;
+    const manifest = await getManifest(env);
+    for (const [key, mine] of Object.entries(r.entries)) {
+        manifest[key] = { ...(manifest[key] ?? {}), voices: { ...(manifest[key]?.voices ?? {}), [vid]: mine } };
+        settle(manifest, key);
+    }
+    await putManifest(env, manifest);
+    delete removals[vid];
+    await putRemovals(env, removals);
+    return true;
+}
+
+/** Deletes the offline recordings for good, retires the voice code and unlinks it from the person. */
+async function finalizeRemoval(env, people, vid) {
+    const removals = await getRemovals(env);
+    const r = removals[vid];
+    if (!r) return 0;
+    let n = 0;
+    for (const [key, mine] of Object.entries(r.entries)) {
+        await env.AUDIO.delete(audioKey(key, vid));
+        if (mine.c) await env.AUDIO.delete(audioKey(key, vid, "clear"));
+        n++;
+    }
+    delete removals[vid];
+    await putRemovals(env, removals);
+    const voices = await getVoices(env);
+    delete voices[vid];
+    await putVoices(env, voices);
+    const owner = people[r.email];
+    if (owner && owner.voice === vid) {
+        delete owner.voice;
+        await putPeople(env, people);
+    }
+    return n;
+}
+
+/** The daily job: remind the admin 3 days before, and delete what is due. */
+async function runRemovals(env) {
+    const people = await getPeople(env);
+    const now = Date.now();
+    for (const [vid, r] of Object.entries(await getRemovals(env))) {
+        if (now >= r.deleteAt) {
+            const n = await finalizeRemoval(env, people, vid);
+            await sendMail(env, { subject: `[Open Tagalog] Removal finished: voice ${vid}`, text: `The ${n} recordings of voice ${vid} (${r.email}) were deleted for good, as requested on ${dateOf(r.requestedAt)}.` });
+        } else if (r.deleteAt - now <= REMINDER_DAYS * 864e5 && !r.remindedAt) {
+            await sendMail(env, {
+                subject: `[Open Tagalog] Removal in ${REMINDER_DAYS} days: voice ${vid}`,
+                text: `The recordings of voice ${vid} (${r.email}, ${r.count} recordings) will be deleted for good on ${dateOf(r.deleteAt)}.\nIf they changed their mind you can restore them at ${RECORDERS_URL}`,
+            });
+            const fresh = await getRemovals(env);
+            if (fresh[vid]) {
+                fresh[vid].remindedAt = now;
+                await putRemovals(env, fresh);
+            }
+        }
+    }
+}
+
 const noRights = () => ({ record: false, files: false, delete: false, admin: false });
 const allRights = () => ({ record: true, files: true, delete: true, admin: true });
 
@@ -225,6 +361,7 @@ async function who(env, request) {
 async function summaryFor(env, me) {
     const manifest = await getManifest(env);
     const voices = await getVoices(env);
+    const removals = await getRemovals(env);
     const vid = me.people[me.email]?.voice ?? null;
     return {
         email: me.email,
@@ -236,6 +373,7 @@ async function summaryFor(env, me) {
         profile: vid ? (voices[vid] ?? {}) : {},
         count: countFor(manifest, vid),
         clearCount: clearCountFor(manifest, vid),
+        removal: vid && removals[vid] ? removalInfo(removals[vid]) : null,
     };
 }
 
@@ -258,6 +396,9 @@ function corsFor(request, env) {
 // ------------------------------------------------------------------ handler
 
 export default {
+    async scheduled(event, env) {
+        await runRemovals(env);
+    },
     async fetch(request, env) {
         const cors = corsFor(request, env);
         if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -306,15 +447,8 @@ async function handleFeedback(request, env) {
     const title = oneLine(body.title, 120);
     const subject = oneLine(`[Open Tagalog feedback] ${category}: ${title || page || "site"}`, 150);
     const text = [`Category: ${category}`, `Page: ${page || "(not given)"}${title ? ` (${title})` : ""}`, replyTo ? `Reply to: ${replyTo}` : "Reply to: (not given)", "", message].join("\n");
-    const mail = { sender: env.FEEDBACK_FROM, to: [env.FEEDBACK_TO], subject, text_body: text };
-    if (replyTo) mail.custom_headers = [{ header: "Reply-To", value: replyTo }];
-    const res = await fetch("https://api.smtp2go.com/v3/email/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY },
-        body: JSON.stringify(mail),
-    });
-    const result = await res.json().catch(() => ({}));
-    if (!res.ok || Number(result?.data?.failed ?? 0) > 0) return json({ error: "The message could not be sent. Please try again later." }, 502);
+    const sent = await sendMail(env, { subject, text, replyTo });
+    if (!sent) return json({ error: "The message could not be sent. Please try again later." }, 502);
     const ttl = { expirationTtl: 172800 };
     await env.AUDIO.put(dayKey, String(total + 1), ttl);
     await env.AUDIO.put(ipKey, String(mine + 1), ttl);
@@ -346,6 +480,7 @@ async function route(request, env) {
         const manifest = await getManifest(env);
         const have = Object.entries(manifest[key]?.voices ?? {}).filter(([, x]) => (style === "clear" ? x.c : true)).map(([id]) => id);
         const vid = voiceParam ?? have[0];
+        if (voiceParam && (await getRemovals(env))[voiceParam]) return json({ error: "Not found" }, 404); // offline while a removal is pending
         const bytes = vid ? await env.AUDIO.get(audioKey(key, vid, style), "arrayBuffer") : null;
         if (!bytes) return json({ error: "Not found" }, 404);
         // The page asks for ?v=<version>, so a new recording gets a new URL and old ones can be cached for long.
@@ -390,11 +525,11 @@ async function route(request, env) {
     if (path === "/recorder" && method === "DELETE") {
         if (me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin cannot be removed" }, 400);
         const vid = me.people[me.email]?.voice;
-        let deleted = 0;
-        if (vid && url.searchParams.get("purge") === "1") deleted = await purgeVoice(env, vid);
+        if (vid && (await getRemovals(env))[vid]) return json({ error: "A removal of your recordings is pending. Cancel it first, or wait until it is finished." }, 409);
+        // Leaving the list never deletes recordings. Removing them is a separate, deliberate request (POST /removal).
         delete me.people[me.email];
         await putPeople(env, me.people);
-        return json({ ok: true, applied: false, deleted });
+        return json({ ok: true, applied: false });
     }
 
     // ----- optional public details of one's own voice (pitch, gender, mother tongue, island group)
@@ -406,6 +541,19 @@ async function route(request, env) {
         else voices[vid] = cleanProfile(await request.json().catch(() => ({})));
         await putVoices(env, voices);
         return json({ ok: true, voice: vid, profile: voices[vid] });
+    }
+
+    // ----- ask to remove one's own recordings: offline now, deleted after 4 weeks unless cancelled
+    if (path === "/removal" && method === "POST") {
+        if (isAdmin && me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin removes recordings directly" }, 400);
+        const result = await takeOffline(env, me.people, me.email);
+        if (result.error) return json({ error: result.error }, result.status);
+        return json(result);
+    }
+    if (path === "/removal" && method === "DELETE") {
+        const vid = me.people[me.email]?.voice;
+        const restored = vid ? await restoreRemoval(env, vid) : false;
+        return restored ? json({ ok: true }) : json({ error: "No removal is pending" }, 404);
     }
 
     if (path === "/consent" && method === "POST") {
@@ -430,6 +578,8 @@ async function route(request, env) {
         if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
         if (style === "clear" && key.startsWith("line/")) return json({ error: "Clear versions are for single words only" }, 400);
         if (voiceParam && voiceParam !== ownVoice && !(isAdmin && edited)) return json({ error: "You can only change your own voice" }, 403);
+        const pendingFor = voiceParam ?? ownVoice;
+        if (pendingFor && (await getRemovals(env))[pendingFor]) return json({ error: "A removal of these recordings is pending. Cancel it first." }, 409);
         const bytes = await request.arrayBuffer();
         if (bytes.byteLength > MAX_BYTES) return json({ error: "Recording too large" }, 413);
         const format = sniff(bytes);
@@ -493,21 +643,27 @@ async function route(request, env) {
     if (path === "/people" && method === "GET") {
         const manifest = await getManifest(env);
         const voices = await getVoices(env);
+        const removals = await getRemovals(env);
         const adminEmail = normEmail(env.ADMIN_EMAIL);
         const owners = Object.fromEntries(Object.entries(me.people).filter(([, p]) => p.voice).map(([email, p]) => [p.voice, email]));
         return json({
             recordings: Object.keys(manifest).length,
             people: Object.entries(me.people)
                 .filter(([email]) => email !== adminEmail)
-                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countFor(manifest, p.voice), clearCount: clearCountFor(manifest, p.voice), profile: p.voice ? (voices[p.voice] ?? {}) : {} })),
+                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countFor(manifest, p.voice), clearCount: clearCountFor(manifest, p.voice), profile: p.voice ? (voices[p.voice] ?? {}) : {}, removal: p.voice && removals[p.voice] ? removalInfo(removals[p.voice]) : null })),
             // Every voice, including ones whose owner has withdrawn (owner is then null).
-            voices: Object.keys(voices).map((vid) => ({ voice: vid, profile: voices[vid], count: countFor(manifest, vid), clearCount: clearCountFor(manifest, vid), owner: owners[vid] === adminEmail ? "admin" : (owners[vid] ?? null) })),
+            voices: Object.keys(voices).map((vid) => ({ voice: vid, profile: voices[vid], count: countFor(manifest, vid), clearCount: clearCountFor(manifest, vid), owner: owners[vid] === adminEmail ? "admin" : (owners[vid] ?? null), removal: removals[vid] ? removalInfo(removals[vid]) : null })),
         });
     }
     if (path === "/voices" && method === "DELETE") {
         if (badVoice || !voiceParam) return json({ error: "Bad voice" }, 400);
-        const deleted = await purgeVoice(env, voiceParam);
+        // A voice with a pending removal is finished now (delete now); any other voice is purged straight away.
+        const deleted = (await getRemovals(env))[voiceParam] ? await finalizeRemoval(env, me.people, voiceParam) : await purgeVoice(env, voiceParam);
         return json({ ok: true, deleted });
+    }
+    if (path === "/removal/restore" && method === "POST") {
+        if (badVoice || !voiceParam) return json({ error: "Bad voice" }, 400);
+        return (await restoreRemoval(env, voiceParam)) ? json({ ok: true }) : json({ error: "No removal is pending" }, 404);
     }
     if (path === "/people" && method === "POST") {
         const body = await request.json().catch(() => ({}));

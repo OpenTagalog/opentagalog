@@ -105,6 +105,14 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
                 </p>
                 <p class="muted" id="acc-voice-code"></p>
               </div>
+              <div id="acc-removal" hidden>
+                <p class="acc-note"><strong>Your recordings</strong></p>
+                <p id="acc-removal-status" class="muted acc-note"></p>
+                <p class="acc-row">
+                  <button type="button" id="acc-removal-ask">Remove my recordings</button>
+                  <button type="button" id="acc-removal-cancel" hidden>Cancel the removal</button>
+                </p>
+              </div>
               <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
               <a href={url("/help/#icons")}>What do these icons mean?</a>
               <button type="button" id="acc-signout">Sign out</button>
@@ -121,7 +129,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -174,6 +182,14 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         (box("acc-gender") as unknown as HTMLSelectElement).value = prof.gender ?? "";
         (box("acc-tongue") as unknown as HTMLSelectElement).value = prof.tongue ?? "";
         (box("acc-region") as unknown as HTMLSelectElement).value = prof.region ?? "";
+        // Removing one's own recordings: only for volunteers, never the admin.
+        const rm = s?.removal;
+        $("acc-removal").hidden = !(s?.applied && (rm || (s.count ?? 0) > 0));
+        $("acc-removal-status").textContent = rm
+          ? `Removal pending: your ${rm.count} recording${rm.count === 1 ? " is" : "s are"} offline now and will be deleted for good on ${new Date(rm.deleteAt).toLocaleDateString()}. You can cancel until then.`
+          : "Taking your recordings offline is a big step. It asks you to confirm twice.";
+        $("acc-removal-ask").hidden = !!rm;
+        $("acc-removal-cancel").hidden = !rm;
         $("acc-voice-code").textContent = s?.voice ? `Your voice code: ${s.voice}. Quote it if you ever ask the admin to remove your recordings.` : "";
 
         let badge: string | null = null;
@@ -287,18 +303,15 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           : confirm(
               "Stop being a voice recorder?\n\n" +
                 "- Your email address is removed from the admin's list and your rights end at once.\n" +
-                "- Recordings you already made stay online, because they were published under CC BY-SA 4.0. Ask the admin if you want one removed.",
+                "- Recordings you already made stay online, because they were published under CC BY-SA 4.0. If you want them removed too, ask for that first with \"Remove my recordings\".",
             );
         if (!ok) {
           input.checked = !on;
           return;
         }
-        // Leaving: offer to take the recordings along.
-        const made = getSession()?.count ?? 0;
-        const purge = !on && made > 0 && confirm(`Also delete the ${made} recording${made === 1 ? "" : "s"} you made?\n\nOK: delete them now.\nCancel: keep them online (they stay under your voice code, no longer linked to your email).`);
         input.disabled = true;
         try {
-          await setRecorder(on, purge);
+          await setRecorder(on);
         } catch (err) {
           input.checked = !on;
           $("acc-status").textContent = (err as Error).message;
@@ -306,6 +319,45 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         input.disabled = false;
         renderAccount();
         window.dispatchEvent(new Event("otg-session"));
+      });
+
+      $("acc-removal-ask").addEventListener("click", async () => {
+        const s = getSession();
+        const manifest = await loadManifest(true);
+        const voice = s?.voice;
+        const mine = Object.values(manifest).filter((e) => voice && e.voices?.[voice]);
+        const clear = mine.filter((e) => voice && e.voices?.[voice]?.c).length;
+        const only = mine.filter((e) => Object.keys(e.voices ?? {}).length === 1).length;
+        if (mine.length === 0) return setStatus(null, "You have no recordings online to remove.");
+        const until = new Date(Date.now() + 28 * 864e5).toLocaleDateString();
+        const first = confirm(
+          `Remove all your recordings?\n\n` +
+            `- ${mine.length} recording${mine.length === 1 ? "" : "s"} of yours${clear ? ` (${clear} with a clear version)` : ""} would go offline now.\n` +
+            `- ${only} word${only === 1 ? "" : "s"} would have no recording at all afterwards, because only your voice has ${only === 1 ? "it" : "them"}.\n` +
+            `- Learners may rely on these recordings, and you gave them freely under CC BY-SA 4.0.\n\n` +
+            `The admin will be told, and may contact you to ask you to reconsider. Continue?`,
+        );
+        if (!first) return;
+        const typed = prompt(`Last check.\n\nYour recordings go offline now and are kept for 4 weeks, then deleted for good on ${until}. You can cancel until then.\n\nType REMOVE to confirm.`);
+        if (typed?.trim() !== "REMOVE") return setStatus(null, "Nothing was removed.");
+        try {
+          await requestRemoval();
+          setStatus(null, "Your recordings are offline. You can cancel the removal for 4 weeks.");
+        } catch (err) {
+          setStatus(null, (err as Error).message);
+        }
+        renderAccount();
+        void refreshAudio();
+      });
+      $("acc-removal-cancel").addEventListener("click", async () => {
+        try {
+          await cancelRemoval();
+          setStatus(null, "The removal was cancelled. Your recordings are back online.");
+        } catch (err) {
+          setStatus(null, (err as Error).message);
+        }
+        renderAccount();
+        void refreshAudio();
       });
 
       const sel = (id: string) => $(id) as unknown as HTMLSelectElement;

@@ -19,6 +19,7 @@ export type Rights = { record: boolean; files: boolean; delete: boolean; admin: 
 export type Session = {
     token: string; email: string; role: Role; rights: Rights; consent: boolean;
     applied?: boolean; count?: number; clearCount?: number; voice?: string | null; profile?: Profile;
+    removal?: { requestedAt: number; deleteAt: number; count: number; clear: number; only: number } | null;
 };
 // One entry per word: v is the version of the first voice (what plays), voices has every voice that recorded it.
 type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string; c?: { v: number; f: string } }> }>;
@@ -63,14 +64,30 @@ export async function startSession(idToken: string): Promise<Session> {
 }
 
 /** Volunteer as a voice recorder (on) or withdraw (off). The admin sees the person in the people list only while this is on. */
-export async function setRecorder(on: boolean, deleteRecordings = false): Promise<Session | null> {
+export async function setRecorder(on: boolean): Promise<Session | null> {
     const s = getSession();
     if (!s) return null;
-    const res = await fetch(apiUrl(on ? "/recorder" : `/recorder${deleteRecordings ? "?purge=1" : ""}`), {
-        method: on ? "POST" : "DELETE",
-        headers: { Authorization: `Bearer ${s.token}` },
-    });
-    if (!res.ok) throw new Error("Could not change that. Please try again.");
+    const res = await fetch(apiUrl("/recorder"), { method: on ? "POST" : "DELETE", headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not change that. Please try again.");
+    return refreshSession();
+}
+
+/** Asks for one's own recordings to be removed: they go offline now and are deleted for good after 4 weeks. */
+export async function requestRemoval(): Promise<Session | null> {
+    const s = getSession();
+    if (!s) return null;
+    const res = await fetch(apiUrl("/removal"), { method: "POST", headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not start the removal. Please try again.");
+    return refreshSession();
+}
+
+/** Cancels a pending removal; the recordings come back online. */
+export async function cancelRemoval(): Promise<Session | null> {
+    const s = getSession();
+    if (!s) return null;
+    const res = await fetch(apiUrl("/removal"), { method: "DELETE", headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not cancel the removal. Please try again.");
+    await loadManifest(true);
     return refreshSession();
 }
 
@@ -91,14 +108,16 @@ export async function setProfile(profile: Profile | null): Promise<Session | nul
 export async function refreshSession(): Promise<Session | null> {
     const s = getSession();
     if (!s) return null;
-    const res = await fetch(apiUrl("/me"), { headers: { Authorization: `Bearer ${s.token}` } });
+    // A service that cannot be reached must not break the page: keep what we know.
+    const res = await fetch(apiUrl("/me"), { headers: { Authorization: `Bearer ${s.token}` } }).catch(() => null);
+    if (!res) return s;
     if (res.status === 401) {
         saveSession(null);
         return null;
     }
     if (!res.ok) return s;
     const me = await res.json();
-    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count, clearCount: me.clearCount, voice: me.voice, profile: me.profile };
+    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count, clearCount: me.clearCount, voice: me.voice, profile: me.profile, removal: me.removal };
     saveSession(next);
     return next;
 }
