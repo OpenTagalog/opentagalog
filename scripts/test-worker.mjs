@@ -294,7 +294,7 @@ ok((await call(`/audio?k=dict-bahay&voice=${anaMe.voice}`)).status === 404 && (a
 r = await call(`/audio?k=dict-aso&voice=${spk.voice}`, { method: "DELETE", token: admin.token });
 ok(r.status === 200 && !(await (await call("/manifest")).json())["dict-aso"], "the admin can delete any single recording");
 
-// withdrawing, with and without taking the recordings along
+// leaving the list never deletes recordings, even if someone asks for it that way
 const leaver = await signIn("leaver@example.com");
 await call("/recorder", { method: "POST", token: leaver.token });
 await setRights(admin, "leaver@example.com", { record: true, files: false, delete: false });
@@ -303,7 +303,7 @@ await call("/upload?k=dict-leaver1", { method: "POST", token: leaver.token, body
 await call("/upload?k=dict-leaver2", { method: "POST", token: leaver.token, body: flac() });
 r = await call("/recorder?purge=1", { method: "DELETE", token: leaver.token });
 man = await (await call("/manifest")).json();
-ok((await r.json()).deleted === 2 && !man["dict-leaver1"] && !man["dict-leaver2"], "withdrawing with 'delete my recordings' removes them");
+ok(r.status === 200 && man["dict-leaver1"] && man["dict-leaver2"], "leaving the list keeps the recordings, and there is no shortcut to delete them");
 const stayer = await signIn("stayer@example.com");
 await call("/recorder", { method: "POST", token: stayer.token });
 await setRights(admin, "stayer@example.com", { record: true, files: false, delete: false });
@@ -312,7 +312,83 @@ await call("/upload?k=dict-stayer", { method: "POST", token: stayer.token, body:
 await call("/recorder", { method: "DELETE", token: stayer.token });
 man = await (await call("/manifest")).json();
 list = await (await call("/people", { token: admin.token })).json();
-ok(man["dict-stayer"] && list.voices.some((v) => v.count === 1 && v.owner === null), "withdrawing without deleting keeps the recordings, which then have no owner");
+ok(man["dict-stayer"] && list.voices.some((v) => v.count === 1 && v.owner === null), "leaving the list keeps the recordings, which then have no owner");
+
+// ----- removal requests: offline now, kept for 4 weeks, then deleted for good
+const callE = (e, path, { method = "GET", token, body } = {}) =>
+    worker.fetch(new Request(`https://audio.test${path}`, { method, headers: { Origin: "https://opentagalog.github.io", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body }), e);
+const envM = { ...env, SMTP2GO_API_KEY: "secret-key", FEEDBACK_TO: "owner@example.com", FEEDBACK_FROM: "feedback@example.org" };
+const recorder = async (email) => {
+    const t = await signIn(email);
+    await callE(envM, "/recorder", { method: "POST", token: t.token });
+    await setRights(admin, email, { record: true, files: true, delete: true });
+    await callE(envM, "/consent", { method: "POST", token: t.token });
+    return t;
+};
+const rita = await recorder("rita@example.com");
+const tom = await recorder("tom@example.com");
+for (const k of ["dict-r1", "dict-r2", "dict-r3"]) await callE(envM, `/upload?k=${k}`, { method: "POST", token: rita.token, body: flac(2000) });
+await callE(envM, "/upload?k=dict-r1&style=clear", { method: "POST", token: rita.token, body: flac(2100) });
+await callE(envM, "/upload?k=dict-r2", { method: "POST", token: tom.token, body: flac(2200) });
+const ritaV = (await (await callE(envM, "/me", { token: rita.token })).json()).voice;
+const mailsBefore = mails.length;
+r = await callE(envM, "/removal", { method: "POST", token: rita.token });
+const rem = await r.json();
+man = await (await call("/manifest")).json();
+ok(r.status === 200 && rem.count === 3 && rem.only === 2 && rem.clear === 1, "a removal request counts the recordings, and the words that would have no recording at all");
+ok(!man["dict-r1"] && !man["dict-r3"] && Object.keys(man["dict-r2"].voices).length === 1, "the recordings are offline at once, other voices stay");
+ok((await call(`/audio?k=dict-r1&voice=${ritaV}`)).status === 404 && (await call(`/audio?k=dict-r1&voice=${ritaV}&style=clear`)).status === 404, "and nobody can fetch them any more, even by naming the voice");
+ok(Math.abs(rem.deleteAt - rem.requestedAt - 28 * 864e5) < 1000, "they will be deleted after 28 days");
+const askMail = mails.slice(mailsBefore).find((m) => m.body.subject.includes(ritaV));
+ok(askMail && askMail.body.text_body.includes("rita@example.com") && askMail.body.text_body.includes("Words that now have no recording at all: 2") && askMail.body.to[0] === "owner@example.com" && askMail.body.subject.includes("Removal requested"), "the admin is emailed with the person, the voice code and the numbers");
+ok((await (await callE(envM, "/me", { token: rita.token })).json()).removal.count === 3 && (await (await callE(envM, "/me", { token: rita.token })).json()).count === 0, "the person sees the pending removal");
+const mailsAfterAsk = mails.length;
+r = await callE(envM, "/removal", { method: "POST", token: rita.token });
+ok(r.status === 200 && mails.length === mailsAfterAsk, "asking twice does not send a second email");
+r = await callE(envM, "/upload?k=dict-r9", { method: "POST", token: rita.token, body: flac() });
+ok(r.status === 409, "no new recordings while a removal is pending");
+r = await callE(envM, "/recorder", { method: "DELETE", token: rita.token });
+ok(r.status === 409, "and the person cannot leave the list while it is pending");
+list = await (await callE(envM, "/people", { token: admin.token })).json();
+ok(list.people.find((p) => p.email === "rita@example.com").removal.only === 2 && list.voices.find((v) => v.voice === ritaV).removal.count === 3, "the admin sees the pending removal on the list and among the voices");
+r = await callE(envM, "/removal", { method: "DELETE", token: rita.token });
+man = await (await call("/manifest")).json();
+ok(r.status === 200 && man["dict-r1"].voices[ritaV].c && (await call(`/audio?k=dict-r1&voice=${ritaV}&style=clear`)).status === 200, "cancelling brings everything back online, clear versions too");
+ok((await callE(envM, "/removal", { method: "DELETE", token: rita.token })).status === 404, "cancelling when nothing is pending says so");
+r = await callE(envM, "/upload?k=dict-r9", { method: "POST", token: rita.token, body: flac() });
+ok(r.status === 200, "and she can record again");
+
+// the admin restores, then the clock runs
+await callE(envM, "/removal", { method: "POST", token: rita.token });
+r = await callE(envM, `/removal/restore?voice=${ritaV}`, { method: "POST", token: admin.token });
+ok(r.status === 200 && (await call(`/audio?k=dict-r1&voice=${ritaV}`)).status === 200, "the admin can restore a voice");
+r = await callE(envM, `/removal/restore?voice=${ritaV}`, { method: "POST", token: rita.token });
+ok(r.status === 403, "only the admin can use the restore button");
+await callE(envM, "/removal", { method: "POST", token: rita.token });
+const clock = Date.now;
+await worker.scheduled({}, envM);
+ok(store.has(`a:dict-r1|${ritaV}`), "the daily job deletes nothing before the time is up");
+const mailsBeforeReminder = mails.length;
+Date.now = () => clock() + 26 * 864e5;
+await worker.scheduled({}, envM);
+await worker.scheduled({}, envM);
+const reminders = mails.slice(mailsBeforeReminder).filter((m) => m.body.subject.includes("Removal in 3 days"));
+ok(reminders.length >= 1 && reminders.every((m) => m.body.subject.includes(ritaV) || m.body.subject.length > 0) && reminders.filter((m) => m.body.subject.includes(ritaV)).length === 1, "three days before the end the admin gets one reminder, not two");
+ok(store.has(`a:dict-r1|${ritaV}`), "still nothing deleted at the reminder");
+Date.now = () => clock() + 29 * 864e5;
+await worker.scheduled({}, envM);
+Date.now = clock;
+ok(![...store.keys()].some((k) => k.endsWith(`|${ritaV}`) || k.endsWith(`|${ritaV}|clear`)), "after 4 weeks the recordings, clear versions included, are really deleted");
+ok(!(await (await call("/voices")).json())[ritaV] && (await (await callE(envM, "/me", { token: rita.token })).json()).voice === null && (await (await callE(envM, "/me", { token: rita.token })).json()).removal === null, "the voice code is retired and unlinked from the person");
+ok(mails.at(-1).body.subject.includes("Removal finished"), "the admin is told when it is done");
+
+// the admin can end a pending removal at once, and the person without recordings or the admin cannot ask
+await callE(envM, "/removal", { method: "POST", token: tom.token });
+const tomV = (await (await callE(envM, "/me", { token: tom.token })).json()).voice;
+r = await callE(envM, `/voices?voice=${tomV}`, { method: "DELETE", token: admin.token });
+ok(r.status === 200 && (await r.json()).deleted === 1, "'delete now' by the admin ends a pending removal immediately");
+ok((await callE(envM, "/removal", { method: "POST", token: (await recorder("empty@example.com")).token })).status === 400, "someone with no recordings cannot ask for a removal");
+ok((await callE(envM, "/removal", { method: "POST", token: admin.token })).status === 400, "the admin does not ask, they delete directly");
 
 // ----- old data (before rights existed) keeps working
 store.set("people", JSON.stringify({ ...JSON.parse(store.get("people")), "legacy@example.com": { role: "native", consentAt: 1 } }));
@@ -350,14 +426,15 @@ const feedback = (body, e = env, ip = "203.0.113.7") =>
 r = await feedback({ message: "There is a mistake on this page" });
 ok(r.status === 503, "feedback says it is not switched on until the email settings exist");
 const envMail = { ...env, SMTP2GO_API_KEY: "secret-key", FEEDBACK_TO: "owner@example.com", FEEDBACK_FROM: "feedback@example.org" };
+const mailsAtStart = mails.length;
 r = await feedback({ message: "The word baka has the wrong stress here", category: "mistake", page: "/opentagalog/course/a0/000f/", title: "Stress", replyTo: "Visitor@Example.com" }, envMail);
 const sent = mails.at(-1);
-ok(r.status === 200 && mails.length === 1, "feedback is sent as an email");
+ok(r.status === 200 && mails.length === mailsAtStart + 1, "feedback is sent as an email");
 ok(sent.url === "https://api.smtp2go.com/v3/email/send" && sent.headers["X-Smtp2go-Api-Key"] === "secret-key" && sent.body.to[0] === "owner@example.com" && sent.body.sender === "feedback@example.org", "it goes through smtp2go to the owner, from the configured sender");
 ok(sent.body.text_body.includes("baka") && sent.body.text_body.includes("/opentagalog/course/a0/000f/") && sent.body.subject.includes("mistake") && sent.body.custom_headers[0].value === "visitor@example.com", "the email has the message, the page and the reply address");
 ok(!(await r.clone().text()).includes("owner@example.com") && !(await r.clone().text()).includes("secret-key"), "the answer to the visitor never reveals the owner's address or the key");
 r = await feedback({ message: "spam spam spam", website: "http://spam.example" }, envMail);
-ok(r.status === 200 && mails.length === 1, "a filled hidden field is silently ignored");
+ok(r.status === 200 && mails.length === mailsAtStart + 1, "a filled hidden field is silently ignored");
 r = await feedback({ message: "hi" }, envMail);
 ok(r.status === 400, "too short is refused");
 r = await feedback({ message: "x".repeat(2001) }, envMail);

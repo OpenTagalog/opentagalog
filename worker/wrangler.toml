@@ -12,3 +12,7 @@ ALLOWED_ORIGINS = "https://opentagalog.github.io,http://localhost:4321"
 [[kv_namespaces]]
 binding = "AUDIO"
 id = "21dbdbae171d4793839e127d52c6d12b"
+
+# Daily job: delete recordings whose 4 week removal period is over, and remind the admin 3 days before.
+[triggers]
+crons = ["17 3 * * *"]
