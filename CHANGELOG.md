@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Help map: the area where Tagalog is the mother tongue is now orange (with its dashed edge kept, so it is not shown by colour alone) and has a colour key
+- Added draft A1 lesson "Saying Goodbye" (Unit 1, lesson 003), built from phrases in the owner's word list. Needs native review, especially the stress of mamaya, bukas and iyo. New A1 lessons go in content/course/a1/
+
 - Account menu renamed "Account & settings". New "Voice for listening" setting, shown only when two or more voices have recordings: automatic (a voice picked at random among mother-tongue Tagalog voices and kept), one chosen voice, or mixed with optional pitch, gender and accent filters. A preference only, with fallback to any voice that has the word. Kept in the browser and in the synced Drive file (newest change wins). Playback follows it; with one voice nothing changes
 - Help map: a dashed outline shows the area where Tagalog is the mother tongue (draft, from Wikipedia)
 

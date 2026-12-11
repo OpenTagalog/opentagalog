@@ -7,7 +7,7 @@ export const GROUP_NAMES: Record<IslandGroup, string> = { luzon: "Luzon", visaya
 
 export const GROUP_LANGUAGES: Record<IslandGroup, { mother: string[]; others: string[]; note: string }> = {
     luzon: {
-        mother: ["Tagalog, in the area outlined with a dashed line on the map (Metro Manila, Aurora, Bataan, Batangas, Bulacan, Cavite, Laguna, Nueva Ecija, Quezon, Rizal, Marinduque and Mindoro). The outline is a draft."],
+        mother: ["Tagalog, in the orange area on the map (Metro Manila, Aurora, Bataan, Batangas, Bulacan, Cavite, Laguna, Nueva Ecija, Quezon, Rizal, Marinduque and Mindoro). The outline is a draft."],
         others: ["Ilocano", "Kapampangan", "Pangasinan", "Ibanag", "Ivatan", "Sambal", "Central Bikol (Bicol Region)", "Caviteño (Chavacano)", "Ternateño (Chavacano)"],
         note: "Many more local languages exist in the mountains and the north.",
     },

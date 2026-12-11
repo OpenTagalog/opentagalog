@@ -22,7 +22,7 @@ const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
       <text class="isl-label" x={islands.labels[g].x} y={islands.labels[g].y} text-anchor="middle" aria-hidden="true">{GROUP_NAMES[g]}</text>
     ))}
   </svg>
-  <label class="map-legend"><input type="checkbox" id="tagalog-toggle" checked /> Show the area where Tagalog is the mother tongue (dashed outline, draft)</label>
+  <label class="map-legend"><input type="checkbox" id="tagalog-toggle" checked /> <span class="swatch" aria-hidden="true"></span> <span>Area where Tagalog is the mother tongue (orange with a dashed edge, draft)</span></label>
   </div>
   <div class="island-info" id="island-info" role="status" aria-live="polite">
     <p class="muted">Hover over an island group, then click or tap it to see which languages, and so which accents, you can expect there.</p>
@@ -88,7 +88,10 @@ const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
   .island-map .isl:focus { outline: none; }
   .island-map .isl:focus-visible { stroke: var(--accent); stroke-width: 3; }
   .island-map .isl[aria-pressed="true"] { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); stroke: var(--accent); stroke-width: 2; }
-  .island-map .tagalog-area { fill: none; stroke: var(--fg); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+  :root { --tagalog: #d9580d; }
+  @media (prefers-color-scheme: dark) { :root { --tagalog: #ff9d4d; } }
+  .island-map .tagalog-area { fill: var(--tagalog); fill-opacity: 0.5; stroke: var(--tagalog); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
+  .island-map .swatch { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.1rem; border: 2px dashed var(--tagalog); background: color-mix(in srgb, var(--tagalog) 50%, transparent); border-radius: 3px; }
   .island-map .map-legend { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; margin-top: 0.5rem; cursor: pointer; }
   .island-map .isl-label { fill: var(--fg); font-size: 26px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
   .island-info h3 { margin-top: 0; }
