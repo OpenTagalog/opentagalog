@@ -47,7 +47,16 @@ import { url } from "../lib/url";
     Recordings are played from a small audio service on Cloudflare. When a page with audio loads, your browser asks that service which recordings exist and fetches the ones you play, so Cloudflare may process technical data such as your IP address, as any host does. Nothing about you is stored by us: learners are never asked to sign in to listen.
   </p>
   <p>
-    Signing in with Google is optional and only shows who you are on this site; nothing about you is stored by us because of it. Only a person who ticks "I want to be a voice recorder" in the Account menu (after a warning) is listed for the admin. For that person we store the email address, the rights the admin has given (record, download and upload files, delete), the date the person agreed to the recording terms, a record of which recordings they made (to count them) and the date of last activity, until the admin removes the person or the person unticks the box. Recordings they already made stay online. Recordings are a person's voice. Each speaker agrees that their recordings are published under CC BY-SA 4.0, and can ask the admin to remove them at any time.
+    Signing in with Google is optional and only shows who you are on this site; nothing about you is stored by us because of it. Only a person who ticks "I want to be a voice recorder" in the Account menu (after a warning) is listed for the admin. For that person we store the email address, the rights the admin has given (record, download and upload files, delete), the date the person agreed to the recording terms, a random voice code that links them to the recordings they made (to count them) and the date of last activity, until the admin removes the person or the person unticks the box. When someone unticks the box they can also choose to delete their recordings; if they keep them online, the recordings stay under the voice code, no longer linked to their email. Recordings are a person's voice. Each speaker agrees that their recordings are published under CC BY-SA 4.0, and can ask the admin to remove them at any time.
+  </p>
+
+  <p>
+    A voice recorder can add optional details that are <strong>published next to their voice</strong>: higher or lower voice, female or male, their mother tongue, and the island group where they mainly speak Tagalog. They are public, voluntary, shown with the voice code only, and can be changed or cleared at any time. The admin can delete all recordings of a voice on request. Please note that removal applies to our service: copies cached by browsers or networks can persist for a while, and anyone who has already downloaded a recording may keep it under its CC BY-SA 4.0 licence.
+  </p>
+
+  <h2>Feedback messages</h2>
+  <p>
+    The Feedback form sends your message, the address of the page you were on, and your email address if you chose to give one, to the project admin by email through the mail provider smtp2go. We do not store the message. To limit abuse, the service keeps a short-lived counter per visitor (a one-way hash of your network address that expires after two days). The form is optional; you can also use the GitHub link below.
   </p>
 
   <h2>Contact</h2>

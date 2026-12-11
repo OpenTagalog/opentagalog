@@ -90,7 +90,15 @@ const todo = [
           <tbody id="people"></tbody>
         </table>
       </div>
-      <p class="muted"><strong>Record</strong>: record and re-record. <strong>Files</strong>: download a recording to edit it elsewhere, and upload the edited file. <strong>Delete</strong>: remove recordings.</p>
+      <p class="muted"><strong>Record</strong>: record and re-record <em>your own voice</em>. <strong>Files</strong>: download your own recording to edit it elsewhere, and upload the edited file. <strong>Delete</strong>: remove your own recordings. Nobody but you, the admin, can touch another person's voice.</p>
+      <h3>All voices</h3>
+      <p class="muted">Every voice that has recordings, including voices whose owner has left the list. You can delete all recordings of one voice, for example when a speaker asks for removal (they can quote their voice code).</p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Voice code</th><th>Details</th><th>Owner</th><th>Recordings</th><th></th></tr></thead>
+          <tbody id="voices"></tbody>
+        </table>
+      </div>
       <form id="add-form" style="margin-top:0.75rem">
         <label for="add-email">Add someone by their Google email (they get Record and Files)</label><br />
         <input id="add-email" type="email" required style="min-height:2.5rem;width:100%;max-width:24rem;padding:0 0.6rem" />
@@ -182,14 +190,40 @@ const todo = [
     if (s?.role === "admin") void renderPeople();
   }
 
-  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number };
+  type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile };
+  type VoiceRow = { voice: string; profile: Profile; count: number; owner: string | null };
+
+  const TONGUES: Record<string, string> = {
+    "manila-ncr": "Manila (NCR)", batangas: "Batangas", cavite: "Cavite", "laguna-quezon": "Laguna / Quezon", bulacan: "Bulacan",
+    "tagalog-other": "another Tagalog-speaking region", bikol: "Bikol", cebuano: "Cebuano", hiligaynon: "Hiligaynon", waray: "Waray",
+    ilocano: "Ilocano", kapampangan: "Kapampangan", "caviteno-chavacano": "Caviteño (Chavacano)", "zamboangueno-chavacano": "Zamboangueño (Chavacano)", other: "another language",
+  };
+  const FIRST_LANGUAGE = ["manila-ncr", "batangas", "cavite", "laguna-quezon", "bulacan", "tagalog-other"];
+  const describe = (p: Profile): string => {
+    const parts = [
+      p.pitch && `${p.pitch} voice`,
+      p.gender,
+      p.tongue && (FIRST_LANGUAGE.includes(p.tongue) ? `Tagalog mother tongue, ${TONGUES[p.tongue]}` : `Tagalog as second language, mother tongue ${TONGUES[p.tongue] ?? p.tongue}`),
+      p.region && `speaks mostly in ${p.region[0].toUpperCase()}${p.region.slice(1)}`,
+    ].filter(Boolean);
+    return parts.length ? parts.join(", ") : "no details given";
+  };
+
+  async function purge(voice: string, who: string, count: number) {
+    if (!confirm(`Delete ALL ${count} recording${count === 1 ? "" : "s"} of ${who}?\n\nThis cannot be undone.`)) return;
+    const r = await authed(`/voices?voice=${encodeURIComponent(voice)}`, { method: "DELETE" });
+    $("admin-msg").textContent = r.ok ? `Deleted ${(await r.json()).deleted} recording(s).` : "Could not delete.";
+    void renderPeople();
+  }
 
   async function renderPeople() {
     const res = await authed("/people");
     if (!res.ok) return;
-    const { people, recordings } = (await res.json()) as { people: Person[]; recordings: number };
+    const { people, recordings, voices } = (await res.json()) as { people: Person[]; recordings: number; voices: VoiceRow[] };
     const when = (t?: number) => (t ? new Date(t).toLocaleDateString() : "-");
     const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete && !p.rights.admin);
+    renderVoices(voices);
     $("overview").textContent = `${people.length} people listed, ${waiting.length} waiting for rights, ${recordings} recordings so far.`;
     // People waiting for rights come first, then the most recently active.
     people.sort((a, b) => Number(waiting.includes(b)) - Number(waiting.includes(a)) || (b.lastAt ?? 0) - (a.lastAt ?? 0));
@@ -200,6 +234,12 @@ const todo = [
         : people.map((p) => {
             const tr = el("tr");
             const who = el("td", p.email);
+            if (p.voice) {
+              const info = el("div", `${describe(p.profile ?? {})} (voice ${p.voice})`);
+              info.className = "muted";
+              info.style.fontSize = "0.85rem";
+              who.append(info);
+            }
             if (waiting.includes(p)) {
               const badge = el("span", "new, no rights yet");
               badge.className = "badge";
@@ -249,7 +289,31 @@ const todo = [
             });
             const last = el("td");
             last.append(remove);
+            if (p.voice && (p.count ?? 0) > 0) {
+              const wipe = el("button", "Delete recordings");
+              wipe.type = "button";
+              wipe.addEventListener("click", () => void purge(p.voice!, p.email, p.count ?? 0));
+              last.append(" ", wipe);
+            }
             tr.append(who, ...boxes, el("td", String(p.count ?? 0)), el("td", p.consentAt ? when(p.consentAt) : "not yet"), el("td", when(p.lastAt)), last);
+            return tr;
+          })),
+    );
+  }
+
+  function renderVoices(rows: VoiceRow[]) {
+    $("voices").replaceChildren(
+      ...(rows.length === 0
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="5" class="muted">No voices yet.</td>' })]
+        : rows.map((v) => {
+            const tr = el("tr");
+            const wipe = el("button", "Delete all recordings");
+            wipe.type = "button";
+            wipe.disabled = v.count === 0;
+            wipe.addEventListener("click", () => void purge(v.voice, `voice ${v.voice}`, v.count));
+            const last = el("td");
+            last.append(wipe);
+            tr.append(el("td", v.voice), el("td", describe(v.profile)), el("td", v.owner ?? "no longer on the list"), el("td", String(v.count)), last);
             return tr;
           })),
     );

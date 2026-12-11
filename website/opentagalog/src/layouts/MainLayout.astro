@@ -45,6 +45,47 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <label id="acc-sync-label"><input type="checkbox" id="acc-sync" /> Sync my progress to my Google Drive</label>
               <label id="acc-recorder-label"><input type="checkbox" id="acc-recorder" /> I want to be a voice recorder</label>
               <p id="acc-status" class="acc-status" role="status"></p>
+              <div id="acc-voice" hidden>
+                <p class="acc-note"><strong>Voice details</strong> (all optional). They are shown publicly next to your voice. Leave blank if you prefer.</p>
+                <label class="stack">Pitch
+                  <select id="acc-pitch"><option value="">not specified</option><option value="higher">Higher voice</option><option value="lower">Lower voice</option></select>
+                </label>
+                <label class="stack">Gender
+                  <select id="acc-gender"><option value="">not specified</option><option value="female">Female</option><option value="male">Male</option></select>
+                </label>
+                <label class="stack">Mother tongue
+                  <select id="acc-tongue">
+                    <option value="">not specified</option>
+                    <optgroup label="Tagalog is my mother tongue (my region)">
+                      <option value="manila-ncr">Manila (NCR)</option>
+                      <option value="batangas">Batangas</option>
+                      <option value="cavite">Cavite</option>
+                      <option value="laguna-quezon">Laguna / Quezon</option>
+                      <option value="bulacan">Bulacan</option>
+                      <option value="tagalog-other">Another Tagalog-speaking region</option>
+                    </optgroup>
+                    <optgroup label="Tagalog is my second language (my mother tongue)">
+                      <option value="bikol">Bikol</option>
+                      <option value="cebuano">Cebuano</option>
+                      <option value="hiligaynon">Hiligaynon (Ilonggo)</option>
+                      <option value="waray">Waray</option>
+                      <option value="ilocano">Ilocano</option>
+                      <option value="kapampangan">Kapampangan</option>
+                      <option value="caviteno-chavacano">Caviteño (Chavacano)</option>
+                      <option value="zamboangueno-chavacano">Zamboangueño (Chavacano)</option>
+                      <option value="other">Another language</option>
+                    </optgroup>
+                  </select>
+                </label>
+                <label class="stack">Island group where you mainly speak Tagalog
+                  <select id="acc-region"><option value="">not specified</option><option value="luzon">Luzon</option><option value="visayas">Visayas</option><option value="mindanao">Mindanao</option></select>
+                </label>
+                <p class="acc-row">
+                  <button type="button" id="acc-voice-save">Save voice details</button>
+                  <button type="button" id="acc-voice-clear">Clear</button>
+                </p>
+                <p class="muted" id="acc-voice-code"></p>
+              </div>
               <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
               <a href={url("/help/#icons")}>What do these icons mean?</a>
               <button type="button" id="acc-signout">Sign out</button>
@@ -57,10 +98,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; <button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
+      <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, audioEnabled } from "../scripts/audio";
+      import { apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -103,6 +145,14 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("acc-recorder-label").hidden = admin;
         box("acc-recorder").checked = !!s?.applied;
         $("acc-recorders").hidden = !s || (s.role === "none" && !s.applied);
+        // Voice details are for people who record (volunteers and the admin).
+        $("acc-voice").hidden = !(s?.applied || admin);
+        const prof = s?.profile ?? {};
+        (box("acc-pitch") as unknown as HTMLSelectElement).value = prof.pitch ?? "";
+        (box("acc-gender") as unknown as HTMLSelectElement).value = prof.gender ?? "";
+        (box("acc-tongue") as unknown as HTMLSelectElement).value = prof.tongue ?? "";
+        (box("acc-region") as unknown as HTMLSelectElement).value = prof.region ?? "";
+        $("acc-voice-code").textContent = s?.voice ? `Your voice code: ${s.voice}. Quote it if you ever ask the admin to remove your recordings.` : "";
 
         let badge: string | null = null;
         if (admin) {
@@ -161,9 +211,12 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           input.checked = !on;
           return;
         }
+        // Leaving: offer to take the recordings along.
+        const made = getSession()?.count ?? 0;
+        const purge = !on && made > 0 && confirm(`Also delete the ${made} recording${made === 1 ? "" : "s"} you made?\n\nOK: delete them now.\nCancel: keep them online (they stay under your voice code, no longer linked to your email).`);
         input.disabled = true;
         try {
-          await setRecorder(on);
+          await setRecorder(on, purge);
         } catch (err) {
           input.checked = !on;
           $("acc-status").textContent = (err as Error).message;
@@ -172,6 +225,91 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         renderAccount();
         window.dispatchEvent(new Event("otg-session"));
       });
+
+      const sel = (id: string) => $(id) as unknown as HTMLSelectElement;
+      $("acc-voice-save").addEventListener("click", async () => {
+        try {
+          await setProfile({ pitch: sel("acc-pitch").value, gender: sel("acc-gender").value, tongue: sel("acc-tongue").value, region: sel("acc-region").value });
+          setStatus(null, "Voice details saved.");
+        } catch (err) {
+          setStatus(null, (err as Error).message);
+        }
+        renderAccount();
+      });
+      $("acc-voice-clear").addEventListener("click", async () => {
+        try {
+          await setProfile(null);
+          setStatus(null, "Voice details cleared.");
+        } catch (err) {
+          setStatus(null, (err as Error).message);
+        }
+        renderAccount();
+      });
+
+      // ----- feedback: a small form that sends the message to the admin by email, with the page attached
+      if (audioEnabled()) {
+        $("fb-open").hidden = false;
+        $("fb-open").addEventListener("click", () => {
+          const d = document.createElement("dialog");
+          d.className = "fb-dialog";
+          d.innerHTML = `
+            <h2 style="margin-top:0">Feedback</h2>
+            <p class="muted">Found a mistake, a bad recording, or have an idea? Tell us. Your message goes to the project admin by email, together with the address of this page. Nothing else is collected.</p>
+            <form method="dialog" data-form>
+              <label class="stack">What is it about?
+                <select data-cat><option value="mistake">A mistake in the content</option><option value="recording">A recording</option><option value="idea">An idea</option><option value="other">Something else</option></select>
+              </label>
+              <label class="stack">Your message
+                <textarea data-msg rows="5" maxlength="2000" required></textarea>
+              </label>
+              <label class="stack">Your email, only if you want an answer (optional)
+                <input data-reply type="email" autocomplete="off" />
+              </label>
+              <input data-trap type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
+              <p data-note role="status" class="muted"></p>
+              <p><button type="submit" data-send>Send</button> <button type="button" data-cancel>Close</button></p>
+            </form>`;
+          document.body.append(d);
+          const q = (s: string) => d.querySelector(s) as HTMLElement;
+          const note = q("[data-note]");
+          const done = () => {
+            d.close();
+            d.remove();
+          };
+          q("[data-cancel]").addEventListener("click", done);
+          d.addEventListener("cancel", () => d.remove());
+          q("[data-form]").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const send = q("[data-send]") as HTMLButtonElement;
+            send.disabled = true;
+            note.textContent = "Sending...";
+            try {
+              const res = await fetch(apiUrl("/feedback"), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  message: (q("[data-msg]") as HTMLTextAreaElement).value,
+                  category: (q("[data-cat]") as unknown as HTMLSelectElement).value,
+                  replyTo: (q("[data-reply]") as HTMLInputElement).value,
+                  website: (q("[data-trap]") as HTMLInputElement).value,
+                  page: location.pathname,
+                  title: document.title.replace(/ \| Open Tagalog$/, ""),
+                }),
+              });
+              if (res.ok) {
+                note.textContent = "Thank you! Your message was sent.";
+                setTimeout(done, 1800);
+                return;
+              }
+              note.textContent = (await res.json().catch(() => ({}))).error ?? "The message could not be sent.";
+            } catch {
+              note.textContent = "The message could not be sent. Please check your connection and try again.";
+            }
+            send.disabled = false;
+          });
+          d.showModal();
+        });
+      }
 
       box("acc-sync").addEventListener("change", async (e) => {
         const input = e.target as HTMLInputElement;

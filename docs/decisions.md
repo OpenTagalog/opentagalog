@@ -127,3 +127,11 @@ The earlier single "native speaker" role became three rights set per person by t
 **Why:** keeps learner emails off our server (privacy principle, and the privacy page stays true), keeps the admin's list small, and gives accurate recording counts. The earlier count was uploads, so re-records were counted again.
 
 **Open idea, not built:** choosing between several voices per word ("Female 1", "Male 1"). It needs several recordings per word and is to be discussed first.
+
+## 2026-12-12 – Voices, accents and feedback
+
+**Decision:** recordings are stored per word per voice. A voice is a random code owned by one person and is the only slot that person can write to, download from or delete from; only the admin can touch other voices. Recorders may add optional public details: higher/lower voice, female/male, mother tongue (Tagalog as mother tongue by region, or another language, meaning Tagalog as a second language) and island group. Regional language lists follow Wikipedia and are open to native correction; Caviteño is the Chavacano variety and sits in the second-language group, while Cavite as a Tagalog region sits in the first. Second-language speakers are allowed as voices; the project rule changed from "native speaker recordings" to "recordings by real people, labelled by mother tongue", still never a computer voice. A person leaving can delete their recordings or keep them under the code, no longer linked to their email. Recordings are never committed to git (history cannot be purged). Feedback goes by email through smtp2go; nothing is stored. Admin can delete any recording and purge a voice, to honour removal requests.
+
+**Why:** the owner wants several voices later, a learner-chosen or random-but-sticky default, and a fixed cast for dialogues, so the storage had to be right while there were only 17 recordings. Own-slot enforcement removes the risk that one recorder overwrites another.
+
+**Not built yet:** the learner's voice preference (preferred voice, mixed, random but sticky default among mother-tongue Tagalog voices, fallback when a voice lacks a word, settings stored in the browser and in the Drive progress file), the dialogue cast (per-line recordings, specific voices per role, play dialogue), and the island map in Help (a simple SVG from public-domain Natural Earth data, three island groups).

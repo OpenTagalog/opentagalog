@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Voices: every recorder has a voice code of their own and records only into it, so nobody can overwrite or delete someone else's recording (enforced on the server; only the admin can touch other voices). Recordings are stored one per word per voice; the existing recordings became one voice. Recorders can add optional public voice details (higher or lower voice, female or male, mother tongue, island group) in the Account menu; the admin sees all voices, can delete all recordings of one voice, and a person who leaves can take their recordings along. Learners see no change yet: the first voice plays
+- Feedback: a Feedback link in every page footer opens a form whose message is emailed to the admin through smtp2go (nothing stored, spam limits, address kept as a hidden setting). Disclaimer "In development: errors may exist" in the footer and on the About page. Help explains voices and accents
+
 - Account menu rework: signing in with Google is optional and stores nothing on our side. After signing in, the menu has two optional tickboxes: sync progress to Google Drive (Google's permission window only then) and "I want to be a voice recorder" (with a warning; unticking also warns). Only volunteers appear on the admin's People and rights list. The menu shows an icon and text for the state (waiting, recorder with rights and recording count, admin); Help explains the icons. The dropdown arrow is now a drawn icon instead of a typed character
 - The service records who made each recording in a private map, so counts are real (re-records and deleted ones are not double counted); the public manifest never has emails
 
