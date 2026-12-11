@@ -34,7 +34,7 @@ const todo = [
 
     <section id="signin" hidden class="card">
       <h2 style="margin-top:0">Sign in</h2>
-      <p class="muted">Sign in with your Google account. You will be listed for the admin, who gives you the rights you need. Your Google details are only used to check who you are.</p>
+      <p class="muted">Sign in with your Google account. Signing in does not list you anywhere. To be considered as a voice recorder, sign in and then tick <strong>I want to be a voice recorder</strong> in the Account menu at the top. The admin then sees your email and can give you the rights you need.</p>
       <div id="gbutton"></div>
       <p id="signin-msg" role="status" class="muted"></p>
     </section>
@@ -69,7 +69,7 @@ const todo = [
     <section id="admin" hidden>
       <h2>People and rights</h2>
       <p class="muted">
-        Everyone who signs in on this page is listed here, with no rights until you tick some. You always have every right and cannot be changed. An <strong>Admin</strong> can also manage this list. Changes apply at once.
+        Everyone who volunteered as a voice recorder (from the Account menu) is listed here, with no rights until you tick some. People can withdraw themselves again. You always have every right and cannot be changed. An <strong>Admin</strong> can also manage this list. Changes apply at once.
       </p>
       <p id="overview" class="muted" role="status"></p>
       <div style="overflow-x:auto">
@@ -173,7 +173,9 @@ const todo = [
         s.role === "admin"
           ? `Signed in as ${s.email} (admin, every right).`
           : s.role === "none"
-            ? `Signed in as ${s.email}. You have no rights yet. The admin can now see that you signed in and can give you rights. Come back later.`
+            ? s.applied
+              ? `Signed in as ${s.email}. You volunteered as a voice recorder. The admin can see you and can give you rights. Come back later.`
+              : `Signed in as ${s.email}. You are not a voice recorder. To volunteer, tick "I want to be a voice recorder" in the Account menu at the top.`
             : `Signed in as ${s.email}. You can: ${rightsText(s)}.`;
     }
     if (canRecord(s)) void renderList();
@@ -194,7 +196,7 @@ const todo = [
 
     $("people").replaceChildren(
       ...(people.length === 0
-        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="9" class="muted">Nobody yet. People appear here after they sign in on this page.</td>' })]
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="9" class="muted">Nobody yet. People appear here after they volunteer as voice recorders.</td>' })]
         : people.map((p) => {
             const tr = el("tr");
             const who = el("td", p.email);

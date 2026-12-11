@@ -7,6 +7,7 @@ import MainLayout from "../layouts/MainLayout.astro";
     <li><a href="#pronunciation">Pronunciation guides</a></li>
     <li><a href="#ipa">How to read IPA</a></li>
     <li><a href="#draft">What does "draft" mean?</a></li>
+    <li><a href="#icons">Account icons</a></li>
   </ul>
   <p class="muted">More topics will be added here as the course grows.</p>
 
@@ -59,5 +60,21 @@ import MainLayout from "../layouts/MainLayout.astro";
   <h2 id="draft">What does "draft, needs native review" mean?</h2>
   <p>
     Open Tagalog is at an early stage. Text and pronunciation notes were written with AI assistance and have not yet been checked by a native or fluent speaker. Treat them as helpful but unconfirmed, and please tell us about any mistake. The badge disappears once an item has been reviewed.
+  </p>
+
+  <h2 id="icons">Account icons</h2>
+  <p>
+    You never need an account to learn. If you sign in with Google, the <strong>Account</strong> menu at the top right shows a small icon when you are a voice recorder. The icon always comes with words in the menu.
+  </p>
+  <table>
+    <thead><tr><th>Icon</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path d="M4 1.5h8M4 14.5h8M5 1.5c0 3 3 4 3 6.5s-3 3.5-3 6.5M11 1.5c0 3-3 4-3 6.5s3 3.5 3 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> hourglass</td><td>You volunteered as a voice recorder and are waiting for the admin to give you rights.</td></tr>
+      <tr><td><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><rect x="6" y="1.5" width="4" height="8" rx="2" fill="currentColor"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> microphone</td><td>You are a voice recorder. The menu lists what you may do (record, download and upload files, delete) and how many recordings you made.</td></tr>
+      <tr><td><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 8h6.5M12 8v3M14.5 8v2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> key</td><td>You are an admin: you can manage the list of recorders and their rights.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Signing in does not store anything about you on our side. Only if you tick <strong>I want to be a voice recorder</strong> does the admin see your email address, your rights, how many recordings you made, when you agreed to the recording terms and when you were last active. You can untick it at any time. Recordings you already made stay online, because they were published under CC BY-SA 4.0.
   </p>
 </MainLayout>

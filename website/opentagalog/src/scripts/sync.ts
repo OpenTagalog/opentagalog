@@ -9,7 +9,19 @@ const FILE_NAME = "opentagalog-progress.json";
 const DRIVE = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 
-let token: string | null = null;
+// The Drive access token lives for about an hour. It is kept in this tab's session storage only, so moving between pages
+// does not ask again, and closing the tab forgets it.
+const TOKEN_KEY = "opentagalog.drive.token";
+function restoreToken(): string | null {
+    try {
+        const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) ?? "null");
+        if (t && typeof t.token === "string" && t.exp > Date.now()) return t.token;
+    } catch {
+        /* storage unavailable */
+    }
+    return null;
+}
+let token: string | null = restoreToken();
 
 export const syncAvailable = (): boolean => GOOGLE_CLIENT_ID !== "";
 export const signedIn = (): boolean => token !== null;
@@ -35,6 +47,11 @@ export async function signIn(): Promise<void> {
             callback: (r: any) => {
                 if (r.error) return reject(new Error(r.error));
                 token = r.access_token;
+                try {
+                    sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token, exp: Date.now() + ((Number(r.expires_in) || 3600) - 60) * 1000 }));
+                } catch {
+                    /* storage unavailable */
+                }
                 resolve();
             },
             error_callback: (e: any) => reject(new Error(e?.type ?? "sign-in cancelled")),
@@ -46,6 +63,11 @@ export async function signIn(): Promise<void> {
 export function signOut(): void {
     if (token) (window as any).google?.accounts?.oauth2?.revoke(token, () => {});
     token = null;
+    try {
+        sessionStorage.removeItem(TOKEN_KEY);
+    } catch {
+        /* storage unavailable */
+    }
 }
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {

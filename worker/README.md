@@ -19,7 +19,8 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 |--------|---------|
 | `a:<key>` | one recording (FLAC, or WAV if uploaded as WAV) |
 | `manifest` | which keys have a recording, and its version |
-| `people` | everyone who signed in on the Recorders page: email, rights (record, files, delete), consent time, recording count, last active |
+| `people` | people who volunteered as voice recorders (or were added by the admin): email, rights (record, files, delete, admin), consent time, last active |
+| `authors` | which person made each recording (recording key to email). Private; never in the public manifest. Used for the recording counts |
 
 Learners are never registered or logged here.
 

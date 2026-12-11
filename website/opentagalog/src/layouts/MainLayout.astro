@@ -30,14 +30,25 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         <a href={url("/help/")}>Help</a>
         <a href={url("/about/")}>About</a>
         <details class="account" id="account">
-          <summary>Account</summary>
+          <summary>
+            <span id="acc-badge" class="acc-badge" hidden></span>Account
+            <svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </summary>
           <div class="account-menu">
-            <p class="muted" id="account-who">Not signed in. You never need an account to learn.</p>
+            <p id="account-who" class="muted">Not signed in. You never need an account to learn.</p>
+            <div id="acc-signin" hidden>
+              <div id="acc-gbutton"></div>
+              <p class="muted" id="acc-msg" role="status">Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder.</p>
+            </div>
             <a href={url("/progress/")}>Scoreboard</a>
-            <a href={url("/progress/#sync-section")}>Sync progress with Google</a>
-            <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
-            <a href={url("/record/")} id="acc-recsignin">Recorder sign-in</a>
-            <button type="button" id="acc-signout" hidden>Sign out</button>
+            <div id="acc-signedin" hidden>
+              <label id="acc-sync-label"><input type="checkbox" id="acc-sync" /> Sync my progress to my Google Drive</label>
+              <label id="acc-recorder-label"><input type="checkbox" id="acc-recorder" /> I want to be a voice recorder</label>
+              <p id="acc-status" class="acc-status" role="status"></p>
+              <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
+              <a href={url("/help/#icons")}>What do these icons mean?</a>
+              <button type="button" id="acc-signout">Sign out</button>
+            </div>
           </div>
         </details>
       </nav>
@@ -49,27 +60,142 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a></p>
     </footer>
     <script>
-      import { getSession, refreshAudio, refreshSession, saveSession } from "../scripts/audio";
+      import { getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, audioEnabled } from "../scripts/audio";
+      import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
+
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
-      // The Account menu: what it shows depends on the recorder session, if there is one.
+      const box = (id: string) => $(id) as HTMLInputElement;
+      // Small drawn icons (never typed characters, which can break on some systems).
+      const SVG = (inner: string) =>
+        `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">${inner}</svg>`;
+      const ICON = {
+        waiting: SVG('<path d="M4 1.5h8M4 14.5h8M5 1.5c0 3 3 4 3 6.5s-3 3.5-3 6.5M11 1.5c0 3-3 4-3 6.5s3 3.5 3 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+        mic: SVG('<rect x="6" y="1.5" width="4" height="8" rx="2" fill="currentColor"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+        key: SVG('<circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 8h6.5M12 8v3M14.5 8v2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
+      };
+      let gbuttonShown = false;
+
+      function setStatus(icon: string | null, text: string) {
+        const st = $("acc-status");
+        st.replaceChildren();
+        if (!text) return;
+        if (icon) {
+          const i = document.createElement("span");
+          i.className = "acc-icon";
+          i.innerHTML = icon; // our own static drawings only
+          st.append(i);
+        }
+        st.append(text);
+      }
+
+      // The Account menu: what it shows depends on the sign-in (kept in this browser) and on what the audio service says.
       function renderAccount() {
         const s = getSession();
-        const has = !!s;
-        const rights = !!s && s.role !== "none";
-        $("account-who").textContent = s
-          ? s.role === "none"
-            ? `Signed in as ${s.email}. No recorder rights yet.`
-            : `Signed in as ${s.email}.`
-          : "Not signed in. You never need an account to learn.";
-        $("acc-recorders").hidden = !rights;
-        $("acc-recsignin").hidden = has;
-        $("acc-signout").hidden = !has;
+        const signedIn = !!s;
+        const admin = s?.role === "admin";
+        const r = rightsOf(s);
+        $("account-who").textContent = s ? `Signed in as ${s.email}.` : "Not signed in. You never need an account to learn.";
+        $("acc-signin").hidden = signedIn || !audioEnabled();
+        $("acc-signedin").hidden = !signedIn;
+        $("acc-sync-label").hidden = !syncAvailable();
+        box("acc-sync").checked = driveOn();
+        // The admin is always a recorder, so only others get the tickbox.
+        $("acc-recorder-label").hidden = admin;
+        box("acc-recorder").checked = !!s?.applied;
+        $("acc-recorders").hidden = !s || (s.role === "none" && !s.applied);
+
+        let badge: string | null = null;
+        if (admin) {
+          badge = ICON.key;
+          setStatus(ICON.key, `Admin: every right. Your recordings: ${s?.count ?? 0}.`);
+        } else if (s?.role === "native") {
+          badge = ICON.mic;
+          const can = [r.record && "record", r.files && "download and upload files", r.delete && "delete recordings"].filter(Boolean).join(", ");
+          setStatus(ICON.mic, `Voice recorder. You can: ${can}. Your recordings: ${s.count ?? 0}.`);
+        } else if (s?.applied) {
+          badge = ICON.waiting;
+          setStatus(ICON.waiting, "Voice recorder: waiting for the admin to give you rights.");
+        } else {
+          setStatus(null, "");
+        }
+        const b = $("acc-badge");
+        b.hidden = !badge;
+        b.innerHTML = badge ?? "";
+        if (!signedIn && !gbuttonShown && (document.getElementById("account") as HTMLDetailsElement).open) showGoogleButton();
       }
+
+      // Google's sign-in button (and script) is only loaded once the menu is opened by someone who is not signed in.
+      function showGoogleButton() {
+        if (gbuttonShown || !audioEnabled() || getSession()) return;
+        gbuttonShown = true;
+        renderGoogleButton(
+          $("acc-gbutton"),
+          () => {
+            renderAccount();
+            window.dispatchEvent(new Event("otg-session"));
+            void refreshAudio();
+          },
+          (m) => ($("acc-msg").textContent = m),
+        ).catch((e) => ($("acc-msg").textContent = String(e.message ?? e)));
+      }
+      $("account").addEventListener("toggle", () => {
+        if ((document.getElementById("account") as HTMLDetailsElement).open) showGoogleButton();
+      });
+
+      box("acc-recorder").addEventListener("change", async (e) => {
+        const input = e.target as HTMLInputElement;
+        const on = input.checked;
+        const ok = on
+          ? confirm(
+              "Become a voice recorder?\n\n" +
+                "- Your email address will be shown to the Open Tagalog admin, who can then give you rights to record.\n" +
+                "- Recordings you make are public and published under the CC BY-SA 4.0 licence.\n" +
+                "- It is voluntary. You can stop at any time here.",
+            )
+          : confirm(
+              "Stop being a voice recorder?\n\n" +
+                "- Your email address is removed from the admin's list and your rights end at once.\n" +
+                "- Recordings you already made stay online, because they were published under CC BY-SA 4.0. Ask the admin if you want one removed.",
+            );
+        if (!ok) {
+          input.checked = !on;
+          return;
+        }
+        input.disabled = true;
+        try {
+          await setRecorder(on);
+        } catch (err) {
+          input.checked = !on;
+          $("acc-status").textContent = (err as Error).message;
+        }
+        input.disabled = false;
+        renderAccount();
+        window.dispatchEvent(new Event("otg-session"));
+      });
+
+      box("acc-sync").addEventListener("change", async (e) => {
+        const input = e.target as HTMLInputElement;
+        input.disabled = true;
+        try {
+          if (input.checked) {
+            await driveSignIn(); // Google's own permission window opens here
+            setStatus(null, await syncNow());
+          } else {
+            driveSignOut();
+            setStatus(null, "Sync is off. Your progress stays in this browser.");
+          }
+        } catch (err) {
+          input.checked = driveOn();
+          setStatus(null, `Sync failed: ${(err as Error).message}`);
+        }
+        input.disabled = false;
+      });
+
       $("acc-signout").addEventListener("click", () => {
         saveSession(null);
+        gbuttonShown = false;
         renderAccount();
         $("account").removeAttribute("open");
-        // Pages that show recorder tools update themselves.
         window.dispatchEvent(new Event("otg-session"));
         if (location.pathname.includes("/record")) location.reload();
       });
@@ -81,7 +207,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       });
       renderAccount();
       void refreshAudio();
-      // Recorders: check with the service for changed rights (a no-op for everyone else, who has no session).
+      // Check with the service for changed rights and counts (a no-op for people who are not signed in).
       void refreshSession().then((s) => {
         renderAccount();
         if (s) void refreshAudio();

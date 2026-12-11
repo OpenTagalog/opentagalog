@@ -108,7 +108,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
 <script>
   import { load, reset, exportJson, importJson } from "../scripts/progress";
   import { computeStats } from "../scripts/stats";
-  import { syncAvailable, signIn, signOut, syncNow } from "../scripts/sync";
+  import { syncAvailable, signedIn, signIn, signOut, syncNow } from "../scripts/sync";
 
   const $ = (id: string) => document.getElementById(id)!;
   const board = $("board");
@@ -221,6 +221,8 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
       $("sync-now").hidden = !on;
       $("sync-signout").hidden = !on;
     };
+    // A Drive permission given earlier in this tab (for example from the Account menu) is still valid.
+    setSignedIn(signedIn());
     const run = async () => {
       try {
         msg("Syncing...");

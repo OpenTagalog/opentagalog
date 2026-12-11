@@ -82,15 +82,34 @@ ok(r.status === 401, "token for another client id is refused");
 const admin = await signIn("admin@example.com");
 ok(admin.role === "admin" && admin.rights.record && admin.rights.files && admin.rights.delete, "admin (any letter case) has every right");
 
-// ----- people who sign in appear for the admin with no rights
+// ----- signing in alone lists nobody; volunteering as a recorder does
 const newcomer = await signIn("Newcomer@Example.com");
 ok(newcomer.role === "none" && !newcomer.rights.record && !newcomer.rights.files && !newcomer.rights.delete, "a person signing in gets no rights");
+ok(newcomer.applied === false && newcomer.count === 0, "signing in alone does not make anyone a recorder");
 r = await call("/people", { token: newcomer.token });
 ok(r.status === 403, "non-admin cannot see the people list");
 r = await call("/people", { token: admin.token });
 let list = await r.json();
+ok(!list.people.some((p) => p.email === "newcomer@example.com"), "a person who only signed in is NOT on the admin's list");
+r = await call("/recorder", { method: "POST", token: newcomer.token });
+ok(r.status === 200 && (await r.json()).applied === true, "a person volunteers as a recorder");
+r = await call("/recorder", { method: "POST", token: newcomer.token });
+ok(r.status === 200, "volunteering twice is harmless");
+list = await (await call("/people", { token: admin.token })).json();
 const row = list.people.find((p) => p.email === "newcomer@example.com");
-ok(row && !row.rights.record && row.lastAt > 0, "admin sees the newcomer, waiting for rights");
+ok(row && !row.rights.record && row.lastAt > 0 && row.appliedAt > 0, "admin now sees the volunteer, waiting for rights");
+ok((await (await call("/me", { token: newcomer.token })).json()).applied === true, "the volunteer sees that they are listed");
+r = await call("/recorder", { method: "POST", token: admin.token });
+ok(r.status === 400, "the admin does not volunteer");
+r = await call("/recorder", { method: "POST" });
+ok(r.status === 401, "volunteering needs a sign-in");
+const drop = await signIn("dropout@example.com");
+await call("/recorder", { method: "POST", token: drop.token });
+await setRights(admin, "dropout@example.com", { record: true, files: false, delete: false });
+r = await call("/recorder", { method: "DELETE", token: drop.token });
+list = await (await call("/people", { token: admin.token })).json();
+const back = await signIn("dropout@example.com");
+ok(r.status === 200 && !list.people.some((p) => p.email === "dropout@example.com") && back.applied === false && !back.rights.record, "withdrawing removes the person and their rights at once");
 ok(!list.people.some((p) => p.email === "admin@example.com"), "admin is not listed as a person to manage");
 r = await call("/upload?k=dict-baka", { method: "POST", token: newcomer.token, body: flac() });
 ok(r.status === 403, "newcomer cannot upload");
@@ -148,6 +167,25 @@ const second = await r.json();
 ok(r.status === 200 && second.v > first.v, "with 'files' an edited file replaces the recording and gets a newer version");
 ok((await (await call("/audio?k=dict-baka")).arrayBuffer()).byteLength === 4000, "the edited file is what everyone now hears");
 
+// ----- authors and counts
+const ana = await signIn("ana@example.com");
+await setRights(admin, "ana@example.com", { record: true, files: true, delete: false });
+await call("/consent", { method: "POST", token: ana.token });
+await call("/upload?k=dict-aso", { method: "POST", token: ana.token, body: flac() });
+await call("/upload?k=dict-bahay", { method: "POST", token: ana.token, body: flac() });
+let anaMe = await (await call("/me", { token: ana.token })).json();
+ok(anaMe.count === 2, "a person's count is the recordings they made");
+await call("/upload?k=dict-aso&mode=edited", { method: "POST", token: speaker.token, body: flac(4100) });
+anaMe = await (await call("/me", { token: ana.token })).json();
+ok(anaMe.count === 2, "an edited file keeps the original author");
+await call("/upload?k=dict-aso", { method: "POST", token: speaker.token, body: flac(4200) });
+anaMe = await (await call("/me", { token: ana.token })).json();
+ok(anaMe.count === 1, "a re-record by someone else makes them the author");
+r = await call("/manifest");
+ok(!JSON.stringify(await r.json()).includes("@"), "the public manifest never contains an email address");
+r = await call("/audio?k=dict-aso");
+ok(!JSON.stringify([...r.headers]).includes("@"), "audio responses carry no email address");
+
 // ----- delete right
 r = await call("/audio?k=dict-baka", { method: "DELETE", token: speaker.token });
 ok(r.status === 403, "'delete' is a separate right");
@@ -159,8 +197,8 @@ ok(r.status === 200 && (await (await call("/manifest")).json())["dict-baka"] ===
 r = await call("/people", { token: admin.token });
 list = await r.json();
 const me2 = list.people.find((p) => p.email === "newcomer@example.com");
-ok(me2.count === 3 && me2.consentAt > 0 && me2.rights.delete, "admin sees recording counts, terms agreement and rights");
-ok(list.recordings === 1, "admin sees the total number of recordings");
+ok(me2.count === 2 && me2.consentAt > 0 && me2.rights.delete, "the count is the recordings a person made that still exist (a deleted one is not counted)");
+ok(list.recordings === 3, "admin sees the total number of recordings");
 
 // ----- removing and unticking
 await setRights(admin, "newcomer@example.com", { record: false, files: false, delete: false });
@@ -193,9 +231,12 @@ r = await call("/people", { token: newcomer.token });
 ok(r.status === 403, "a speaker without the admin right still cannot see the list");
 
 // ----- limits
-for (let i = 0; i < 230; i++) await signIn(`stranger${i}@example.com`);
+for (let i = 0; i < 230; i++) {
+    const t = await signIn(`stranger${i}@example.com`);
+    await call("/recorder", { method: "POST", token: t.token });
+}
 list = await (await call("/people", { token: admin.token })).json();
-ok(list.people.length <= 200, "the list cannot be filled beyond 200 people by signing in");
+ok(list.people.length <= 200, "the list cannot be filled beyond 200 people by volunteering");
 
 // ----- tokens
 r = await call("/me", { token: "garbage.token" });
