@@ -4,7 +4,9 @@
 // Learners are never registered here. Signing in with Google only proves who someone is. A person is listed for the
 // admin only after they tick "I want to be a voice recorder" in the Account menu (POST /recorder), with no rights
 // until the admin ticks some. They can remove themselves again (DELETE /recorder).
-// Who made each recording is kept in a private "authors" map (never in the public manifest).
+// Every recorder has their own voice (a random code, never their email). A recording lives in the slot of one voice, and
+// a person can only ever write to, download from or delete from their own voice. Only the admin can touch other voices.
+// The public manifest and voice list never contain an email address; the link from person to voice is private.
 //
 // Bindings and settings (see worker/README.md):
 //   AUDIO            KV namespace holding recordings, the manifest and the list of people
@@ -26,6 +28,20 @@ const MAX_PEOPLE = 200; // stops anyone filling the list by volunteering with ma
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
 const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399";
 const RIGHTS = ["record", "files", "delete", "admin"];
+
+// Optional voice details, chosen by the recorder. Only these values are accepted.
+const PITCHES = ["higher", "lower"];
+const GENDERS = ["female", "male"];
+const REGIONS = ["luzon", "visayas", "mindanao"];
+// Mother tongue: either a region where Tagalog is the mother tongue, or another language (Tagalog as a second language).
+const TONGUES = [
+    "manila-ncr", "batangas", "cavite", "laguna-quezon", "bulacan", "tagalog-other",
+    "bikol", "cebuano", "hiligaynon", "waray", "ilocano", "kapampangan", "caviteno-chavacano", "zamboangueno-chavacano", "other",
+];
+const VOICE_PATTERN = /^v[a-z0-9]{3,12}$/;
+const FEEDBACK_CATEGORIES = ["mistake", "recording", "idea", "other"];
+const FEEDBACK_DAY_LIMIT = 40; // all visitors together, per day
+const FEEDBACK_IP_LIMIT = 5; // per visitor, per day
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -103,9 +119,72 @@ async function verifyGoogle(env, idToken) {
 const getPeople = async (env) => (await env.AUDIO.get("people", "json")) ?? {};
 const putPeople = (env, people) => env.AUDIO.put("people", JSON.stringify(people));
 const getManifest = async (env) => (await env.AUDIO.get("manifest", "json")) ?? {};
-// recording key -> email of the person who made it. Private: only counts and the admin's list use it.
-const getAuthors = async (env) => (await env.AUDIO.get("authors", "json")) ?? {};
-const countIn = (authors, email) => Object.values(authors).filter((a) => a === email).length;
+const putManifest = (env, manifest) => env.AUDIO.put("manifest", JSON.stringify(manifest));
+// voice code -> optional public details (pitch, gender, tongue, region). Never contains an email.
+const getVoices = async (env) => (await env.AUDIO.get("voices", "json")) ?? {};
+const putVoices = (env, voices) => env.AUDIO.put("voices", JSON.stringify(voices));
+
+const audioKey = (key, vid) => `a:${key}|${vid}`;
+const countFor = (manifest, vid) => (vid ? Object.values(manifest).filter((e) => e.voices?.[vid]).length : 0);
+
+/** The manifest entry also carries the first voice's version at the top level, so older pages keep working. */
+function settle(manifest, key) {
+    const entry = manifest[key];
+    const first = entry && Object.keys(entry.voices ?? {})[0];
+    if (!first) delete manifest[key];
+    else {
+        entry.v = entry.voices[first].v;
+        entry.f = entry.voices[first].f;
+    }
+}
+
+function newVoiceCode() {
+    const bytes = crypto.getRandomValues(new Uint8Array(5));
+    return "v" + [...bytes].map((b) => (b % 36).toString(36)).join("");
+}
+
+/** The person's own voice code. Created the first time it is needed. */
+async function ensureVoice(env, people, email) {
+    if (people[email]?.voice) return people[email].voice;
+    const voices = await getVoices(env);
+    let vid = newVoiceCode();
+    while (voices[vid]) vid = newVoiceCode();
+    voices[vid] = {};
+    people[email] = { ...(people[email] ?? { rights: email === normEmail(env.ADMIN_EMAIL) ? allRights() : noRights(), addedAt: Date.now() }), voice: vid };
+    await putVoices(env, voices);
+    await putPeople(env, people);
+    return vid;
+}
+
+/** Cleans optional voice details; anything not on the allowed lists is dropped. */
+function cleanProfile(input) {
+    const out = {};
+    if (PITCHES.includes(input?.pitch)) out.pitch = input.pitch;
+    if (GENDERS.includes(input?.gender)) out.gender = input.gender;
+    if (REGIONS.includes(input?.region)) out.region = input.region;
+    if (TONGUES.includes(input?.tongue)) out.tongue = input.tongue;
+    return out;
+}
+
+/** Deletes every recording of one voice and its details. Returns how many recordings were removed. */
+async function purgeVoice(env, vid) {
+    const manifest = await getManifest(env);
+    let n = 0;
+    for (const key of Object.keys(manifest)) {
+        if (!manifest[key].voices?.[vid]) continue;
+        await env.AUDIO.delete(audioKey(key, vid));
+        delete manifest[key].voices[vid];
+        settle(manifest, key);
+        n++;
+    }
+    await putManifest(env, manifest);
+    const voices = await getVoices(env);
+    if (voices[vid]) {
+        voices[vid] = {};
+        await putVoices(env, voices);
+    }
+    return n;
+}
 
 const noRights = () => ({ record: false, files: false, delete: false, admin: false });
 const allRights = () => ({ record: true, files: true, delete: true, admin: true });
@@ -138,15 +217,22 @@ async function who(env, request) {
     return { email, rights, role: roleOf(env, email, rights), people, consent: !!people[email]?.consentAt };
 }
 
-// applied: the person has volunteered as a recorder (is on the admin's list). count: recordings they made.
-const summary = (me, env, authors) => ({
-    email: me.email,
-    role: me.role,
-    rights: me.rights,
-    consent: me.consent,
-    applied: me.email !== normEmail(env.ADMIN_EMAIL) && !!me.people[me.email],
-    count: countIn(authors, me.email),
-});
+// applied: the person has volunteered as a recorder (is on the admin's list). count: recordings made in their own voice.
+async function summaryFor(env, me) {
+    const manifest = await getManifest(env);
+    const voices = await getVoices(env);
+    const vid = me.people[me.email]?.voice ?? null;
+    return {
+        email: me.email,
+        role: me.role,
+        rights: me.rights,
+        consent: me.consent,
+        applied: me.email !== normEmail(env.ADMIN_EMAIL) && !!me.people[me.email],
+        voice: vid,
+        profile: vid ? (voices[vid] ?? {}) : {},
+        count: countFor(manifest, vid),
+    };
+}
 
 // ------------------------------------------------------------------ CORS
 
@@ -180,26 +266,86 @@ export default {
     },
 };
 
+async function sha256Hex(text) {
+    const d = await crypto.subtle.digest("SHA-256", enc.encode(text));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+const feedbackOn = (env) => !!(env.SMTP2GO_API_KEY && env.FEEDBACK_TO && env.FEEDBACK_FROM);
+const oneLine = (t, max) => String(t ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
+
+/** Visitor feedback, sent to the admin by email (smtp2go). Nothing is stored. */
+async function handleFeedback(request, env) {
+    if (!feedbackOn(env)) return json({ error: "Feedback is not switched on yet." }, 503);
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") return json({ error: "Bad request" }, 400);
+    // A hidden field that only robots fill in: pretend it worked.
+    if (String(body.website ?? "").trim() !== "") return json({ ok: true });
+    const message = String(body.message ?? "").trim();
+    if (message.length < 5) return json({ error: "Please write a little more." }, 400);
+    if (message.length > 2000) return json({ error: "Please keep it under 2000 characters." }, 413);
+    const category = FEEDBACK_CATEGORIES.includes(body.category) ? body.category : "other";
+    const replyTo = normEmail(body.replyTo);
+    if (replyTo && !looksLikeEmail(replyTo)) return json({ error: "That reply address does not look right." }, 400);
+
+    // Limits: everyone together, and each visitor, per day. The visitor is only a one-way hash that expires.
+    const day = new Date().toISOString().slice(0, 10);
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    const dayKey = `fb:day:${day}`;
+    const ipKey = `fb:ip:${(await sha256Hex(`${env.SESSION_SECRET}|${ip}`)).slice(0, 24)}:${day}`;
+    const total = Number(await env.AUDIO.get(dayKey)) || 0;
+    const mine = Number(await env.AUDIO.get(ipKey)) || 0;
+    if (total >= FEEDBACK_DAY_LIMIT || mine >= FEEDBACK_IP_LIMIT) return json({ error: "Too many messages today. Please try again tomorrow." }, 429);
+
+    const page = oneLine(body.page, 200);
+    const title = oneLine(body.title, 120);
+    const subject = oneLine(`[Open Tagalog feedback] ${category}: ${title || page || "site"}`, 150);
+    const text = [`Category: ${category}`, `Page: ${page || "(not given)"}${title ? ` (${title})` : ""}`, replyTo ? `Reply to: ${replyTo}` : "Reply to: (not given)", "", message].join("\n");
+    const mail = { sender: env.FEEDBACK_FROM, to: [env.FEEDBACK_TO], subject, text_body: text };
+    if (replyTo) mail.custom_headers = [{ header: "Reply-To", value: replyTo }];
+    const res = await fetch("https://api.smtp2go.com/v3/email/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY },
+        body: JSON.stringify(mail),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || Number(result?.data?.failed ?? 0) > 0) return json({ error: "The message could not be sent. Please try again later." }, 502);
+    const ttl = { expirationTtl: 172800 };
+    await env.AUDIO.put(dayKey, String(total + 1), ttl);
+    await env.AUDIO.put(ipKey, String(mine + 1), ttl);
+    return json({ ok: true });
+}
+
 async function route(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const method = request.method;
     const key = url.searchParams.get("k");
     const badKey = !key || !KEY_PATTERN.test(key);
+    const voiceParam = url.searchParams.get("voice");
+    const badVoice = voiceParam !== null && !VOICE_PATTERN.test(voiceParam);
 
-    if (path === "/" && method === "GET") return json({ service: "opentagalog-audio", ok: true });
+    if (path === "/" && method === "GET") return json({ service: "opentagalog-audio", ok: true, feedback: feedbackOn(env) });
 
-    // ----- public: what recordings exist, and the recordings themselves
+    // ----- public: what recordings exist, who recorded them (voice codes only), and the recordings themselves
     if (path === "/manifest" && method === "GET") {
         return json(await getManifest(env), 200, { "Cache-Control": "public, max-age=30" });
     }
+    if (path === "/voices" && method === "GET") {
+        return json(await getVoices(env), 200, { "Cache-Control": "public, max-age=30" });
+    }
     if (path === "/audio" && method === "GET") {
-        if (badKey) return json({ error: "Bad key" }, 400);
-        const bytes = await env.AUDIO.get(`a:${key}`, "arrayBuffer");
+        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        const manifest = await getManifest(env);
+        const vid = voiceParam ?? Object.keys(manifest[key]?.voices ?? {})[0];
+        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid), "arrayBuffer") : null;
         if (!bytes) return json({ error: "Not found" }, 404);
         // The page asks for ?v=<version>, so a new recording gets a new URL and old ones can be cached for long.
         return new Response(bytes, { headers: { "Content-Type": MIME[sniff(bytes)] ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable" } });
     }
+
+    // ----- public: visitor feedback by email
+    if (path === "/feedback" && method === "POST") return handleFeedback(request, env);
 
     // ----- sign in: swap a Google sign-in token for a 30 day session token
     if (path === "/session" && method === "POST") {
@@ -214,15 +360,16 @@ async function route(request, env) {
         }
         const rights = rightsOf(env, people, email);
         const me = { email, rights, people, role: roleOf(env, email, rights), consent: !!people[email]?.consentAt };
-        return json({ token: await makeSession(env, email), ...summary(me, env, await getAuthors(env)) });
+        return json({ token: await makeSession(env, email), ...(await summaryFor(env, me)) });
     }
 
     const me = await who(env, request);
     if (!me) return json({ error: "Please sign in" }, 401);
+    const isAdmin = me.role === "admin";
 
-    if (path === "/me" && method === "GET") return json(summary(me, env, await getAuthors(env)));
+    if (path === "/me" && method === "GET") return json(await summaryFor(env, me));
 
-    // ----- a person volunteers as a recorder, or withdraws
+    // ----- a person volunteers as a recorder, or withdraws (optionally taking their recordings with them)
     if (path === "/recorder" && method === "POST") {
         if (me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin is always a recorder" }, 400);
         if (!me.people[me.email]) {
@@ -230,13 +377,27 @@ async function route(request, env) {
             me.people[me.email] = { rights: noRights(), addedAt: Date.now(), appliedAt: Date.now(), lastAt: Date.now() };
             await putPeople(env, me.people);
         }
-        return json({ ok: true, ...summary(me, env, await getAuthors(env)), applied: true });
+        return json({ ok: true, ...(await summaryFor(env, me)), applied: true });
     }
     if (path === "/recorder" && method === "DELETE") {
         if (me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin cannot be removed" }, 400);
+        const vid = me.people[me.email]?.voice;
+        let deleted = 0;
+        if (vid && url.searchParams.get("purge") === "1") deleted = await purgeVoice(env, vid);
         delete me.people[me.email];
         await putPeople(env, me.people);
-        return json({ ok: true, applied: false });
+        return json({ ok: true, applied: false, deleted });
+    }
+
+    // ----- optional public details of one's own voice (pitch, gender, mother tongue, island group)
+    if (path === "/profile" && (method === "POST" || method === "DELETE")) {
+        if (!me.people[me.email] && !isAdmin) return json({ error: "Volunteer as a recorder first" }, 403);
+        const vid = await ensureVoice(env, me.people, me.email);
+        const voices = await getVoices(env);
+        if (method === "DELETE") voices[vid] = {};
+        else voices[vid] = cleanProfile(await request.json().catch(() => ({})));
+        await putVoices(env, voices);
+        return json({ ok: true, voice: vid, profile: voices[vid] });
     }
 
     if (path === "/consent" && method === "POST") {
@@ -246,31 +407,42 @@ async function route(request, env) {
         return json({ ok: true });
     }
 
+    // Recorders only ever act on their own voice. Only the admin may name another voice.
+    const ownVoice = me.people[me.email]?.voice ?? null;
+    const targetVoice = async (create) => {
+        if (voiceParam && voiceParam !== ownVoice) return isAdmin ? voiceParam : null;
+        return ownVoice ?? (create ? await ensureVoice(env, me.people, me.email) : null);
+    };
+
     if (path === "/upload" && method === "POST") {
         const edited = url.searchParams.get("mode") === "edited";
         if (edited ? !me.rights.files : !(me.rights.record || me.rights.files)) return json({ error: "Not allowed" }, 403);
-        if (!me.consent) return json({ error: "Please accept the recording terms first" }, 403);
-        if (badKey) return json({ error: "Bad key" }, 400);
+        // The recording terms are for people who record. The admin repairing someone else's file does not need them.
+        if (!me.consent && !(isAdmin && edited)) return json({ error: "Please accept the recording terms first" }, 403);
+        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (voiceParam && voiceParam !== ownVoice && !(isAdmin && edited)) return json({ error: "You can only change your own voice" }, 403);
         const bytes = await request.arrayBuffer();
         if (bytes.byteLength > MAX_BYTES) return json({ error: "Recording too large" }, 413);
         const format = sniff(bytes);
         if (!format) return json({ error: "Recording must be a FLAC or WAV file" }, 415);
-        await env.AUDIO.put(`a:${key}`, bytes);
+        const vid = await targetVoice(true);
+        await env.AUDIO.put(audioKey(key, vid), bytes);
         const manifest = await getManifest(env);
         const v = Date.now();
-        manifest[key] = { v, f: format };
-        await env.AUDIO.put("manifest", JSON.stringify(manifest));
-        // Remember who made it. An edited file keeps its original author.
-        const authors = await getAuthors(env);
-        if (!(edited && authors[key])) authors[key] = me.email;
-        await env.AUDIO.put("authors", JSON.stringify(authors));
-        return json({ ok: true, v, format });
+        manifest[key] = { ...(manifest[key] ?? {}), voices: { ...(manifest[key]?.voices ?? {}), [vid]: { v, f: format } } };
+        settle(manifest, key);
+        await putManifest(env, manifest);
+        return json({ ok: true, v, format, voice: vid });
     }
 
     if (path === "/download" && method === "GET") {
         if (!me.rights.files) return json({ error: "Not allowed" }, 403);
-        if (badKey) return json({ error: "Bad key" }, 400);
-        const bytes = await env.AUDIO.get(`a:${key}`, "arrayBuffer");
+        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (voiceParam && voiceParam !== ownVoice && !isAdmin) return json({ error: "You can only download your own voice" }, 403);
+        const manifest = await getManifest(env);
+        // The admin without a recording of their own gets the first voice.
+        const vid = voiceParam ?? (ownVoice && manifest[key]?.voices?.[ownVoice] ? ownVoice : isAdmin ? Object.keys(manifest[key]?.voices ?? {})[0] : null);
+        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid), "arrayBuffer") : null;
         if (!bytes) return json({ error: "Not found" }, 404);
         const format = sniff(bytes) ?? "bin";
         const name = key.replace(/[^a-z0-9._-]+/gi, "_");
@@ -281,31 +453,39 @@ async function route(request, env) {
 
     if (path === "/audio" && method === "DELETE") {
         if (!me.rights.delete) return json({ error: "Not allowed" }, 403);
-        if (badKey) return json({ error: "Bad key" }, 400);
-        await env.AUDIO.delete(`a:${key}`);
+        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (voiceParam && voiceParam !== ownVoice && !isAdmin) return json({ error: "You can only delete your own recordings" }, 403);
+        const vid = await targetVoice(false);
         const manifest = await getManifest(env);
-        delete manifest[key];
-        await env.AUDIO.put("manifest", JSON.stringify(manifest));
-        const authors = await getAuthors(env);
-        if (authors[key]) {
-            delete authors[key];
-            await env.AUDIO.put("authors", JSON.stringify(authors));
-        }
+        if (!vid || !manifest[key]?.voices?.[vid]) return json({ error: "Not found" }, 404);
+        await env.AUDIO.delete(audioKey(key, vid));
+        delete manifest[key].voices[vid];
+        settle(manifest, key);
+        await putManifest(env, manifest);
         return json({ ok: true });
     }
 
-    // ----- admin only: who is listed and what they may do
-    if (me.role !== "admin") return json({ error: "Admin only" }, 403);
+    // ----- admin only: who is listed, what they may do, and every voice
+    if (!isAdmin) return json({ error: "Admin only" }, 403);
 
     if (path === "/people" && method === "GET") {
         const manifest = await getManifest(env);
-        const authors = await getAuthors(env);
+        const voices = await getVoices(env);
+        const adminEmail = normEmail(env.ADMIN_EMAIL);
+        const owners = Object.fromEntries(Object.entries(me.people).filter(([, p]) => p.voice).map(([email, p]) => [p.voice, email]));
         return json({
             recordings: Object.keys(manifest).length,
             people: Object.entries(me.people)
-                .filter(([email]) => email !== normEmail(env.ADMIN_EMAIL))
-                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countIn(authors, email) })),
+                .filter(([email]) => email !== adminEmail)
+                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countFor(manifest, p.voice), profile: p.voice ? (voices[p.voice] ?? {}) : {} })),
+            // Every voice, including ones whose owner has withdrawn (owner is then null).
+            voices: Object.keys(voices).map((vid) => ({ voice: vid, profile: voices[vid], count: countFor(manifest, vid), owner: owners[vid] === adminEmail ? "admin" : (owners[vid] ?? null) })),
         });
+    }
+    if (path === "/voices" && method === "DELETE") {
+        if (badVoice || !voiceParam) return json({ error: "Bad voice" }, 400);
+        const deleted = await purgeVoice(env, voiceParam);
+        return json({ ok: true, deleted });
     }
     if (path === "/people" && method === "POST") {
         const body = await request.json().catch(() => ({}));

@@ -23,7 +23,13 @@ const KV = {
 const env = { AUDIO: KV, GOOGLE_CLIENT_ID: "client-123", ADMIN_EMAIL: "Admin@Example.com", SESSION_SECRET: "test-secret" };
 
 // Google's token check is stubbed: the token text decides the answer.
-globalThis.fetch = async (url) => {
+const mails = [];
+let mailFails = false;
+globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith("https://api.smtp2go.com/")) {
+        mails.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+        return mailFails ? new Response("no", { status: 500 }) : Response.json({ data: { succeeded: 1, failed: 0 } });
+    }
     const token = new URL(url).searchParams.get("id_token");
     const soon = String(Math.floor(Date.now() / 1000) + 3600);
     if (token.startsWith("good:")) return Response.json({ aud: "client-123", iss: "https://accounts.google.com", email: token.slice(5), email_verified: "true", exp: soon });
@@ -167,24 +173,59 @@ const second = await r.json();
 ok(r.status === 200 && second.v > first.v, "with 'files' an edited file replaces the recording and gets a newer version");
 ok((await (await call("/audio?k=dict-baka")).arrayBuffer()).byteLength === 4000, "the edited file is what everyone now hears");
 
-// ----- authors and counts
+// ----- voices: everyone records only into their own voice
 const ana = await signIn("ana@example.com");
-await setRights(admin, "ana@example.com", { record: true, files: true, delete: false });
+await setRights(admin, "ana@example.com", { record: true, files: true, delete: true });
 await call("/consent", { method: "POST", token: ana.token });
-await call("/upload?k=dict-aso", { method: "POST", token: ana.token, body: flac() });
-await call("/upload?k=dict-bahay", { method: "POST", token: ana.token, body: flac() });
-let anaMe = await (await call("/me", { token: ana.token })).json();
-ok(anaMe.count === 2, "a person's count is the recordings they made");
-await call("/upload?k=dict-aso&mode=edited", { method: "POST", token: speaker.token, body: flac(4100) });
-anaMe = await (await call("/me", { token: ana.token })).json();
-ok(anaMe.count === 2, "an edited file keeps the original author");
+await call("/upload?k=dict-aso", { method: "POST", token: ana.token, body: flac(3000) });
+await call("/upload?k=dict-bahay", { method: "POST", token: ana.token, body: flac(3100) });
+const anaMe = await (await call("/me", { token: ana.token })).json();
+const spkMe = async () => await (await call("/me", { token: speaker.token })).json();
+ok(/^v[a-z0-9]+$/.test(anaMe.voice) && anaMe.count === 2, "a recorder gets a voice code of their own, and a count of their recordings");
 await call("/upload?k=dict-aso", { method: "POST", token: speaker.token, body: flac(4200) });
-anaMe = await (await call("/me", { token: ana.token })).json();
-ok(anaMe.count === 1, "a re-record by someone else makes them the author");
-r = await call("/manifest");
-ok(!JSON.stringify(await r.json()).includes("@"), "the public manifest never contains an email address");
-r = await call("/audio?k=dict-aso");
-ok(!JSON.stringify([...r.headers]).includes("@"), "audio responses carry no email address");
+const spk = await spkMe();
+ok(spk.voice && spk.voice !== anaMe.voice, "a second recorder gets a different voice");
+r = await call(`/audio?k=dict-aso&voice=${anaMe.voice}`);
+ok((await r.arrayBuffer()).byteLength === 3000, "recording the same word again does NOT overwrite the other person's recording");
+r = await call(`/audio?k=dict-aso&voice=${spk.voice}`);
+ok((await r.arrayBuffer()).byteLength === 4200, "each voice keeps its own recording of the word");
+ok((await (await call("/audio?k=dict-aso")).arrayBuffer()).byteLength === 3000, "without a voice, the first voice plays");
+let man = await (await call("/manifest")).json();
+ok(Object.keys(man["dict-aso"].voices).length === 2 && man["dict-aso"].f === "flac" && man["dict-aso"].v > 0, "the manifest lists both voices and keeps the top-level fields older pages read");
+ok((await (await call("/me", { token: ana.token })).json()).count === 2, "someone else recording the same word does not change a person's count");
+r = await call(`/upload?k=dict-aso&voice=${anaMe.voice}`, { method: "POST", token: speaker.token, body: flac(4300) });
+ok(r.status === 403, "naming another person's voice on upload is refused");
+r = await call(`/upload?k=dict-aso&voice=${anaMe.voice}&mode=edited`, { method: "POST", token: speaker.token, body: flac(4300) });
+ok(r.status === 403, "naming another person's voice on an edited upload is refused too");
+r = await call(`/download?k=dict-aso&voice=${anaMe.voice}`, { token: speaker.token });
+ok(r.status === 403, "downloading another person's recording is refused");
+r = await call(`/audio?k=dict-aso&voice=${anaMe.voice}`, { method: "DELETE", token: speaker.token });
+ok(r.status === 403, "deleting another person's recording is refused");
+r = await call(`/audio?k=dict-aso&voice=${anaMe.voice}`);
+ok((await r.arrayBuffer()).byteLength === 3000, "after all those attempts Ana's recording is untouched");
+r = await call("/upload?k=dict-aso&mode=edited", { method: "POST", token: speaker.token, body: flac(4400) });
+ok((await (await call(`/audio?k=dict-aso&voice=${spk.voice}`)).arrayBuffer()).byteLength === 4400 && (await (await call(`/audio?k=dict-aso&voice=${anaMe.voice}`)).arrayBuffer()).byteLength === 3000, "an edited upload only ever changes the uploader's own voice");
+r = await call(`/download?k=dict-aso&voice=${anaMe.voice}`, { token: admin.token });
+ok(r.status === 200 && (await r.arrayBuffer()).byteLength === 3000, "the admin can download any voice");
+r = await call(`/upload?k=dict-aso&voice=${anaMe.voice}`, { method: "POST", token: admin.token, body: flac(3200) });
+ok(r.status === 403, "even the admin does not overwrite someone's voice by recording; only by an edited upload");
+r = await call(`/upload?k=dict-aso&voice=${anaMe.voice}&mode=edited`, { method: "POST", token: admin.token, body: flac(3300) });
+ok(r.status === 200 && (await (await call(`/audio?k=dict-aso&voice=${anaMe.voice}`)).arrayBuffer()).byteLength === 3300, "the admin can replace any voice with an edited file");
+
+// ----- optional voice details
+r = await call("/profile", { method: "POST", token: ana.token, body: JSON.stringify({ pitch: "higher", gender: "female", tongue: "batangas", region: "luzon" }) });
+ok(r.status === 200 && (await r.json()).profile.tongue === "batangas", "a recorder can add optional voice details");
+r = await call("/profile", { method: "POST", token: ana.token, body: JSON.stringify({ pitch: "squeaky", gender: "other", tongue: "<script>", region: "mars" }) });
+ok(Object.keys((await r.json()).profile).length === 0, "values outside the allowed lists are dropped");
+await call("/profile", { method: "POST", token: ana.token, body: JSON.stringify({ pitch: "higher", tongue: "waray" }) });
+let voices = await (await call("/voices")).json();
+ok(voices[anaMe.voice].pitch === "higher" && voices[anaMe.voice].tongue === "waray" && !JSON.stringify(voices).includes("@"), "voice details are public and never contain an email");
+r = await call("/profile", { method: "DELETE", token: ana.token });
+voices = await (await call("/voices")).json();
+ok(r.status === 200 && Object.keys(voices[anaMe.voice]).length === 0, "a recorder can clear their voice details");
+const outsider = await signIn("outsider@example.com");
+r = await call("/profile", { method: "POST", token: outsider.token, body: "{}" });
+ok(r.status === 403, "someone who did not volunteer cannot set voice details");
 
 // ----- delete right
 r = await call("/audio?k=dict-baka", { method: "DELETE", token: speaker.token });
@@ -207,6 +248,42 @@ ok(r.status === 403, "unticking every right stops uploads at once");
 r = await call("/people?email=newcomer@example.com", { method: "DELETE", token: admin.token });
 list = await (await call("/people", { token: admin.token })).json();
 ok(!list.people.some((p) => p.email === "newcomer@example.com"), "admin removes a person from the list");
+
+// ----- admin sees every voice and can remove one person's recordings entirely
+list = await (await call("/people", { token: admin.token })).json();
+const orphan = list.voices.find((v) => v.voice === spk.voice);
+ok(orphan && orphan.owner === null && orphan.count === 2, "a voice whose owner was removed from the list is still listed, with no owner");
+const anaRow = list.voices.find((v) => v.voice === anaMe.voice);
+ok(anaRow.owner === "ana@example.com" && anaRow.count === 2, "the admin sees who owns a voice and how many recordings it has");
+r = await call(`/voices?voice=${anaMe.voice}`, { method: "DELETE", token: ana.token });
+ok(r.status === 403, "only the admin can purge a voice");
+r = await call(`/voices?voice=${anaMe.voice}`, { method: "DELETE", token: admin.token });
+const purged = await r.json();
+man = await (await call("/manifest")).json();
+ok(purged.deleted === 2 && !man["dict-bahay"] && Object.keys(man["dict-aso"].voices).length === 1, "purging a voice removes all its recordings and nothing else");
+ok((await call(`/audio?k=dict-bahay&voice=${anaMe.voice}`)).status === 404, "the purged recordings are really gone");
+r = await call(`/audio?k=dict-aso&voice=${spk.voice}`, { method: "DELETE", token: admin.token });
+ok(r.status === 200 && !(await (await call("/manifest")).json())["dict-aso"], "the admin can delete any single recording");
+
+// withdrawing, with and without taking the recordings along
+const leaver = await signIn("leaver@example.com");
+await call("/recorder", { method: "POST", token: leaver.token });
+await setRights(admin, "leaver@example.com", { record: true, files: false, delete: false });
+await call("/consent", { method: "POST", token: leaver.token });
+await call("/upload?k=dict-leaver1", { method: "POST", token: leaver.token, body: flac() });
+await call("/upload?k=dict-leaver2", { method: "POST", token: leaver.token, body: flac() });
+r = await call("/recorder?purge=1", { method: "DELETE", token: leaver.token });
+man = await (await call("/manifest")).json();
+ok((await r.json()).deleted === 2 && !man["dict-leaver1"] && !man["dict-leaver2"], "withdrawing with 'delete my recordings' removes them");
+const stayer = await signIn("stayer@example.com");
+await call("/recorder", { method: "POST", token: stayer.token });
+await setRights(admin, "stayer@example.com", { record: true, files: false, delete: false });
+await call("/consent", { method: "POST", token: stayer.token });
+await call("/upload?k=dict-stayer", { method: "POST", token: stayer.token, body: flac() });
+await call("/recorder", { method: "DELETE", token: stayer.token });
+man = await (await call("/manifest")).json();
+list = await (await call("/people", { token: admin.token })).json();
+ok(man["dict-stayer"] && list.voices.some((v) => v.count === 1 && v.owner === null), "withdrawing without deleting keeps the recordings, which then have no owner");
 
 // ----- old data (before rights existed) keeps working
 store.set("people", JSON.stringify({ ...JSON.parse(store.get("people")), "legacy@example.com": { role: "native", consentAt: 1 } }));
@@ -237,6 +314,37 @@ for (let i = 0; i < 230; i++) {
 }
 list = await (await call("/people", { token: admin.token })).json();
 ok(list.people.length <= 200, "the list cannot be filled beyond 200 people by volunteering");
+
+// ----- feedback by email
+const feedback = (body, e = env, ip = "203.0.113.7") =>
+    worker.fetch(new Request("https://audio.test/feedback", { method: "POST", headers: { Origin: "https://opentagalog.github.io", "CF-Connecting-IP": ip }, body: JSON.stringify(body) }), e);
+r = await feedback({ message: "There is a mistake on this page" });
+ok(r.status === 503, "feedback says it is not switched on until the email settings exist");
+const envMail = { ...env, SMTP2GO_API_KEY: "secret-key", FEEDBACK_TO: "owner@example.com", FEEDBACK_FROM: "feedback@example.org" };
+r = await feedback({ message: "The word baka has the wrong stress here", category: "mistake", page: "/opentagalog/course/a0/000f/", title: "Stress", replyTo: "Visitor@Example.com" }, envMail);
+const sent = mails.at(-1);
+ok(r.status === 200 && mails.length === 1, "feedback is sent as an email");
+ok(sent.url === "https://api.smtp2go.com/v3/email/send" && sent.headers["X-Smtp2go-Api-Key"] === "secret-key" && sent.body.to[0] === "owner@example.com" && sent.body.sender === "feedback@example.org", "it goes through smtp2go to the owner, from the configured sender");
+ok(sent.body.text_body.includes("baka") && sent.body.text_body.includes("/opentagalog/course/a0/000f/") && sent.body.subject.includes("mistake") && sent.body.custom_headers[0].value === "visitor@example.com", "the email has the message, the page and the reply address");
+ok(!(await r.clone().text()).includes("owner@example.com") && !(await r.clone().text()).includes("secret-key"), "the answer to the visitor never reveals the owner's address or the key");
+r = await feedback({ message: "spam spam spam", website: "http://spam.example" }, envMail);
+ok(r.status === 200 && mails.length === 1, "a filled hidden field is silently ignored");
+r = await feedback({ message: "hi" }, envMail);
+ok(r.status === 400, "too short is refused");
+r = await feedback({ message: "x".repeat(2001) }, envMail);
+ok(r.status === 413, "too long is refused");
+r = await feedback({ message: "A fine message", replyTo: "not an email" }, envMail);
+ok(r.status === 400, "a bad reply address is refused");
+await feedback({ message: "Subject test\nBcc: evil@example.com", category: "mistake", page: "/x\nBcc: evil@example.com", title: "t" }, envMail, "198.51.100.1");
+ok(!/[\r\n]/.test(mails.at(-1).body.subject), "line breaks cannot be smuggled into the subject");
+for (let i = 0; i < 6; i++) r = await feedback({ message: `Message number ${i} here` }, envMail, "198.51.100.9");
+ok(r.status === 429, "one visitor can send only a few messages a day");
+mailFails = true;
+r = await feedback({ message: "This will fail to send" }, envMail, "198.51.100.77");
+mailFails = false;
+ok(r.status === 502, "a failed send is reported honestly");
+r = await call("/");
+ok((await r.json()).feedback === false, "the service reports whether feedback is switched on");
 
 // ----- tokens
 r = await call("/me", { token: "garbage.token" });

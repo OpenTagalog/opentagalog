@@ -65,5 +65,5 @@ Claude is not a native speaker and must not invent facts about Tagalog.
 
 - Every Tagalog sentence, translation, example, pronunciation note and grammar claim written by an AI carries `review: draft` in its data (see the content schema) until a native or fluent speaker sets it to `reviewed`.
 - Draft content shows a visible "draft, needs native review" marker on the website.
-- Audio: only real native speaker recordings are played. Do not add text-to-speech or any computer voice: it cannot reproduce stress (BA-ka vs ba-KA). Until a recording exists, set `audio.source` to `none`.
+- Audio: only recordings by real people are played, labelled by the speaker's mother tongue (Tagalog as mother tongue or as second language). Do not add text-to-speech or any computer voice: it cannot reproduce stress (BA-ka vs ba-KA). Until a recording exists, set `audio.source` to `none`.
 - If unsure about a form, leave it out or mark it `uncertain` rather than guessing.

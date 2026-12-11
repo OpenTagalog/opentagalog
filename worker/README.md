@@ -11,6 +11,7 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 1. Free Cloudflare account, then from this folder: `npm install`, `npx wrangler login`.
 2. `npx wrangler kv namespace create AUDIO`, and put the printed id in `wrangler.toml`.
 3. Secrets, each entered when asked: `npx wrangler secret put ADMIN_EMAIL` (the admin's Google email) and `npx wrangler secret put SESSION_SECRET` (any long random string).
+   For the Feedback form (all three needed, otherwise feedback is reported as not switched on): `SMTP2GO_API_KEY` (a send-only smtp2go API key), `FEEDBACK_TO` (where feedback is delivered) and `FEEDBACK_FROM` (a sender address verified in smtp2go). Never put these in the repository.
 4. `npx wrangler deploy`. Put the printed address in `website/opentagalog/src/lib/config.ts` as `AUDIO_API`.
 
 ## What it stores
@@ -20,7 +21,8 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 | `a:<key>` | one recording (FLAC, or WAV if uploaded as WAV) |
 | `manifest` | which keys have a recording, and its version |
 | `people` | people who volunteered as voice recorders (or were added by the admin): email, rights (record, files, delete, admin), consent time, last active |
-| `authors` | which person made each recording (recording key to email). Private; never in the public manifest. Used for the recording counts |
+| `voices` | voice code to optional public details (pitch, gender, mother tongue, island group). Never an email |
+| `a:<key>\|<voice>` | one recording per word per voice |
 
 Learners are never registered or logged here.
 

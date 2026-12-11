@@ -12,8 +12,13 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 export type Role = "admin" | "native" | "none";
 export type Rights = { record: boolean; files: boolean; delete: boolean; admin: boolean };
-export type Session = { token: string; email: string; role: Role; rights: Rights; consent: boolean; applied?: boolean; count?: number };
-type Manifest = Record<string, { v: number }>;
+export type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
+export type Session = {
+    token: string; email: string; role: Role; rights: Rights; consent: boolean;
+    applied?: boolean; count?: number; voice?: string | null; profile?: Profile;
+};
+// One entry per word: v is the version of the first voice (what plays), voices has every voice that recorded it.
+type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string }> }>;
 
 export const audioEnabled = (): boolean => AUDIO_API !== "";
 export const apiUrl = (path: string): string => `${AUDIO_API}${path}`;
@@ -55,11 +60,27 @@ export async function startSession(idToken: string): Promise<Session> {
 }
 
 /** Volunteer as a voice recorder (on) or withdraw (off). The admin sees the person in the people list only while this is on. */
-export async function setRecorder(on: boolean): Promise<Session | null> {
+export async function setRecorder(on: boolean, deleteRecordings = false): Promise<Session | null> {
     const s = getSession();
     if (!s) return null;
-    const res = await fetch(apiUrl("/recorder"), { method: on ? "POST" : "DELETE", headers: { Authorization: `Bearer ${s.token}` } });
+    const res = await fetch(apiUrl(on ? "/recorder" : `/recorder${deleteRecordings ? "?purge=1" : ""}`), {
+        method: on ? "POST" : "DELETE",
+        headers: { Authorization: `Bearer ${s.token}` },
+    });
     if (!res.ok) throw new Error("Could not change that. Please try again.");
+    return refreshSession();
+}
+
+/** Saves the optional public details of one's own voice (or clears them with null). */
+export async function setProfile(profile: Profile | null): Promise<Session | null> {
+    const s = getSession();
+    if (!s) return null;
+    const res = await fetch(apiUrl("/profile"), {
+        method: profile ? "POST" : "DELETE",
+        headers: { Authorization: `Bearer ${s.token}`, "Content-Type": "application/json" },
+        body: profile ? JSON.stringify(profile) : undefined,
+    });
+    if (!res.ok) throw new Error("Could not save your voice details. Please try again.");
     return refreshSession();
 }
 
@@ -74,7 +95,7 @@ export async function refreshSession(): Promise<Session | null> {
     }
     if (!res.ok) return s;
     const me = await res.json();
-    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count };
+    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count, voice: me.voice, profile: me.profile };
     saveSession(next);
     return next;
 }
@@ -130,17 +151,23 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
         const key = slot.dataset.audioKey!;
         const label = slot.dataset.audioLabel ?? key;
         const entry = manifest[key];
+        // Recorders work on their own voice only: a word counts as recorded for them when their own voice has it.
+        const mine = !!(session?.voice && entry?.voices?.[session.voice]);
         const nodes: HTMLElement[] = [];
         if (entry) {
-            const p = button("\u25B6", `Play ${label}`, "Play the native speaker");
+            const p = button("\u25B6", `Play ${label}`, "Play the speaker");
             p.addEventListener("click", () => play(key, entry.v));
             nodes.push(p);
         }
         // Recorder tools: only people with a right to record or to use files see them.
         if (rights.record || rights.files) {
-            const r = button(entry ? "\u270E" : "+", `${entry ? "Manage recording of" : "Record"} ${label}`, entry ? "Re-record, download, upload or delete" : "Record this");
+            const r = button(
+                mine ? "\u270E" : "+",
+                `${mine ? "Manage your recording of" : "Record your voice for"} ${label}`,
+                mine ? "Re-record, download, upload or delete your recording" : entry ? "Add your own voice" : "Record this",
+            );
             r.classList.add("audio-rec");
-            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", !!entry, async () => {
+            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", mine, async () => {
                 await loadManifest(true);
                 await refreshAudio(root);
             }));
@@ -233,7 +260,7 @@ export function openRecorder(key: string, label: string, detail: string, exists:
       </div>
       <section data-record-section hidden>
         <h3>Record</h3>
-        <p class="muted">Say it naturally, as you would to a learner. One word or phrase only.</p>
+        <p class="muted">Say it naturally, as you would to a learner. One word or phrase only. This is saved in your own voice and never replaces anyone else's recording.</p>
         <p><button type="button" data-rec class="audio-btn" style="min-width:8rem">Record</button>
            <span data-timer class="muted"></span></p>
         <audio controls hidden data-preview style="width:100%"></audio>
@@ -371,6 +398,10 @@ export function openRecorder(key: string, label: string, detail: string, exists:
         msg.textContent = "Saving...";
         const res = await authed(`/upload?k=${encodeURIComponent(key)}${edited ? "&mode=edited" : ""}`, { method: "POST", body, headers: { "Content-Type": type } });
         if (res.ok) {
+            // The first recording gives a person their voice code; remember it so their buttons are right at once.
+            const done = (await res.json().catch(() => ({}))) as { voice?: string };
+            const s = getSession();
+            if (s && done.voice) saveSession({ ...s, voice: done.voice });
             msg.textContent = "Saved. Thank you!";
             await onSaved();
             setTimeout(close, 700);
