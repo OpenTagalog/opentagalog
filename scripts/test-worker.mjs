@@ -249,6 +249,35 @@ r = await call("/people?email=newcomer@example.com", { method: "DELETE", token: 
 list = await (await call("/people", { token: admin.token })).json();
 ok(!list.people.some((p) => p.email === "newcomer@example.com"), "admin removes a person from the list");
 
+// ----- clear versions (slow, careful) of single words
+r = await call("/upload?k=dict-bahay&style=clear", { method: "POST", token: ana.token, body: flac(5100) });
+ok(r.status === 200 && (await r.json()).style === "clear", "a recorder adds a clear version next to their natural one");
+man = await (await call("/manifest")).json();
+ok(man["dict-bahay"].voices[anaMe.voice].c.v > 0 && man["dict-bahay"].voices[anaMe.voice].v > 0, "the manifest lists both versions for the voice");
+r = await call(`/audio?k=dict-bahay&voice=${anaMe.voice}&style=clear`);
+ok(r.status === 200 && (await r.arrayBuffer()).byteLength === 5100, "everyone can play the clear version");
+ok((await (await call(`/audio?k=dict-bahay&voice=${anaMe.voice}`)).arrayBuffer()).byteLength === 3100, "the natural version is still the default");
+ok((await call(`/audio?k=dict-bahay&style=clear`)).status === 200 && (await call(`/audio?k=dict-aso&voice=${anaMe.voice}&style=clear`)).status === 404, "without a voice the first clear version plays; a word without one is 404");
+r = await call("/upload?k=dict-nonatural&style=clear", { method: "POST", token: ana.token, body: flac() });
+ok(r.status === 409, "a clear version needs the natural version first");
+r = await call("/upload?k=line/some-dialogue%230&style=clear", { method: "POST", token: ana.token, body: flac() });
+ok(r.status === 400, "dialogue lines have no clear versions");
+r = await call("/upload?k=dict-bahay&style=loud", { method: "POST", token: ana.token, body: flac() });
+ok(r.status === 400, "unknown versions are refused");
+r = await call(`/upload?k=dict-bahay&voice=${anaMe.voice}&style=clear`, { method: "POST", token: speaker.token, body: flac() });
+ok(r.status === 403, "nobody can add a clear version to someone else's voice");
+r = await call("/download?k=dict-bahay&style=clear", { token: ana.token });
+ok(r.status === 200 && r.headers.get("Content-Disposition") === 'attachment; filename="dict-bahay-clear.flac"', "the clear version downloads under its own name");
+ok((await (await call("/me", { token: ana.token })).json()).clearCount === 1, "the count of clear versions is kept");
+r = await call("/audio?k=dict-bahay&style=clear", { method: "DELETE", token: ana.token });
+man = await (await call("/manifest")).json();
+ok(r.status === 200 && !man["dict-bahay"].voices[anaMe.voice].c && man["dict-bahay"].voices[anaMe.voice].v > 0, "deleting the clear version keeps the natural one");
+await call("/upload?k=dict-cascade", { method: "POST", token: ana.token, body: flac() });
+await call("/upload?k=dict-cascade&style=clear", { method: "POST", token: ana.token, body: flac() });
+await call("/audio?k=dict-cascade", { method: "DELETE", token: ana.token });
+ok((await call(`/audio?k=dict-cascade&voice=${anaMe.voice}&style=clear`)).status === 404 && !(await (await call("/manifest")).json())["dict-cascade"], "deleting the natural version takes the clear one with it");
+await call("/upload?k=dict-bahay&style=clear", { method: "POST", token: ana.token, body: flac(5200) });
+
 // ----- admin sees every voice and can remove one person's recordings entirely
 list = await (await call("/people", { token: admin.token })).json();
 const orphan = list.voices.find((v) => v.voice === spk.voice);
@@ -261,7 +290,7 @@ r = await call(`/voices?voice=${anaMe.voice}`, { method: "DELETE", token: admin.
 const purged = await r.json();
 man = await (await call("/manifest")).json();
 ok(purged.deleted === 2 && !man["dict-bahay"] && Object.keys(man["dict-aso"].voices).length === 1, "purging a voice removes all its recordings and nothing else");
-ok((await call(`/audio?k=dict-bahay&voice=${anaMe.voice}`)).status === 404, "the purged recordings are really gone");
+ok((await call(`/audio?k=dict-bahay&voice=${anaMe.voice}`)).status === 404 && (await call(`/audio?k=dict-bahay&voice=${anaMe.voice}&style=clear`)).status === 404, "the purged recordings, clear versions included, are really gone");
 r = await call(`/audio?k=dict-aso&voice=${spk.voice}`, { method: "DELETE", token: admin.token });
 ok(r.status === 200 && !(await (await call("/manifest")).json())["dict-aso"], "the admin can delete any single recording");
 

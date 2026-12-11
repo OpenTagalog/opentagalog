@@ -52,7 +52,8 @@ const todo = [
       <p>
         <label for="show">Show</label>
         <select id="show" style="min-height:2.5rem">
-          <option value="todo">Still to record</option>
+          <option value="todo">Still to record (natural)</option>
+          <option value="clear">Still to record (clear versions of words)</option>
           <option value="all">Everything</option>
         </select>
         <label for="from" style="margin-left:1rem">From</label>
@@ -112,7 +113,7 @@ const todo = [
 <script>
   import {
     audioEnabled, authed, canRecord, loadManifest, refreshAudio, refreshSession,
-    renderGoogleButton, rightsOf, saveSession, type Session,
+    getSession, renderGoogleButton, rightsOf, saveSession, type Session,
   } from "../scripts/audio";
 
   type Item = { key: string; label: string; detail: string; group: string };
@@ -129,12 +130,26 @@ const todo = [
 
   async function renderList() {
     const manifest = await loadManifest();
-    const showAll = $<HTMLSelectElement>("show").value === "all";
+    const mode = $<HTMLSelectElement>("show").value;
+    const showAll = mode === "all";
     const course = $<HTMLSelectElement>("from").value === "course";
     const pool = todo.filter((i) => (course ? i.group === "course" : true));
-    const done = pool.filter((i) => manifest[i.key]).length;
-    $("progress").textContent = `${done} of ${pool.length} recorded.`;
-    const rows = pool.filter((i) => showAll || !manifest[i.key]);
+    // Everyone records in their own voice, so "recorded" means recorded in your voice.
+    const voice = getSession()?.voice;
+    const mine = (key: string) => (voice ? manifest[key]?.voices?.[voice] : undefined);
+    const isWord = (i: Item) => !i.key.startsWith("line/") && !/\s/.test(i.label.trim());
+    let rows: Item[];
+    if (mode === "clear") {
+      // Clear versions are for single words, and need your natural version first.
+      const words = pool.filter(isWord);
+      const done = words.filter((i) => mine(i.key)?.c).length;
+      $("progress").textContent = `${done} of ${words.length} words have your clear version.`;
+      rows = words.filter((i) => mine(i.key) && !mine(i.key)!.c);
+    } else {
+      const done = pool.filter((i) => mine(i.key)).length;
+      $("progress").textContent = `${done} of ${pool.length} recorded in your voice.`;
+      rows = pool.filter((i) => showAll || !mine(i.key));
+    }
     const list = $("list");
     list.replaceChildren(
       ...(rows.length === 0
@@ -191,8 +206,8 @@ const todo = [
   }
 
   type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
-  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile };
-  type VoiceRow = { voice: string; profile: Profile; count: number; owner: string | null };
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile; clearCount?: number };
+  type VoiceRow = { voice: string; profile: Profile; count: number; clearCount?: number; owner: string | null };
 
   const TONGUES: Record<string, string> = {
     "manila-ncr": "Manila (NCR)", batangas: "Batangas", cavite: "Cavite", "laguna-quezon": "Laguna / Quezon", bulacan: "Bulacan",
@@ -295,7 +310,7 @@ const todo = [
               wipe.addEventListener("click", () => void purge(p.voice!, p.email, p.count ?? 0));
               last.append(" ", wipe);
             }
-            tr.append(who, ...boxes, el("td", String(p.count ?? 0)), el("td", p.consentAt ? when(p.consentAt) : "not yet"), el("td", when(p.lastAt)), last);
+            tr.append(who, ...boxes, el("td", `${p.count ?? 0}${p.clearCount ? ` (${p.clearCount} clear)` : ""}`), el("td", p.consentAt ? when(p.consentAt) : "not yet"), el("td", when(p.lastAt)), last);
             return tr;
           })),
     );
@@ -313,7 +328,7 @@ const todo = [
             wipe.addEventListener("click", () => void purge(v.voice, `voice ${v.voice}`, v.count));
             const last = el("td");
             last.append(wipe);
-            tr.append(el("td", v.voice), el("td", describe(v.profile)), el("td", v.owner ?? "no longer on the list"), el("td", String(v.count)), last);
+            tr.append(el("td", v.voice), el("td", describe(v.profile)), el("td", v.owner ?? "no longer on the list"), el("td", `${v.count}${v.clearCount ? ` (${v.clearCount} clear)` : ""}`), last);
             return tr;
           })),
     );

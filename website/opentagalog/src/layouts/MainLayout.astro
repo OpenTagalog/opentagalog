@@ -179,11 +179,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         let badge: string | null = null;
         if (admin) {
           badge = ICON.key;
-          setStatus(ICON.key, `Admin: every right. Your recordings: ${s?.count ?? 0}.`);
+          setStatus(ICON.key, `Admin: every right. Your recordings: ${s?.count ?? 0}${s?.clearCount ? `, ${s.clearCount} with a clear version` : ""}.`);
         } else if (s?.role === "native") {
           badge = ICON.mic;
           const can = [r.record && "record", r.files && "download and upload files", r.delete && "delete recordings"].filter(Boolean).join(", ");
-          setStatus(ICON.mic, `Voice recorder. You can: ${can}. Your recordings: ${s.count ?? 0}.`);
+          setStatus(ICON.mic, `Voice recorder. You can: ${can}. Your recordings: ${s.count ?? 0}${s.clearCount ? `, ${s.clearCount} with a clear version` : ""}.`);
         } else if (s?.applied) {
           badge = ICON.waiting;
           setStatus(ICON.waiting, "Voice recorder: waiting for the admin to give you rights.");
