@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Clear versions of single words: each voice can add a second recording per word, slow and careful with the stressed syllable clearly stronger (optional; needs the natural version first). Words with one get a second, hollow-triangle play button that uses the same voice as the natural one when possible. The recorder window has a Natural/Clear choice, the Recorders to-do list has a list of clear versions still to record, and counts show clear versions. Dialogue lines have none
+- Developer setting PUBLIC_AUDIO_API points a local build at a local copy of the service
+
 - Added draft A1 lesson "Yes and No" (Unit 1, lesson 004): oo, opo, hindi, ba questions, hindi ko alam, hindi kita maintindihan. Phrases from the owner's word list; stress of the longer phrases needs native review
 
 - Help map: the area where Tagalog is the mother tongue is now orange (with its dashed edge kept, so it is not shown by colour alone) and has a colour key

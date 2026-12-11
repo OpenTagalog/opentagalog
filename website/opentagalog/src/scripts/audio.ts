@@ -18,10 +18,10 @@ export type Role = "admin" | "native" | "none";
 export type Rights = { record: boolean; files: boolean; delete: boolean; admin: boolean };
 export type Session = {
     token: string; email: string; role: Role; rights: Rights; consent: boolean;
-    applied?: boolean; count?: number; voice?: string | null; profile?: Profile;
+    applied?: boolean; count?: number; clearCount?: number; voice?: string | null; profile?: Profile;
 };
 // One entry per word: v is the version of the first voice (what plays), voices has every voice that recorded it.
-type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string }> }>;
+type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string; c?: { v: number; f: string } }> }>;
 
 export const audioEnabled = (): boolean => AUDIO_API !== "";
 export const apiUrl = (path: string): string => `${AUDIO_API}${path}`;
@@ -98,7 +98,7 @@ export async function refreshSession(): Promise<Session | null> {
     }
     if (!res.ok) return s;
     const me = await res.json();
-    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count, voice: me.voice, profile: me.profile };
+    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count, clearCount: me.clearCount, voice: me.voice, profile: me.profile };
     saveSession(next);
     return next;
 }
@@ -124,9 +124,9 @@ export function loadManifest(force = false): Promise<Manifest> {
 // ------------------------------------------------------------------ playback
 
 let playing: HTMLAudioElement | null = null;
-export function play(key: string, v: number, voice?: string) {
+export function play(key: string, v: number, voice?: string, clear = false) {
     playing?.pause();
-    playing = new Audio(`${apiUrl("/audio")}?k=${encodeURIComponent(key)}${voice ? `&voice=${voice}` : ""}&v=${v}`);
+    playing = new Audio(`${apiUrl("/audio")}?k=${encodeURIComponent(key)}${voice ? `&voice=${voice}` : ""}${clear ? "&style=clear" : ""}&v=${v}`);
     void playing.play();
 }
 
@@ -174,6 +174,27 @@ async function pickFor(key: string, entry: Manifest[string]): Promise<{ v: numbe
     return { v: entry.voices![voice].v, voice };
 }
 
+/** The clear (slow, careful) version: from the voice just heard if it has one, else from another voice that does. */
+async function pickClearFor(key: string, entry: Manifest[string]): Promise<{ v: number; voice: string } | null> {
+    const withClear = Object.keys(entry.voices ?? {}).filter((id) => entry.voices![id].c);
+    if (withClear.length === 0) return null;
+    let voice = lastHeard.get(key);
+    if (!voice || !withClear.includes(voice)) {
+        if (withClear.length === 1) voice = withClear[0];
+        else {
+            const infos = await voiceInfos();
+            voice = chooseVoice(withClear, loadPref(), infos, Math.random) ?? withClear[0];
+        }
+    }
+    return { v: entry.voices![voice].c!.v, voice };
+}
+
+/** Only individual words have clear versions, never phrases or dialogue lines. */
+const isSingleWord = (key: string, label: string): boolean => !key.startsWith("line/") && label.trim() !== "" && !/\s/.test(label.trim());
+
+const CLEAR_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 3l9 5-9 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
 // ------------------------------------------------------------------ slots
 
 function button(text: string, label: string, title: string): HTMLButtonElement {
@@ -208,6 +229,16 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
                 play(key, choice.v, choice.voice);
             });
             nodes.push(p);
+            // The second button: the same word said clearly, slowly and carefully (only where someone recorded it).
+            if (Object.values(entry.voices ?? {}).some((x) => x.c)) {
+                const c = button("", `Play the clear version of ${label}`, "Clear, slow and careful version");
+                c.innerHTML = CLEAR_ICON;
+                c.addEventListener("click", async () => {
+                    const choice = await pickClearFor(key, entry);
+                    if (choice) play(key, choice.v, choice.voice, true);
+                });
+                nodes.push(c);
+            }
         }
         // Recorder tools: only people with a right to record or to use files see them.
         if (rights.record || rights.files) {
@@ -217,7 +248,9 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
                 mine ? "Re-record, download, upload or delete your recording" : entry ? "Add your own voice" : "Record this",
             );
             r.classList.add("audio-rec");
-            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", mine, async () => {
+            const mineEntry = session?.voice ? entry?.voices?.[session.voice] : undefined;
+            const state = { natural: mine, clear: !!mineEntry?.c, word: isSingleWord(key, label) };
+            r.addEventListener("click", () => openRecorder(key, label, slot.dataset.audioDetail ?? "", state, async () => {
                 await loadManifest(true);
                 await refreshAudio(root);
             }));
@@ -297,7 +330,9 @@ async function checkFile(file: File): Promise<string | null> {
     return null;
 }
 
-export function openRecorder(key: string, label: string, detail: string, exists: boolean, onSaved: () => void | Promise<void>): void {
+export type RecorderState = { natural: boolean; clear: boolean; word: boolean };
+
+export function openRecorder(key: string, label: string, detail: string, state: RecorderState, onSaved: () => void | Promise<void>): void {
     const rights = rightsOf(getSession());
     const dialog = document.createElement("dialog");
     dialog.style.cssText = "max-width:min(34rem,94vw);border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--fg);padding:1.25rem";
@@ -308,9 +343,14 @@ export function openRecorder(key: string, label: string, detail: string, exists:
         <p class="muted" data-terms></p>
         <label><input type="checkbox" data-agree /> I agree</label>
       </div>
+      <fieldset data-style-box hidden style="border:1px solid var(--border);border-radius:8px;margin:0 0 0.75rem">
+        <legend>Which version?</legend>
+        <label style="display:block"><input type="radio" name="style" value="natural" checked /> <strong>Natural</strong>: say it the way you really say it</label>
+        <label style="display:block"><input type="radio" name="style" value="clear" /> <strong>Clear</strong>: slow and careful, the stressed syllable clearly stronger, still a believable pronunciation (not exaggerated)</label>
+      </fieldset>
       <section data-record-section hidden>
         <h3>Record</h3>
-        <p class="muted">Say it naturally, as you would to a learner. One word or phrase only. This is saved in your own voice and never replaces anyone else's recording.</p>
+        <p class="muted" data-record-note>Say it naturally, as you would to a learner. One word or phrase only. This is saved in your own voice and never replaces anyone else's recording.</p>
         <p><button type="button" data-rec class="audio-btn" style="min-width:8rem">Record</button>
            <span data-timer class="muted"></span></p>
         <audio controls hidden data-preview style="width:100%"></audio>
@@ -354,18 +394,38 @@ export function openRecorder(key: string, label: string, detail: string, exists:
 
     q("[data-record-section]").hidden = !rights.record;
     q("[data-files-section]").hidden = !rights.files;
-    q("[data-download]").hidden = !(rights.files && exists);
-    q("[data-delete-section]").hidden = !(rights.delete && exists);
+    // Which version is being worked on. Only single words have a clear version.
+    let style: "natural" | "clear" = "natural";
+    const exists = () => state[style];
+    const applyStyle = () => {
+        q("[data-download]").hidden = !(rights.files && exists());
+        q("[data-delete-section]").hidden = !(rights.delete && exists());
+        q("[data-record-note]").textContent =
+            style === "clear"
+                ? "Say it slowly and carefully, with the stressed syllable clearly stronger, as you would to someone learning. It must still sound like real Tagalog, not a caricature. This is saved in your own voice."
+                : "Say it naturally, as you would to a learner. One word or phrase only. This is saved in your own voice and never replaces anyone else's recording.";
+        const blocked = style === "clear" && !state.natural;
+        if (blocked) msg.textContent = "Record the natural version first, then add the clear version.";
+        rec.disabled = blocked || !allowed();
+        fileInput.disabled = blocked || !allowed();
+    };
+    q("[data-style-box]").hidden = !state.word;
+    dialog.querySelectorAll<HTMLInputElement>('input[name="style"]').forEach((r) =>
+        r.addEventListener("change", () => {
+            style = r.value as "natural" | "clear";
+            flacBlob = null;
+            preview.hidden = true;
+            save.hidden = true;
+            msg.textContent = "";
+            applyStyle();
+        }),
+    );
 
     const needsConsent = !getSession()?.consent;
     const allowed = () => !needsConsent || agree.checked;
     consent.hidden = !needsConsent;
-    rec.disabled = needsConsent;
-    fileInput.disabled = needsConsent;
-    agree.addEventListener("change", () => {
-        rec.disabled = !allowed();
-        fileInput.disabled = !allowed();
-    });
+    agree.addEventListener("change", applyStyle);
+    applyStyle();
 
     const cleanup = () => {
         clearInterval(tick);
@@ -446,12 +506,13 @@ export function openRecorder(key: string, label: string, detail: string, exists:
     async function upload(body: Blob, type: string, edited: boolean, button: HTMLButtonElement) {
         button.disabled = true;
         msg.textContent = "Saving...";
-        const res = await authed(`/upload?k=${encodeURIComponent(key)}${edited ? "&mode=edited" : ""}`, { method: "POST", body, headers: { "Content-Type": type } });
+        const res = await authed(`/upload?k=${encodeURIComponent(key)}${edited ? "&mode=edited" : ""}${style === "clear" ? "&style=clear" : ""}`, { method: "POST", body, headers: { "Content-Type": type } });
         if (res.ok) {
             // The first recording gives a person their voice code; remember it so their buttons are right at once.
             const done = (await res.json().catch(() => ({}))) as { voice?: string };
             const s = getSession();
             if (s && done.voice) saveSession({ ...s, voice: done.voice });
+            state[style] = true;
             msg.textContent = "Saved. Thank you!";
             await onSaved();
             setTimeout(close, 700);
@@ -465,12 +526,12 @@ export function openRecorder(key: string, label: string, detail: string, exists:
     // ----- files: download for editing, upload an edited file
     q("[data-download]").addEventListener("click", async () => {
         msg.textContent = "Preparing the file...";
-        const res = await authed(`/download?k=${encodeURIComponent(key)}`);
+        const res = await authed(`/download?k=${encodeURIComponent(key)}${style === "clear" ? "&style=clear" : ""}`);
         if (!res.ok) {
             msg.textContent = failText(res.status);
             return;
         }
-        const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `${key.replace(/[^a-z0-9._-]+/gi, "_")}.flac`;
+        const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `${key.replace(/[^a-z0-9._-]+/gi, "_")}${style === "clear" ? "-clear" : ""}.flac`;
         const url = URL.createObjectURL(await res.blob());
         const a = document.createElement("a");
         a.href = url;
@@ -507,9 +568,11 @@ export function openRecorder(key: string, label: string, detail: string, exists:
 
     // ----- delete
     q("[data-delete]").addEventListener("click", async () => {
-        if (!confirm(`Delete the recording of "${label}"? This cannot be undone.`)) return;
-        const res = await authed(`/audio?k=${encodeURIComponent(key)}`, { method: "DELETE" });
+        if (!confirm(style === "clear" ? `Delete your clear version of "${label}"? This cannot be undone.` : `Delete your recording of "${label}"${state.clear ? ", including your clear version" : ""}? This cannot be undone.`)) return;
+        const res = await authed(`/audio?k=${encodeURIComponent(key)}${style === "clear" ? "&style=clear" : ""}`, { method: "DELETE" });
         if (res.ok) {
+            state[style] = false;
+            if (style === "natural") state.clear = false;
             msg.textContent = "Deleted.";
             await onSaved();
             setTimeout(close, 500);

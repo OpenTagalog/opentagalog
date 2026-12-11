@@ -124,8 +124,11 @@ const putManifest = (env, manifest) => env.AUDIO.put("manifest", JSON.stringify(
 const getVoices = async (env) => (await env.AUDIO.get("voices", "json")) ?? {};
 const putVoices = (env, voices) => env.AUDIO.put("voices", JSON.stringify(voices));
 
-const audioKey = (key, vid) => `a:${key}|${vid}`;
+// A voice has one natural recording of a word and, for single words, an optional clear one (slow, careful speech).
+const STYLES = ["natural", "clear"];
+const audioKey = (key, vid, style = "natural") => (style === "clear" ? `a:${key}|${vid}|clear` : `a:${key}|${vid}`);
 const countFor = (manifest, vid) => (vid ? Object.values(manifest).filter((e) => e.voices?.[vid]).length : 0);
+const clearCountFor = (manifest, vid) => (vid ? Object.values(manifest).filter((e) => e.voices?.[vid]?.c).length : 0);
 
 /** The manifest entry also carries the first voice's version at the top level, so older pages keep working. */
 function settle(manifest, key) {
@@ -173,6 +176,7 @@ async function purgeVoice(env, vid) {
     for (const key of Object.keys(manifest)) {
         if (!manifest[key].voices?.[vid]) continue;
         await env.AUDIO.delete(audioKey(key, vid));
+        if (manifest[key].voices[vid].c) await env.AUDIO.delete(audioKey(key, vid, "clear"));
         delete manifest[key].voices[vid];
         settle(manifest, key);
         n++;
@@ -231,6 +235,7 @@ async function summaryFor(env, me) {
         voice: vid,
         profile: vid ? (voices[vid] ?? {}) : {},
         count: countFor(manifest, vid),
+        clearCount: clearCountFor(manifest, vid),
     };
 }
 
@@ -324,6 +329,8 @@ async function route(request, env) {
     const badKey = !key || !KEY_PATTERN.test(key);
     const voiceParam = url.searchParams.get("voice");
     const badVoice = voiceParam !== null && !VOICE_PATTERN.test(voiceParam);
+    const style = url.searchParams.get("style") ?? "natural";
+    const badStyle = !STYLES.includes(style);
 
     if (path === "/" && method === "GET") return json({ service: "opentagalog-audio", ok: true, feedback: feedbackOn(env) });
 
@@ -335,10 +342,11 @@ async function route(request, env) {
         return json(await getVoices(env), 200, { "Cache-Control": "public, max-age=30" });
     }
     if (path === "/audio" && method === "GET") {
-        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
         const manifest = await getManifest(env);
-        const vid = voiceParam ?? Object.keys(manifest[key]?.voices ?? {})[0];
-        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid), "arrayBuffer") : null;
+        const have = Object.entries(manifest[key]?.voices ?? {}).filter(([, x]) => (style === "clear" ? x.c : true)).map(([id]) => id);
+        const vid = voiceParam ?? have[0];
+        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid, style), "arrayBuffer") : null;
         if (!bytes) return json({ error: "Not found" }, 404);
         // The page asks for ?v=<version>, so a new recording gets a new URL and old ones can be cached for long.
         return new Response(bytes, { headers: { "Content-Type": MIME[sniff(bytes)] ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable" } });
@@ -419,33 +427,38 @@ async function route(request, env) {
         if (edited ? !me.rights.files : !(me.rights.record || me.rights.files)) return json({ error: "Not allowed" }, 403);
         // The recording terms are for people who record. The admin repairing someone else's file does not need them.
         if (!me.consent && !(isAdmin && edited)) return json({ error: "Please accept the recording terms first" }, 403);
-        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
+        if (style === "clear" && key.startsWith("line/")) return json({ error: "Clear versions are for single words only" }, 400);
         if (voiceParam && voiceParam !== ownVoice && !(isAdmin && edited)) return json({ error: "You can only change your own voice" }, 403);
         const bytes = await request.arrayBuffer();
         if (bytes.byteLength > MAX_BYTES) return json({ error: "Recording too large" }, 413);
         const format = sniff(bytes);
         if (!format) return json({ error: "Recording must be a FLAC or WAV file" }, 415);
         const vid = await targetVoice(true);
-        await env.AUDIO.put(audioKey(key, vid), bytes);
         const manifest = await getManifest(env);
         const v = Date.now();
-        manifest[key] = { ...(manifest[key] ?? {}), voices: { ...(manifest[key]?.voices ?? {}), [vid]: { v, f: format } } };
+        const mine = manifest[key]?.voices?.[vid];
+        // A clear version only makes sense next to a natural one, and only for single words (the page decides which).
+        if (style === "clear" && !mine) return json({ error: "Record the natural version first" }, 409);
+        await env.AUDIO.put(audioKey(key, vid, style), bytes);
+        const voiceEntry = style === "clear" ? { ...mine, c: { v, f: format } } : { v, f: format, ...(mine?.c ? { c: mine.c } : {}) };
+        manifest[key] = { ...(manifest[key] ?? {}), voices: { ...(manifest[key]?.voices ?? {}), [vid]: voiceEntry } };
         settle(manifest, key);
         await putManifest(env, manifest);
-        return json({ ok: true, v, format, voice: vid });
+        return json({ ok: true, v, format, voice: vid, style });
     }
 
     if (path === "/download" && method === "GET") {
         if (!me.rights.files) return json({ error: "Not allowed" }, 403);
-        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
         if (voiceParam && voiceParam !== ownVoice && !isAdmin) return json({ error: "You can only download your own voice" }, 403);
         const manifest = await getManifest(env);
         // The admin without a recording of their own gets the first voice.
         const vid = voiceParam ?? (ownVoice && manifest[key]?.voices?.[ownVoice] ? ownVoice : isAdmin ? Object.keys(manifest[key]?.voices ?? {})[0] : null);
-        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid), "arrayBuffer") : null;
+        const bytes = vid ? await env.AUDIO.get(audioKey(key, vid, style), "arrayBuffer") : null;
         if (!bytes) return json({ error: "Not found" }, 404);
         const format = sniff(bytes) ?? "bin";
-        const name = key.replace(/[^a-z0-9._-]+/gi, "_");
+        const name = key.replace(/[^a-z0-9._-]+/gi, "_") + (style === "clear" ? "-clear" : "");
         return new Response(bytes, {
             headers: { "Content-Type": MIME[format] ?? "application/octet-stream", "Content-Disposition": `attachment; filename="${name}.${format}"`, "Cache-Control": "no-store" },
         });
@@ -453,14 +466,23 @@ async function route(request, env) {
 
     if (path === "/audio" && method === "DELETE") {
         if (!me.rights.delete) return json({ error: "Not allowed" }, 403);
-        if (badKey || badVoice) return json({ error: "Bad key" }, 400);
+        if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
         if (voiceParam && voiceParam !== ownVoice && !isAdmin) return json({ error: "You can only delete your own recordings" }, 403);
         const vid = await targetVoice(false);
         const manifest = await getManifest(env);
-        if (!vid || !manifest[key]?.voices?.[vid]) return json({ error: "Not found" }, 404);
-        await env.AUDIO.delete(audioKey(key, vid));
-        delete manifest[key].voices[vid];
-        settle(manifest, key);
+        const mine = vid ? manifest[key]?.voices?.[vid] : null;
+        if (!mine || (style === "clear" && !mine.c)) return json({ error: "Not found" }, 404);
+        if (style === "clear") {
+            // Only the clear version goes.
+            await env.AUDIO.delete(audioKey(key, vid, "clear"));
+            delete mine.c;
+        } else {
+            // Deleting the natural version takes the clear one with it.
+            await env.AUDIO.delete(audioKey(key, vid));
+            if (mine.c) await env.AUDIO.delete(audioKey(key, vid, "clear"));
+            delete manifest[key].voices[vid];
+            settle(manifest, key);
+        }
         await putManifest(env, manifest);
         return json({ ok: true });
     }
@@ -477,9 +499,9 @@ async function route(request, env) {
             recordings: Object.keys(manifest).length,
             people: Object.entries(me.people)
                 .filter(([email]) => email !== adminEmail)
-                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countFor(manifest, p.voice), profile: p.voice ? (voices[p.voice] ?? {}) : {} })),
+                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countFor(manifest, p.voice), clearCount: clearCountFor(manifest, p.voice), profile: p.voice ? (voices[p.voice] ?? {}) : {} })),
             // Every voice, including ones whose owner has withdrawn (owner is then null).
-            voices: Object.keys(voices).map((vid) => ({ voice: vid, profile: voices[vid], count: countFor(manifest, vid), owner: owners[vid] === adminEmail ? "admin" : (owners[vid] ?? null) })),
+            voices: Object.keys(voices).map((vid) => ({ voice: vid, profile: voices[vid], count: countFor(manifest, vid), clearCount: clearCountFor(manifest, vid), owner: owners[vid] === adminEmail ? "admin" : (owners[vid] ?? null) })),
         });
     }
     if (path === "/voices" && method === "DELETE") {

@@ -8,4 +8,5 @@ export const GOOGLE_CLIENT_ID = "652863934459-jokkigd94br6pojfcct5escr4humof4l.a
 // Native speaker recordings: the address of the audio service (the Worker in /worker).
 // Leave empty to switch the feature off: no play buttons appear and nobody can record.
 // See docs/native-audio-plan.md and worker/README.md.
-export const AUDIO_API = "https://opentagalog-audio.opentagalog-audio.workers.dev";
+// PUBLIC_AUDIO_API lets a developer point a local build at a local copy of the service (wrangler dev).
+export const AUDIO_API: string = import.meta.env.PUBLIC_AUDIO_API ?? "https://opentagalog-audio.opentagalog-audio.workers.dev";
