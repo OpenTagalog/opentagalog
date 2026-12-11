@@ -3,6 +3,7 @@
 // No server of ours is involved; the browser talks to Google directly.
 import { load, save, migrate, mergeProgress, type Progress } from "./progress";
 import { GOOGLE_CLIENT_ID } from "../lib/config";
+import { loadPref, savePref } from "./voice-store";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const FILE_NAME = "opentagalog-progress.json";
@@ -97,8 +98,12 @@ export async function syncNow(): Promise<string> {
             /* corrupt remote file: it will be replaced by the merged result */
         }
     }
-    const merged = remote ? mergeProgress(load(), remote) : load();
+    // The listening preference travels in the same file; whichever device changed it last wins.
+    const local = load();
+    local.settings = { voice: loadPref() };
+    const merged = remote ? mergeProgress(local, remote) : local;
     save(merged);
+    if (merged.settings?.voice) savePref(merged.settings.voice);
     const body = JSON.stringify(merged);
     if (id) {
         await call(`${UPLOAD}/files/${id}?uploadType=media`, {

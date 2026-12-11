@@ -72,4 +72,15 @@ P.renameCard("old:two", "dict-two");
 rc = P.load().cards;
 ok(rc["dict-two"].box === 0 && !rc["old:two"], "renameCard keeps existing progress on the new id and drops the old one");
 
+// listening preference travels in the synced file; the newest change wins
+{
+    const base = { version: 2, lessons: {}, cards: {}, activity: {} };
+    const a = { ...base, settings: { voice: { mode: "auto", at: 5 } } };
+    const b = { ...base, settings: { voice: { mode: "mixed", at: 9 } } };
+    ok(P.mergeProgress(a, b).settings.voice.mode === "mixed" && P.mergeProgress(b, a).settings.voice.mode === "mixed", "the newer listening preference wins in a merge, whichever side it is on");
+    ok(P.mergeProgress(base, base).settings === undefined, "no preference stays no preference");
+    ok(P.mergeProgress(base, b).settings.voice.mode === "mixed", "a preference from one side only is kept");
+    ok(P.migrate({ version: 2, lessons: {}, settings: { voice: { mode: "mixed", at: 1 } } }).settings.voice.mode === "mixed", "a synced file keeps its preference when read");
+}
+
 process.exit(fails ? 1 : 0);

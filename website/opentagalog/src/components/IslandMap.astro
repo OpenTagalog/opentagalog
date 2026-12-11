@@ -4,6 +4,7 @@ import { GROUP_NAMES } from "../lib/ph-languages";
 const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
 ---
 <div class="island-map" id="island-map">
+  <div class="map-col">
   <svg viewBox={`0 0 ${islands.width} ${islands.height}`} role="group" aria-label="Map of the Philippines in three island groups. Choose one to see its languages.">
     {groups.map((g) => (
       <path
@@ -16,10 +17,13 @@ const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
         aria-label={GROUP_NAMES[g]}
       ></path>
     ))}
+    <path class="tagalog-area" id="tagalog-area" d={islands.tagalog} aria-hidden="true"></path>
     {groups.map((g) => (
       <text class="isl-label" x={islands.labels[g].x} y={islands.labels[g].y} text-anchor="middle" aria-hidden="true">{GROUP_NAMES[g]}</text>
     ))}
   </svg>
+  <label class="map-legend"><input type="checkbox" id="tagalog-toggle" checked /> Show the area where Tagalog is the mother tongue (dashed outline, draft)</label>
+  </div>
   <div class="island-info" id="island-info" role="status" aria-live="polite">
     <p class="muted">Hover over an island group, then click or tap it to see which languages, and so which accents, you can expect there.</p>
   </div>
@@ -30,6 +34,10 @@ const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
   const root = document.getElementById("island-map")!;
   const info = document.getElementById("island-info")!;
   const paths = [...root.querySelectorAll<SVGPathElement>(".isl")];
+  const area = document.getElementById("tagalog-area")!;
+  document.getElementById("tagalog-toggle")!.addEventListener("change", (e) => {
+    area.style.display = (e.target as HTMLInputElement).checked ? "" : "none";
+  });
 
   function list(title: string, items: string[]) {
     const wrap = document.createDocumentFragment();
@@ -73,13 +81,15 @@ const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
 
 <style is:global>
   .island-map { display: grid; gap: 1rem; grid-template-columns: minmax(10rem, 16rem) 1fr; align-items: start; margin: 1rem 0; }
-  @media (max-width: 36rem) { .island-map { grid-template-columns: 1fr; } .island-map svg { max-width: 14rem; margin: 0 auto; } }
+  @media (max-width: 36rem) { .island-map { grid-template-columns: 1fr; } .island-map svg { max-width: 14rem; margin: 0 auto; display: block; } }
   .island-map svg { width: 100%; height: auto; }
   .island-map .isl { fill: var(--surface); stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill 0.15s; }
   .island-map .isl:hover { fill: color-mix(in srgb, var(--accent) 25%, var(--surface)); }
   .island-map .isl:focus { outline: none; }
   .island-map .isl:focus-visible { stroke: var(--accent); stroke-width: 3; }
   .island-map .isl[aria-pressed="true"] { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); stroke: var(--accent); stroke-width: 2; }
+  .island-map .tagalog-area { fill: none; stroke: var(--fg); stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }
+  .island-map .map-legend { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; margin-top: 0.5rem; cursor: pointer; }
   .island-map .isl-label { fill: var(--fg); font-size: 26px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
   .island-info h3 { margin-top: 0; }
   .island-info h4 { margin-bottom: 0.25rem; }

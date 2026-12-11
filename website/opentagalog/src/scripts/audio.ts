@@ -4,6 +4,10 @@
 // A page marks a spot with <span class="audio-slot" data-audio-key="..." data-audio-label="...">.
 // refreshAudio() fills each spot with the right buttons for the current visitor.
 import { AUDIO_API, GOOGLE_CLIENT_ID } from "../lib/config";
+import { assignAuto, chooseVoice, type VoiceInfo } from "../lib/voice-pref";
+import type { Profile } from "../lib/voice-labels";
+import { loadPref, savePref } from "./voice-store";
+export type { Profile };
 
 const SESSION_KEY = "opentagalog.recorder.v1";
 const SAMPLE_RATE = 44100; // mono, 16 bit, stored as FLAC (compressed, lossless)
@@ -12,7 +16,6 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 export type Role = "admin" | "native" | "none";
 export type Rights = { record: boolean; files: boolean; delete: boolean; admin: boolean };
-export type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
 export type Session = {
     token: string; email: string; role: Role; rights: Rights; consent: boolean;
     applied?: boolean; count?: number; voice?: string | null; profile?: Profile;
@@ -121,10 +124,54 @@ export function loadManifest(force = false): Promise<Manifest> {
 // ------------------------------------------------------------------ playback
 
 let playing: HTMLAudioElement | null = null;
-function play(key: string, v: number) {
+export function play(key: string, v: number, voice?: string) {
     playing?.pause();
-    playing = new Audio(`${apiUrl("/audio")}?k=${encodeURIComponent(key)}&v=${v}`);
+    playing = new Audio(`${apiUrl("/audio")}?k=${encodeURIComponent(key)}${voice ? `&voice=${voice}` : ""}&v=${v}`);
     void playing.play();
+}
+
+// ------------------------------------------------------------------ which voice a learner hears
+
+let profilesPromise: Promise<Record<string, Profile>> | null = null;
+/** Public voice details (never an email), keyed by voice code. */
+export function loadProfiles(): Promise<Record<string, Profile>> {
+    profilesPromise ??= fetch(apiUrl("/voices"))
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}));
+    return profilesPromise;
+}
+
+/** Every voice with its details and how many words it has recorded. */
+export async function voiceInfos(): Promise<Record<string, VoiceInfo>> {
+    const [profiles, manifest] = await Promise.all([loadProfiles(), loadManifest()]);
+    const infos: Record<string, VoiceInfo> = {};
+    for (const id of Object.keys(profiles)) infos[id] = { profile: profiles[id], count: 0 };
+    for (const entry of Object.values(manifest)) {
+        for (const id of Object.keys(entry.voices ?? {})) {
+            infos[id] ??= { profile: {}, count: 0 };
+            infos[id].count++;
+        }
+    }
+    return infos;
+}
+
+const lastHeard = new Map<string, string>();
+/** The voice and version to play for one word, following the learner's preference (a preference only: gaps fall back). */
+async function pickFor(key: string, entry: Manifest[string]): Promise<{ v: number; voice?: string }> {
+    const available = Object.keys(entry.voices ?? {});
+    if (available.length <= 1) return { v: entry.v, voice: available[0] }; // nothing to choose from
+    const infos = await voiceInfos();
+    let pref = loadPref();
+    const withRecordings = Object.keys(infos).filter((id) => infos[id].count > 0);
+    const assigned = assignAuto(pref, withRecordings, infos);
+    if (assigned !== pref) {
+        pref = assigned;
+        savePref(pref);
+    }
+    const voice = chooseVoice(available, pref, infos, Math.random, lastHeard.get(key));
+    if (!voice) return { v: entry.v };
+    lastHeard.set(key, voice);
+    return { v: entry.voices![voice].v, voice };
 }
 
 // ------------------------------------------------------------------ slots
@@ -156,7 +203,10 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
         const nodes: HTMLElement[] = [];
         if (entry) {
             const p = button("\u25B6", `Play ${label}`, "Play the speaker");
-            p.addEventListener("click", () => play(key, entry.v));
+            p.addEventListener("click", async () => {
+                const choice = await pickFor(key, entry);
+                play(key, choice.v, choice.voice);
+            });
             nodes.push(p);
         }
         // Recorder tools: only people with a right to record or to use files see them.

@@ -27,6 +27,10 @@ GROUPS = {
     "visayas": ["Western Visayas", "Central Visayas", "Eastern Visayas"],
     "mindanao": ["Zamboanga Peninsula", "Northern Mindanao", "Davao", "SOCCSKSARGEN", "Dinagat Islands", "Autonomous Region in Muslim Mindanao"],
 }
+# Where Tagalog is the mother tongue (draft, from Wikipedia's article on the Tagalog language: Metro Manila, Aurora, Bataan,
+# Batangas, Bulacan, Cavite, Laguna, Nueva Ecija, Quezon and Rizal, plus Marinduque and Mindoro).
+TAGALOG_REGION_PREFIXES = ["National Capital", "CALABARZON"]
+TAGALOG_PROVINCES = ["Aurora", "Bataan", "Bulacan", "Nueva Ecija", "Marinduque", "Mindoro Occidental", "Mindoro Oriental"]
 MIN_AREA = 0.004  # square degrees; drops very small islets
 TOLERANCE = 0.012  # degrees; outline simplification
 WIDTH = 480
@@ -34,10 +38,13 @@ WIDTH = 480
 reader = shapefile.Reader(DATA)
 fields = [f[0] for f in reader.fields[1:]]
 parts = {g: [] for g in GROUPS}
+tagalog_parts = []
 for sr in reader.shapeRecords():
     rec = dict(zip(fields, sr.record))
     if rec["admin"] != "Philippines":
         continue
+    if rec["name"] in TAGALOG_PROVINCES or any(str(rec["region"]).startswith(p) for p in TAGALOG_REGION_PREFIXES):
+        tagalog_parts.append(shape(sr.shape.__geo_interface__))
     for group, prefixes in GROUPS.items():
         if any(str(rec["region"]).startswith(p) for p in prefixes):
             parts[group].append(shape(sr.shape.__geo_interface__))
@@ -46,6 +53,7 @@ for sr in reader.shapeRecords():
         raise SystemExit(f"unassigned region: {rec['region']}")
 
 merged = {g: unary_union(ps).buffer(0) for g, ps in parts.items()}
+tagalog_area = unary_union(tagalog_parts).buffer(0)
 minx = min(m.bounds[0] for m in merged.values())
 miny = min(m.bounds[1] for m in merged.values())
 maxx = max(m.bounds[2] for m in merged.values())
@@ -82,6 +90,7 @@ result = {
     "width": WIDTH,
     "height": height,
     "groups": {g: path(m) for g, m in merged.items()},
+    "tagalog": path(tagalog_area),
     "labels": {g: label_point(m) for g, m in merged.items()},
 }
 OUT.parent.mkdir(parents=True, exist_ok=True)
