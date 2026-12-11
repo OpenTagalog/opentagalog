@@ -1,8 +1,10 @@
 // Open Tagalog audio service (Cloudflare Worker).
 //
 // What it does: lets the admin and people the admin trusts upload native speaker recordings, and serves them to everyone.
-// Learners never sign in and are never registered here. Anyone who signs in on the Recorders page is listed for the
-// admin with no rights until the admin ticks some.
+// Learners are never registered here. Signing in with Google only proves who someone is. A person is listed for the
+// admin only after they tick "I want to be a voice recorder" in the Account menu (POST /recorder), with no rights
+// until the admin ticks some. They can remove themselves again (DELETE /recorder).
+// Who made each recording is kept in a private "authors" map (never in the public manifest).
 //
 // Bindings and settings (see worker/README.md):
 //   AUDIO            KV namespace holding recordings, the manifest and the list of people
@@ -20,7 +22,7 @@
 
 const MAX_BYTES = 8 * 1024 * 1024; // a spoken word or sentence as lossless FLAC is far smaller
 const SESSION_DAYS = 30;
-const MAX_PEOPLE = 200; // stops anyone filling the list by signing in with many accounts
+const MAX_PEOPLE = 200; // stops anyone filling the list by volunteering with many accounts
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
 const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399";
 const RIGHTS = ["record", "files", "delete", "admin"];
@@ -101,6 +103,9 @@ async function verifyGoogle(env, idToken) {
 const getPeople = async (env) => (await env.AUDIO.get("people", "json")) ?? {};
 const putPeople = (env, people) => env.AUDIO.put("people", JSON.stringify(people));
 const getManifest = async (env) => (await env.AUDIO.get("manifest", "json")) ?? {};
+// recording key -> email of the person who made it. Private: only counts and the admin's list use it.
+const getAuthors = async (env) => (await env.AUDIO.get("authors", "json")) ?? {};
+const countIn = (authors, email) => Object.values(authors).filter((a) => a === email).length;
 
 const noRights = () => ({ record: false, files: false, delete: false, admin: false });
 const allRights = () => ({ record: true, files: true, delete: true, admin: true });
@@ -133,7 +138,15 @@ async function who(env, request) {
     return { email, rights, role: roleOf(env, email, rights), people, consent: !!people[email]?.consentAt };
 }
 
-const summary = (me) => ({ email: me.email, role: me.role, rights: me.rights, consent: me.consent });
+// applied: the person has volunteered as a recorder (is on the admin's list). count: recordings they made.
+const summary = (me, env, authors) => ({
+    email: me.email,
+    role: me.role,
+    rights: me.rights,
+    consent: me.consent,
+    applied: me.email !== normEmail(env.ADMIN_EMAIL) && !!me.people[me.email],
+    count: countIn(authors, me.email),
+});
 
 // ------------------------------------------------------------------ CORS
 
@@ -194,22 +207,37 @@ async function route(request, env) {
         const email = await verifyGoogle(env, body.idToken);
         if (!email) return json({ error: "Sign-in could not be verified" }, 401);
         const people = await getPeople(env);
-        const isAdmin = email === normEmail(env.ADMIN_EMAIL);
-        if (!isAdmin && !people[email] && Object.keys(people).length < MAX_PEOPLE) {
-            // A new person signing in on the Recorders page: listed for the admin, with no rights yet.
-            people[email] = { rights: noRights(), addedAt: Date.now() };
+        // Signing in never adds anyone to the list. Only people who already volunteered get their last-active date updated.
+        if (people[email]) {
+            people[email].lastAt = Date.now();
+            await putPeople(env, people);
         }
-        if (people[email]) people[email].lastAt = Date.now();
-        else if (isAdmin) people[email] = { rights: allRights(), addedAt: Date.now(), lastAt: Date.now() };
-        await putPeople(env, people);
         const rights = rightsOf(env, people, email);
-        return json({ token: await makeSession(env, email), ...summary({ email, rights, role: roleOf(env, email, rights), consent: !!people[email]?.consentAt }) });
+        const me = { email, rights, people, role: roleOf(env, email, rights), consent: !!people[email]?.consentAt };
+        return json({ token: await makeSession(env, email), ...summary(me, env, await getAuthors(env)) });
     }
 
     const me = await who(env, request);
     if (!me) return json({ error: "Please sign in" }, 401);
 
-    if (path === "/me" && method === "GET") return json(summary(me));
+    if (path === "/me" && method === "GET") return json(summary(me, env, await getAuthors(env)));
+
+    // ----- a person volunteers as a recorder, or withdraws
+    if (path === "/recorder" && method === "POST") {
+        if (me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin is always a recorder" }, 400);
+        if (!me.people[me.email]) {
+            if (Object.keys(me.people).length >= MAX_PEOPLE) return json({ error: "The list is full" }, 400);
+            me.people[me.email] = { rights: noRights(), addedAt: Date.now(), appliedAt: Date.now(), lastAt: Date.now() };
+            await putPeople(env, me.people);
+        }
+        return json({ ok: true, ...summary(me, env, await getAuthors(env)), applied: true });
+    }
+    if (path === "/recorder" && method === "DELETE") {
+        if (me.email === normEmail(env.ADMIN_EMAIL)) return json({ error: "The admin cannot be removed" }, 400);
+        delete me.people[me.email];
+        await putPeople(env, me.people);
+        return json({ ok: true, applied: false });
+    }
 
     if (path === "/consent" && method === "POST") {
         if (me.role === "none") return json({ error: "No rights yet" }, 403);
@@ -232,10 +260,10 @@ async function route(request, env) {
         const v = Date.now();
         manifest[key] = { v, f: format };
         await env.AUDIO.put("manifest", JSON.stringify(manifest));
-        if (me.email !== normEmail(env.ADMIN_EMAIL) && me.people[me.email]) {
-            me.people[me.email].count = (me.people[me.email].count ?? 0) + 1;
-            await putPeople(env, me.people);
-        }
+        // Remember who made it. An edited file keeps its original author.
+        const authors = await getAuthors(env);
+        if (!(edited && authors[key])) authors[key] = me.email;
+        await env.AUDIO.put("authors", JSON.stringify(authors));
         return json({ ok: true, v, format });
     }
 
@@ -258,6 +286,11 @@ async function route(request, env) {
         const manifest = await getManifest(env);
         delete manifest[key];
         await env.AUDIO.put("manifest", JSON.stringify(manifest));
+        const authors = await getAuthors(env);
+        if (authors[key]) {
+            delete authors[key];
+            await env.AUDIO.put("authors", JSON.stringify(authors));
+        }
         return json({ ok: true });
     }
 
@@ -266,11 +299,12 @@ async function route(request, env) {
 
     if (path === "/people" && method === "GET") {
         const manifest = await getManifest(env);
+        const authors = await getAuthors(env);
         return json({
             recordings: Object.keys(manifest).length,
             people: Object.entries(me.people)
                 .filter(([email]) => email !== normEmail(env.ADMIN_EMAIL))
-                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email) })),
+                .map(([email, p]) => ({ email, ...p, rights: rightsOf(env, me.people, email), count: countIn(authors, email) })),
         });
     }
     if (path === "/people" && method === "POST") {

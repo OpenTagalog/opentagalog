@@ -41,12 +41,21 @@ main { max-width: 800px; margin: 0 auto; padding: 1rem; }
 .account { position: relative; }
 .account summary { cursor: pointer; color: var(--accent); list-style: none; text-decoration: underline; }
 .account summary::-webkit-details-marker { display: none; }
-.account summary::after { content: " BE"; }
 .account-menu {
   position: absolute; right: 0; top: 2rem; z-index: 10; min-width: 15rem; display: flex; flex-direction: column; gap: 0.5rem;
   padding: 0.75rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 .account-menu p { margin: 0; font-size: 0.9rem; }
+.account-menu a { display: block; }
+.account-menu label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.95rem; cursor: pointer; }
+.account-menu input[type="checkbox"] { margin-top: 0.3rem; width: 1.1rem; height: 1.1rem; }
+.acc-status { display: flex; gap: 0.4rem; align-items: flex-start; }
+.acc-status:empty { display: none; }
+.acc-icon, .acc-badge { display: inline-flex; align-items: center; }
+.acc-icon svg, .acc-badge svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.acc-badge { margin-right: 0.35rem; vertical-align: middle; }
+.acc-badge[hidden] { display: none; }
+.chev { margin-left: 0.2rem; vertical-align: middle; }
 .account-menu [hidden] { display: none; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid var(--border); padding: 0.5rem; text-align: left; }

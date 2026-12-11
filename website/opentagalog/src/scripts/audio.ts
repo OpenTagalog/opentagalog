@@ -12,7 +12,7 @@ const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 export type Role = "admin" | "native" | "none";
 export type Rights = { record: boolean; files: boolean; delete: boolean; admin: boolean };
-export type Session = { token: string; email: string; role: Role; rights: Rights; consent: boolean };
+export type Session = { token: string; email: string; role: Role; rights: Rights; consent: boolean; applied?: boolean; count?: number };
 type Manifest = Record<string, { v: number }>;
 
 export const audioEnabled = (): boolean => AUDIO_API !== "";
@@ -54,6 +54,15 @@ export async function startSession(idToken: string): Promise<Session> {
     return s;
 }
 
+/** Volunteer as a voice recorder (on) or withdraw (off). The admin sees the person in the people list only while this is on. */
+export async function setRecorder(on: boolean): Promise<Session | null> {
+    const s = getSession();
+    if (!s) return null;
+    const res = await fetch(apiUrl("/recorder"), { method: on ? "POST" : "DELETE", headers: { Authorization: `Bearer ${s.token}` } });
+    if (!res.ok) throw new Error("Could not change that. Please try again.");
+    return refreshSession();
+}
+
 /** Asks the service for the current role (it can change when the admin adds or removes speakers). */
 export async function refreshSession(): Promise<Session | null> {
     const s = getSession();
@@ -65,7 +74,7 @@ export async function refreshSession(): Promise<Session | null> {
     }
     if (!res.ok) return s;
     const me = await res.json();
-    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights };
+    const next = { ...s, role: me.role, email: me.email, consent: me.consent, rights: me.rights, applied: me.applied, count: me.count };
     saveSession(next);
     return next;
 }

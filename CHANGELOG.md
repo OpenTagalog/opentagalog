@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Account menu rework: signing in with Google is optional and stores nothing on our side. After signing in, the menu has two optional tickboxes: sync progress to Google Drive (Google's permission window only then) and "I want to be a voice recorder" (with a warning; unticking also warns). Only volunteers appear on the admin's People and rights list. The menu shows an icon and text for the state (waiting, recorder with rights and recording count, admin); Help explains the icons. The dropdown arrow is now a drawn icon instead of a typed character
+- The service records who made each recording in a private map, so counts are real (re-records and deleted ones are not double counted); the public manifest never has emails
+
 - New Account menu in the header of every page: Scoreboard, Sync progress with Google, Recorder sign-in, and (for recorders) who is signed in, Recorders and Sign out. The Scoreboard link moved there from the main menu; the footer Sign out link and the separate Recorders menu link were removed
 
 - Added draft A0 lesson "Reading Borrowed Words" (Spanish and English loans in Filipino spelling). Needs native review: spelling rules and stress of the example words. This completes the planned A0 Unit 0

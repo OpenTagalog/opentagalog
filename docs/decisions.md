@@ -119,3 +119,11 @@ The earlier single "native speaker" role became three rights set per person by t
 **Why:** the owner speaks several languages and wants the plan to match how learners of those are taught. Stress and spelling need their own foundation level in Tagalog. Lesson ids come from file paths, so moving a lesson between levels by editing its `level` and `unit` fields keeps saved progress.
 
 **Follow-up:** the unit order needs review by a native speaker or Tagalog teacher. Verb aspect basics were moved from the old Unit 8 into A1 Unit 7 and need native review before lessons are written.
+
+## 2026-12-11 – Recorders volunteer themselves
+
+**Decision:** signing in with Google only proves identity and stores nothing server-side. A person becomes visible to the admin only by ticking "I want to be a voice recorder" in the Account menu (after a warning). Unticking removes them and ends their rights; their recordings stay online (CC BY-SA 4.0). Who made each recording is kept in a private `authors` map in the service, never in the public manifest. Sync to Google Drive is a separate optional tickbox and keeps its token in session storage for the tab only.
+
+**Why:** keeps learner emails off our server (privacy principle, and the privacy page stays true), keeps the admin's list small, and gives accurate recording counts. The earlier count was uploads, so re-records were counted again.
+
+**Open idea, not built:** choosing between several voices per word ("Female 1", "Male 1"). It needs several recordings per word and is to be discussed first.
