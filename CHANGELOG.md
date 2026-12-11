@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added draft A1 lesson "Yes and No" (Unit 1, lesson 004): oo, opo, hindi, ba questions, hindi ko alam, hindi kita maintindihan. Phrases from the owner's word list; stress of the longer phrases needs native review
+
 - Help map: the area where Tagalog is the mother tongue is now orange (with its dashed edge kept, so it is not shown by colour alone) and has a colour key
 - Added draft A1 lesson "Saying Goodbye" (Unit 1, lesson 003), built from phrases in the owner's word list. Needs native review, especially the stress of mamaya, bukas and iyo. New A1 lessons go in content/course/a1/
 

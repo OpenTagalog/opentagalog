@@ -33,7 +33,7 @@ Sounds, stress, spelling and reading. No conversation yet.
 * [x] 001 Greetings (draft, needs native review)
 * [x] 002 Introducing Yourself (draft, needs native review)
 * [x] 003 Saying Goodbye (draft, needs native review)
-* [ ] 004 Yes and No
+* [x] 004 Yes and No (draft, needs native review)
 * [ ] 005 Please and Thank You
 * [ ] 006 Excuse Me and Sorry
 * [ ] 007 Basic Politeness (po and opo)
