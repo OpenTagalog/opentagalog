@@ -214,6 +214,87 @@ const isSingleWord = (key: string, label: string): boolean => !key.startsWith("l
 const CLEAR_ICON =
     '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 3l9 5-9 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
+// ------------------------------------------------------------------ practice (learner's own voice, memory only)
+
+const MIC_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const STOP_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/></svg>';
+const YOURS_ICON =
+    '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 3l9 5-9 5z" fill="currentColor"/><circle cx="3" cy="13.5" r="1.5" fill="currentColor"/></svg>';
+const PRACTICE_SECONDS = 5;
+
+/** The learner's last attempt for each word. Lives in memory only: never uploaded, never saved, gone when the page closes. */
+const attempts = new Map<string, string>();
+let practiceStop: (() => void) | null = null;
+let practicePlayback: HTMLAudioElement | null = null;
+
+export const canPractice = (): boolean =>
+    typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext;
+
+function practiceButtons(key: string, label: string, redraw: () => void): HTMLElement[] {
+    const mic = button("", `Record yourself saying ${label}`, "Record yourself (kept only on this device, only until you leave the page)");
+    mic.innerHTML = MIC_ICON;
+    mic.classList.add("audio-practice");
+    mic.addEventListener("click", async () => {
+        if (practiceStop) {
+            practiceStop(); // second click on the same or another mic ends the running recording
+            return;
+        }
+        let stream: MediaStream;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch {
+            mic.title = "The microphone is blocked. Allow it for this site in your browser, or try another browser.";
+            window.alert("The microphone is blocked or missing. Allow microphone access for this site in your browser settings, or try another browser or device.");
+            return;
+        }
+        playing?.pause();
+        practicePlayback?.pause();
+        const mime = pickMime();
+        const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        const chunks: Blob[] = [];
+        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+        let timer = 0;
+        const finish = () => {
+            window.clearTimeout(timer);
+            practiceStop = null;
+            stream.getTracks().forEach((t) => t.stop());
+        };
+        rec.onstop = () => {
+            finish();
+            if (chunks.length) {
+                const old = attempts.get(key);
+                if (old) URL.revokeObjectURL(old); // overwrite: the previous attempt is dropped
+                attempts.set(key, URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" })));
+            }
+            redraw();
+        };
+        practiceStop = () => { if (rec.state !== "inactive") rec.stop(); };
+        rec.start();
+        timer = window.setTimeout(() => practiceStop?.(), PRACTICE_SECONDS * 1000);
+        mic.innerHTML = STOP_ICON;
+        mic.classList.add("recording");
+        mic.title = "Stop recording";
+        mic.setAttribute("aria-label", `Stop recording ${label}`);
+    });
+    const nodes: HTMLElement[] = [mic];
+    const url = attempts.get(key);
+    if (url) {
+        const again = button("", `Play your recording of ${label}`, "Play your own recording");
+        again.innerHTML = YOURS_ICON;
+        again.classList.add("audio-practice");
+        again.addEventListener("click", () => {
+            playing?.pause();
+            practicePlayback?.pause();
+            practicePlayback = new Audio(url);
+            void practicePlayback.play();
+        });
+        nodes.push(again);
+    }
+    return nodes;
+}
+
 // ------------------------------------------------------------------ slots
 
 function button(text: string, label: string, title: string): HTMLButtonElement {
@@ -258,6 +339,10 @@ export async function refreshAudio(root: ParentNode = document): Promise<void> {
                 });
                 nodes.push(c);
             }
+        }
+        // Practice: only single words that have a native recording, and only where the browser can record.
+        if (entry && isSingleWord(key, label) && canPractice()) {
+            nodes.push(...practiceButtons(key, label, () => void refreshAudio(root)));
         }
         // Recorder tools: only people with a right to record or to use files see them.
         if (rights.record || rights.files) {

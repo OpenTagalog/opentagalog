@@ -74,6 +74,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .audio-slot { display: inline-flex; gap: 0.25rem; vertical-align: middle; margin: 0 0.35rem; }
 .audio-btn { min-height: 2rem; min-width: 2rem; padding: 0.1rem 0.5rem; line-height: 1; }
 .audio-rec { border-style: dashed; }
+.audio-practice.recording { border-color: #c0392b; color: #c0392b; animation: rec-pulse 1s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .audio-practice.recording { animation: none; } }
 dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 
 .account-menu .stack, .fb-dialog .stack { display: flex; flex-direction: column; align-items: stretch; gap: 0.15rem; font-size: 0.9rem; }
