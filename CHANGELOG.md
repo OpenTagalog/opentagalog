@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Help: an island map (Luzon, Visayas, Mindanao) with hover highlight and click or keyboard selection that lists the languages, and so the accents, of each island group (draft, from Wikipedia, open to native correction). Shapes come from Natural Earth (public domain); scripts/map/make_island_map.py regenerates them
+
 - Voices: every recorder has a voice code of their own and records only into it, so nobody can overwrite or delete someone else's recording (enforced on the server; only the admin can touch other voices). Recordings are stored one per word per voice; the existing recordings became one voice. Recorders can add optional public voice details (higher or lower voice, female or male, mother tongue, island group) in the Account menu; the admin sees all voices, can delete all recordings of one voice, and a person who leaves can take their recordings along. Learners see no change yet: the first voice plays
 - Feedback: a Feedback link in every page footer opens a form whose message is emailed to the admin through smtp2go (nothing stored, spam limits, address kept as a hidden setting). Disclaimer "In development: errors may exist" in the footer and on the About page. Help explains voices and accents
 

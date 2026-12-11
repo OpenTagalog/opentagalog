@@ -1,5 +1,6 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
+import IslandMap from "../components/IslandMap.astro";
 ---
 <MainLayout title="Help" description="How to read the pronunciation guides and IPA used in Open Tagalog.">
   <h1>Help</h1>
@@ -9,6 +10,7 @@ import MainLayout from "../layouts/MainLayout.astro";
     <li><a href="#draft">What does "draft" mean?</a></li>
     <li><a href="#icons">Account icons</a></li>
     <li><a href="#voices">Voices and accents</a></li>
+    <li><a href="#map">Where do accents come from? Map</a></li>
     <li><a href="#feedback">Feedback</a></li>
   </ul>
   <p class="muted">More topics will be added here as the course grows.</p>
@@ -90,6 +92,15 @@ import MainLayout from "../layouts/MainLayout.astro";
   </ul>
   <p>
     The pronunciation guides in the lessons, such as <strong>ba-KA</strong>, follow standard Tagalog. A regional speaker may stress or tone a word differently and still be right. Regional lists follow Wikipedia and are open to correction by native speakers. Choosing between voices is not available yet, because there is only one voice so far.
+  </p>
+
+  <h2 id="map">Where do accents come from? Map</h2>
+  <p>
+    Travelling somewhere specific? Choose an island group to see which languages are spoken there. People whose mother tongue is another language usually speak Tagalog with an accent from it.
+  </p>
+  <IslandMap />
+  <p class="muted">
+    The map shapes come from <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain), simplified and merged into three island groups. Language lists follow Wikipedia's article on the languages of the Philippines, are a draft and are open to correction.
   </p>
 
   <h2 id="feedback">Feedback</h2>

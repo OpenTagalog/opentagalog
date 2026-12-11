@@ -1,0 +1,86 @@
+---
+import islands from "../lib/ph-islands.json";
+import { GROUP_NAMES } from "../lib/ph-languages";
+const groups = Object.keys(islands.groups) as (keyof typeof islands.groups)[];
+---
+<div class="island-map" id="island-map">
+  <svg viewBox={`0 0 ${islands.width} ${islands.height}`} role="group" aria-label="Map of the Philippines in three island groups. Choose one to see its languages.">
+    {groups.map((g) => (
+      <path
+        class="isl"
+        data-group={g}
+        d={islands.groups[g]}
+        tabindex="0"
+        role="button"
+        aria-pressed="false"
+        aria-label={GROUP_NAMES[g]}
+      ></path>
+    ))}
+    {groups.map((g) => (
+      <text class="isl-label" x={islands.labels[g].x} y={islands.labels[g].y} text-anchor="middle" aria-hidden="true">{GROUP_NAMES[g]}</text>
+    ))}
+  </svg>
+  <div class="island-info" id="island-info" role="status" aria-live="polite">
+    <p class="muted">Hover over an island group, then click or tap it to see which languages, and so which accents, you can expect there.</p>
+  </div>
+</div>
+
+<script>
+  import { GROUP_LANGUAGES, GROUP_NAMES, type IslandGroup } from "../lib/ph-languages";
+  const root = document.getElementById("island-map")!;
+  const info = document.getElementById("island-info")!;
+  const paths = [...root.querySelectorAll<SVGPathElement>(".isl")];
+
+  function list(title: string, items: string[]) {
+    const wrap = document.createDocumentFragment();
+    const h = document.createElement("h4");
+    h.textContent = title;
+    const ul = document.createElement("ul");
+    for (const t of items) {
+      const li = document.createElement("li");
+      li.textContent = t;
+      ul.append(li);
+    }
+    wrap.append(h, ul);
+    return wrap;
+  }
+
+  function select(group: IslandGroup) {
+    paths.forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.group === group)));
+    const data = GROUP_LANGUAGES[group];
+    const h = document.createElement("h3");
+    h.textContent = GROUP_NAMES[group];
+    const note = document.createElement("p");
+    note.textContent = data.note;
+    const draft = document.createElement("p");
+    draft.className = "muted";
+    draft.textContent = "Draft list, based on Wikipedia and open to correction by native speakers. It is not complete.";
+    info.replaceChildren(h);
+    if (data.mother.length) info.append(list("Tagalog is the mother tongue", data.mother));
+    info.append(list(data.mother.length ? "Other languages (Tagalog is usually a second language)" : "Languages (Tagalog is usually a second language)", data.others), note, draft);
+  }
+
+  paths.forEach((p) => {
+    p.addEventListener("click", () => select(p.dataset.group as IslandGroup));
+    p.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        select(p.dataset.group as IslandGroup);
+      }
+    });
+  });
+</script>
+
+<style is:global>
+  .island-map { display: grid; gap: 1rem; grid-template-columns: minmax(10rem, 16rem) 1fr; align-items: start; margin: 1rem 0; }
+  @media (max-width: 36rem) { .island-map { grid-template-columns: 1fr; } .island-map svg { max-width: 14rem; margin: 0 auto; } }
+  .island-map svg { width: 100%; height: auto; }
+  .island-map .isl { fill: var(--surface); stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill 0.15s; }
+  .island-map .isl:hover { fill: color-mix(in srgb, var(--accent) 25%, var(--surface)); }
+  .island-map .isl:focus { outline: none; }
+  .island-map .isl:focus-visible { stroke: var(--accent); stroke-width: 3; }
+  .island-map .isl[aria-pressed="true"] { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); stroke: var(--accent); stroke-width: 2; }
+  .island-map .isl-label { fill: var(--fg); font-size: 26px; font-weight: 600; pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+  .island-info h3 { margin-top: 0; }
+  .island-info h4 { margin-bottom: 0.25rem; }
+</style>
