@@ -31,7 +31,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         <a href={url("/about/")}>About</a>
         <details class="account" id="account">
           <summary>
-            <span id="acc-badge" class="acc-badge" hidden></span>Account
+            <span id="acc-badge" class="acc-badge" hidden></span>Account &amp; settings
             <svg class="chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
           </summary>
           <div class="account-menu">
@@ -41,6 +41,25 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p class="muted" id="acc-msg" role="status">Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder.</p>
             </div>
             <a href={url("/progress/")}>Scoreboard</a>
+            <div id="set-voice" hidden>
+              <p class="acc-note"><strong>Voice for listening</strong></p>
+              <label class="stack">Voice
+                <select id="set-voice-mode"></select>
+              </label>
+              <div id="set-mixed" hidden>
+                <label class="stack">Pitch
+                  <select id="set-pitch"><option value="">any</option><option value="higher">Higher voices</option><option value="lower">Lower voices</option></select>
+                </label>
+                <label class="stack">Gender
+                  <select id="set-gender"><option value="">any</option><option value="female">Female voices</option><option value="male">Male voices</option></select>
+                </label>
+                <label class="stack">Accent
+                  <select id="set-tongue"></select>
+                </label>
+              </div>
+              <p class="acc-row"><button type="button" id="set-hear" hidden>Hear this voice</button></p>
+              <p class="muted acc-note">A preference only: when your voice has not recorded a word, another voice plays. Saved in this browser.</p>
+            </div>
             <div id="acc-signedin" hidden>
               <label id="acc-sync-label"><input type="checkbox" id="acc-sync" /> Sync my progress to my Google Drive</label>
               <label id="acc-recorder-label"><input type="checkbox" id="acc-recorder" /> I want to be a voice recorder</label>
@@ -102,7 +121,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -115,6 +134,9 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         mic: SVG('<rect x="6" y="1.5" width="4" height="8" rx="2" fill="currentColor"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
         key: SVG('<circle cx="5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 8h6.5M12 8v3M14.5 8v2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'),
       };
+      import { loadPref, savePref } from "../scripts/voice-store";
+      import { assignAuto, voiceNames, type Pref } from "../lib/voice-pref";
+      import { TONGUE_LABELS, isMotherTagalog } from "../lib/voice-labels";
       let gbuttonShown = false;
 
       function setStatus(icon: string | null, text: string) {
@@ -189,7 +211,67 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         ).catch((e) => ($("acc-msg").textContent = String(e.message ?? e)));
       }
       $("account").addEventListener("toggle", () => {
-        if ((document.getElementById("account") as HTMLDetailsElement).open) showGoogleButton();
+        if ((document.getElementById("account") as HTMLDetailsElement).open) {
+          showGoogleButton();
+          void renderVoiceSettings();
+        }
+      });
+
+      // ----- which voice to listen to. Only shown when at least two voices have recordings.
+      const pick = (id: string) => $(id) as unknown as HTMLSelectElement;
+      async function renderVoiceSettings() {
+        if (!audioEnabled()) return;
+        const infos = await voiceInfos();
+        const ids = Object.keys(infos).filter((id) => infos[id].count > 0);
+        $("set-voice").hidden = ids.length < 2; // with a single voice there is nothing to choose
+        if (ids.length < 2) return;
+        const names = voiceNames(ids, infos);
+        const pref = loadPref();
+        const mode = pick("set-voice-mode");
+        mode.replaceChildren(
+          new Option("Automatic (one voice, chosen for you)", "auto"),
+          new Option("Mixed (a different voice each time)", "mixed"),
+          ...ids.map((id) => new Option(`${names[id]} (${infos[id].count} word${infos[id].count === 1 ? "" : "s"})`, `v:${id}`)),
+        );
+        mode.value = pref.mode === "voice" && pref.voice && ids.includes(pref.voice) ? `v:${pref.voice}` : pref.mode === "mixed" ? "mixed" : "auto";
+        // Accent choices: only what the voices that exist actually offer.
+        const tongues = [...new Set(ids.map((id) => infos[id].profile.tongue).filter(Boolean) as string[])];
+        const accent = pick("set-tongue");
+        accent.replaceChildren(
+          new Option("any", ""),
+          ...(ids.some((id) => isMotherTagalog(infos[id].profile)) ? [new Option("Tagalog as a mother tongue", "tagalog")] : []),
+          ...tongues.map((t) => new Option(TONGUE_LABELS[t] ?? t, t)),
+        );
+        pick("set-pitch").value = pref.pitch ?? "";
+        pick("set-gender").value = pref.gender ?? "";
+        accent.value = pref.tongue ?? "";
+        $("set-mixed").hidden = mode.value !== "mixed";
+        $("set-hear").hidden = mode.value === "mixed";
+      }
+
+      function savedVoicePref(): Pref {
+        const v = pick("set-voice-mode").value;
+        const at = Date.now();
+        if (v === "mixed") return { mode: "mixed", pitch: pick("set-pitch").value || undefined, gender: pick("set-gender").value || undefined, tongue: pick("set-tongue").value || undefined, at };
+        if (v.startsWith("v:")) return { mode: "voice", voice: v.slice(2), at };
+        return { mode: "auto", assigned: loadPref().assigned, at };
+      }
+      ["set-voice-mode", "set-pitch", "set-gender", "set-tongue"].forEach((id) =>
+        $(id).addEventListener("change", () => {
+          savePref(savedVoicePref());
+          void renderVoiceSettings();
+        }),
+      );
+      $("set-hear").addEventListener("click", async () => {
+        const infos = await voiceInfos();
+        const ids = Object.keys(infos).filter((id) => infos[id].count > 0);
+        const v = pick("set-voice-mode").value;
+        const vid = v.startsWith("v:") ? v.slice(2) : (assignAuto(loadPref(), ids, infos).assigned ?? ids[0]);
+        const manifest = await loadManifest();
+        const words = Object.entries(manifest).filter(([, e]) => e.voices?.[vid]);
+        if (!words.length) return;
+        const [key, e] = words[Math.floor(Math.random() * words.length)];
+        play(key, e.voices![vid].v, vid);
       });
 
       box("acc-recorder").addEventListener("change", async (e) => {
