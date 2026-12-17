@@ -126,6 +126,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
                 </p>
               </div>
               <a href={url("/record/")} id="acc-recorders" hidden>Recorders</a>
+              <a href={url("/review/")} id="acc-review" hidden>Review course texts</a>
               <a href={url("/help/#icons")}>What do these icons mean?</a>
               <button type="button" id="acc-signout">Sign out</button>
             </div>
@@ -141,15 +142,17 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { canRecord, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { canRecord, canReview, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
       import { loadGuided, setGuided } from "../scripts/guided-store";
+      import { applyBadges } from "../scripts/review";
       import { IS_APP } from "../lib/config";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow, syncSoon, syncOnOpen, isSyncing } from "../scripts/sync";
 
       registerWorker();
       mountAll();
+      void applyBadges();
       mountInstallLinks();
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -209,6 +212,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("acc-recorder-label").hidden = admin;
         box("acc-recorder").checked = !!s?.applied;
         $("acc-recorders").hidden = !s || (s.role === "none" && !s.applied);
+        $("acc-review").hidden = !canReview(s);
         // Voice details are for people who record (volunteers and the admin).
         $("acc-voice").hidden = !(s?.applied || admin);
         const prof = s?.profile ?? {};
@@ -507,7 +511,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       // Voice recorders and the admin always see every episode, so they are not offered the option.
       const showGuided = () => {
         box("acc-guided").checked = loadGuided().on;
-        box("acc-guided").closest("label")!.hidden = canRecord(getSession());
+        box("acc-guided").closest("label")!.hidden = canRecord(getSession()) || canReview(getSession());
       };
       showGuided();
       box("acc-guided").addEventListener("change", () => setGuided(box("acc-guided").checked));
@@ -573,7 +577,10 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       // Check with the service for changed rights and counts (a no-op for people who are not signed in).
       void refreshSession().then((s) => {
         renderAccount();
-        if (s) void refreshAudio();
+        if (s) {
+          void refreshAudio();
+          void applyBadges(); // rights may just have changed (for example the Review right)
+        }
       });
     </script>
   </body>

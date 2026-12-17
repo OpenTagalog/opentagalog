@@ -464,4 +464,56 @@ r = await call("/me", { token: admin.token });
 Date.now = realNow;
 ok(r.status === 401, "expired session is refused");
 
+// ----- native review of the course texts
+{
+    const callM = (path, { method = "GET", token, body } = {}) =>
+        worker.fetch(new Request(`https://audio.test${path}`, { method, headers: { Origin: "https://opentagalog.github.io", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body }), envM);
+    store.delete("people"); // earlier tests filled the list; this block starts with an empty one
+    const adm = await signIn("admin@example.com");
+    const rev = await signIn("rev@example.com");
+    const rev2 = await signIn("rev2@example.com");
+    const nobody = await signIn("nobody@example.com");
+    const item = "a1/005-please-and-thank-you#v:pakiabot-po";
+    const h = "0123456789";
+    let rr = await callM("/reviews");
+    ok(rr.status === 200 && JSON.stringify((await rr.json()).ok) === "{}", "no item is reviewed at first, and the list is public");
+    rr = await callM("/review", { method: "POST", token: nobody.token, body: JSON.stringify({ id: item, h, verdict: "ok" }) });
+    ok(rr.status === 403, "someone without the review right cannot review");
+    await setRights(adm, "rev@example.com", { record: false, files: false, delete: false, review: true, admin: false });
+    await setRights(adm, "rev2@example.com", { review: true });
+    ok((await (await callM("/me", { token: (await signIn("rev@example.com")).token })).json()).rights.review === true, "the review right shows in the reviewer's rights");
+    rr = await callM("/review", { method: "POST", token: rev.token, body: JSON.stringify({ id: "bad id!", h, verdict: "ok" }) });
+    ok(rr.status === 400, "a bad item id is refused");
+    rr = await callM("/review", { method: "POST", token: rev.token, body: JSON.stringify({ id: item, h: "zz", verdict: "ok" }) });
+    ok(rr.status === 400, "a bad hash is refused");
+    rr = await callM("/review", { method: "POST", token: rev.token, body: JSON.stringify({ id: item, h, verdict: "change", text: " " }) });
+    ok(rr.status === 400, "a suggestion without text is refused");
+    rr = await callM("/review", { method: "POST", token: rev.token, body: JSON.stringify({ id: item, h, verdict: "ok" }) });
+    ok(rr.status === 200, "a reviewer marks an item correct");
+    ok((await (await callM("/reviews")).json()).ok[item] === h, "a correct mark makes the item show as reviewed, with the reviewed text's hash");
+    rr = await callM("/review", { method: "POST", token: rev2.token, body: JSON.stringify({ id: item, h, verdict: "change", text: "Better: Pakiabot po ng asin" }) });
+    ok(rr.status === 200, "another reviewer suggests a change");
+    ok((await (await callM("/reviews")).json()).ok[item] === undefined, "an open suggestion takes the item out of the reviewed list");
+    const mine = await (await callM("/review/mine", { token: rev2.token })).json();
+    ok(mine[item].s.length === 1 && mine[item].s[0].status === "open" && mine[item].ok === null, "a reviewer sees their own suggestion and its status");
+    const mine1 = await (await callM("/review/mine", { token: rev.token })).json();
+    ok(mine1[item].ok === h && mine1[item].s.length === 0, "a reviewer does not see someone else's suggestion");
+    rr = await callM("/suggestions", { token: rev.token });
+    ok(rr.status === 403, "only the admin can list suggestions");
+    const list = (await (await callM("/suggestions", { token: adm.token })).json()).suggestions;
+    ok(list.length === 1 && list[0].email === "rev2@example.com" && list[0].by.startsWith("r") && list[0].page.endsWith("/course/a1/005-please-and-thank-you/"), "the admin sees the suggestion with the reviewer's email, a code and the page");
+    ok(!JSON.stringify(await (await callM("/reviews")).json()).includes("example.com"), "no email is ever in the public list");
+    const before = mails.length;
+    rr = await callM("/suggestions/resolve", { method: "POST", token: adm.token, body: JSON.stringify({ id: item, sid: list[0].sid, status: "applied", note: "Thanks, changed." }) });
+    const done = await rr.json();
+    const sent = mails[mails.length - 1];
+    ok(done.ok && done.mailed === true && mails.length === before + 1 && sent.body.to.length === 1 && sent.body.to[0] === "rev2@example.com", "resolving a suggestion emails only the reviewer who made it");
+    ok(sent.body.text_body.includes("Better: Pakiabot po ng asin") && sent.body.text_body.includes("Thanks, changed.") && sent.body.text_body.includes("/course/a1/005-please-and-thank-you/"), "the email names the page, the suggestion and the admin's note");
+    ok((await (await callM("/reviews")).json()).ok[item] === h, "once no suggestion is open, the correct mark counts again");
+    rr = await callM("/suggestions/resolve", { method: "POST", token: adm.token, body: JSON.stringify({ id: item, sid: "nope", status: "applied" }) });
+    ok(rr.status === 404, "an unknown suggestion is not found");
+    rr = await callM("/suggestions/resolve", { method: "POST", token: rev.token, body: JSON.stringify({ id: item, sid: list[0].sid, status: "dismissed" }) });
+    ok(rr.status === 403, "a reviewer cannot resolve suggestions");
+}
+
 process.exit(fails ? 1 : 0);

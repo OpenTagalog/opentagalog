@@ -84,6 +84,7 @@ const todo = [
               <th title="Record and re-record in the browser">Record</th>
               <th title="Download a recording for editing and upload an edited file">Files</th>
               <th title="Delete recordings">Delete</th>
+              <th title="Check the course texts as a native speaker: mark them correct or suggest a change">Review</th>
               <th title="Manage this list and everyone's rights. Includes all the other rights.">Admin</th>
               <th>Recordings</th>
               <th>Agreed to terms</th>
@@ -94,7 +95,7 @@ const todo = [
           <tbody id="people"></tbody>
         </table>
       </div>
-      <p class="muted"><strong>Record</strong>: record and re-record <em>your own voice</em>. <strong>Files</strong>: download your own recording to edit it elsewhere, and upload the edited file. <strong>Delete</strong>: remove your own recordings. Nobody but you, the admin, can touch another person's voice.</p>
+      <p class="muted"><strong>Record</strong>: record and re-record <em>your own voice</em>. <strong>Files</strong>: download your own recording to edit it elsewhere, and upload the edited file. <strong>Delete</strong>: remove your own recordings. <strong>Review</strong>: check the course texts as a native speaker (mark items correct or suggest a change). Nobody but you, the admin, can touch another person's voice.</p>
       <h3>All voices</h3>
       <p class="muted">Every voice that has recordings, including voices whose owner has left the list. You can delete all recordings of one voice, for example when a speaker asks for removal (they can quote their voice code).</p>
       <div style="overflow-x:auto">
@@ -103,6 +104,17 @@ const todo = [
           <tbody id="voices"></tbody>
         </table>
       </div>
+      <h3>Suggestions from reviewers</h3>
+      <p class="muted">Native reviewers write a suggestion when something in the course is wrong. Open it as a GitHub issue to keep a public to-do list (no reviewer email goes into the issue), change the text, then mark the suggestion as used or not used. The reviewer then gets an email with your note.</p>
+      <p><label><input type="checkbox" id="sg-all" /> Show suggestions that were already answered</label></p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Where</th><th>Suggestion</th><th>Reviewer</th><th>Status</th><th></th></tr></thead>
+          <tbody id="suggestions"></tbody>
+        </table>
+      </div>
+      <p id="sg-msg" role="status" class="muted"></p>
+
       <section id="review" hidden class="card">
         <h3 id="review-title" style="margin-top:0"></h3>
         <p class="muted">As admin you can play, download, replace with an edited file (FLAC or WAV) or delete single recordings of this voice. This changes another person's recordings: the voice code and owner are shown above so you always know whose they are.</p>
@@ -210,7 +222,7 @@ const todo = [
 
   const rightsText = (s: Session) => {
     const r = rightsOf(s);
-    const list = [r.record && "record", r.files && "download and upload edited files", r.delete && "delete recordings", r.admin && "manage people and rights"].filter(Boolean);
+    const list = [r.record && "record", r.files && "download and upload edited files", r.delete && "delete recordings", r.review && "review the course texts", r.admin && "manage people and rights"].filter(Boolean);
     return list.length ? list.join(", ") : "nothing yet";
   };
 
@@ -232,11 +244,14 @@ const todo = [
             : `Signed in as ${s.email}. You can: ${rightsText(s)}.`;
     }
     if (canRecord(s)) void renderList();
-    if (s?.role === "admin") void renderPeople();
+    if (s?.role === "admin") {
+      void renderPeople();
+      void renderSuggestions();
+    }
   }
 
   type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };
-  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile; clearCount?: number; removal?: Removal | null };
+  type Person = { email: string; rights: { record: boolean; files: boolean; delete: boolean; review: boolean; admin: boolean }; count?: number; consentAt?: number; lastAt?: number; voice?: string; profile?: Profile; clearCount?: number; removal?: Removal | null };
   type Removal = { requestedAt: number; deleteAt: number; count: number; clear: number; only: number };
   type VoiceRow = { voice: string; profile: Profile; count: number; clearCount?: number; owner: string | null; removal?: Removal | null };
 
@@ -283,7 +298,7 @@ const todo = [
     if (!res.ok) return;
     const { people, recordings, voices } = (await res.json()) as { people: Person[]; recordings: number; voices: VoiceRow[] };
     const when = (t?: number) => (t ? new Date(t).toLocaleDateString() : "-");
-    const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete && !p.rights.admin);
+    const waiting = people.filter((p) => !p.rights.record && !p.rights.files && !p.rights.delete && !p.rights.review && !p.rights.admin);
     renderVoices(voices);
     $("overview").textContent = `${people.length} people listed, ${waiting.length} waiting for rights, ${recordings} recordings so far.`;
     // People waiting for rights come first, then the most recently active.
@@ -291,7 +306,7 @@ const todo = [
 
     $("people").replaceChildren(
       ...(people.length === 0
-        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="9" class="muted">Nobody yet. People appear here after they volunteer as voice recorders.</td>' })]
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="10" class="muted">Nobody yet. People appear here after they volunteer as voice recorders.</td>' })]
         : people.map((p) => {
             const tr = el("tr");
             const who = el("td", p.email);
@@ -306,7 +321,7 @@ const todo = [
               badge.className = "badge";
               who.append(" ", badge);
             }
-            const boxes = (["record", "files", "delete", "admin"] as const).map((right) => {
+            const boxes = (["record", "files", "delete", "review", "admin"] as const).map((right) => {
               const td = el("td");
               const box = document.createElement("input");
               box.type = "checkbox";
@@ -391,6 +406,57 @@ const todo = [
           })),
     );
   }
+
+  // ----- suggestions from native reviewers (admin)
+  type Suggestion = { id: string; page: string; sid: string; h: string; text: string; by: string; email: string; at: number; status: string; note: string | null };
+
+  async function renderSuggestions() {
+    const res = await authed("/suggestions");
+    if (!res.ok) return;
+    const all = ((await res.json()) as { suggestions: Suggestion[] }).suggestions;
+    const showAll = $<HTMLInputElement>("sg-all").checked;
+    const rows = all.filter((x) => showAll || x.status === "open");
+    $("suggestions").replaceChildren(
+      ...(rows.length === 0
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="5" class="muted">No suggestions waiting.</td>' })]
+        : rows.map((x) => {
+            const tr = el("tr");
+            const where = el("td");
+            const a = el("a", x.id);
+            a.href = x.page;
+            where.append(a);
+            const reviewer = el("td", `${x.by} (${x.email})`);
+            const status = el("td", x.status === "open" ? "waiting" : `${x.status}${x.note ? `: ${x.note}` : ""}`);
+            const actions = el("td");
+            const issue = el("button", "Open as GitHub issue");
+            issue.type = "button";
+            issue.addEventListener("click", () => {
+              const title = `Native review: ${x.id}`;
+              const body = `Page: ${x.page}\nItem: ${x.id}\nReviewer: ${x.by}\n\nSuggestion:\n${x.text}\n`;
+              window.open(`https://github.com/OpenTagalog/opentagalog/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=native-review`, "_blank", "noopener");
+            });
+            const resolve = async (status: "applied" | "dismissed") => {
+              const note = prompt(status === "applied" ? "Optional note for the reviewer (it goes in the email):" : "Why was it not used? Optional note for the reviewer (it goes in the email):") ?? null;
+              if (note === null) return;
+              const r = await authed("/suggestions/resolve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: x.id, sid: x.sid, status, note }) });
+              const out = (await r.json().catch(() => ({}))) as { mailed?: boolean; error?: string };
+              $("sg-msg").textContent = r.ok ? (out.mailed ? `Marked ${status}. The reviewer was emailed.` : `Marked ${status}. The email could not be sent.`) : (out.error ?? `Could not save (${r.status}).`);
+              void renderSuggestions();
+            };
+            const used = el("button", "Used");
+            used.type = "button";
+            used.addEventListener("click", () => void resolve("applied"));
+            const notUsed = el("button", "Not used");
+            notUsed.type = "button";
+            notUsed.addEventListener("click", () => void resolve("dismissed"));
+            actions.append(issue);
+            if (x.status === "open") actions.append(" ", used, " ", notUsed);
+            tr.append(where, Object.assign(el("td"), { textContent: x.text }), reviewer, status, actions);
+            return tr;
+          })),
+    );
+  }
+  $("sg-all").addEventListener("change", () => void renderSuggestions());
 
   // ----- review one voice (admin): every recording of that voice, with play, download, replace and delete
   const REVIEW_PAGE = 30;

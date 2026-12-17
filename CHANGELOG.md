@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Native review: new "Review" right (People table) for appointed native speakers. Draft labels get Correct / Needs a change buttons for reviewers, exercises show an answer key, and a Review page lists all 400+ items with a switch to hide what is reviewed. Items marked correct show a green "reviewed by a native speaker" label for everyone, bound to the exact text (a hash made at build time, so an edited text reopens the review). Reviewers' suggestions go to the admin's new Suggestions list on the Recorders page, with "Open as GitHub issue" (pre-filled, no token, no email in the issue) and Used / Not used, which emails the reviewer with the admin's note. scripts/apply-reviews.mjs writes `review: reviewed` into the content files from the stored reviews. Reviewers and recorders always see every episode
+
 - Course: Unit 1 (Meeting people) is complete as drafts with lessons 005 Please and Thank You, 006 Excuse Me and Sorry, 007 Basic Politeness (po and opo), 008 Asking Someone's Name, 009 Saying Your Name and 010 Meeting New People (stress marks and the polite forms need native review)
 - Voice recorders and the admin always see every episode: the Follow the course option is not offered to them and is ignored
 

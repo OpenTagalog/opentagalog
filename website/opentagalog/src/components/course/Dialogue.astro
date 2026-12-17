@@ -1,9 +1,11 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
+import { dialogueItem } from "../../lib/review-items";
 const { dialogue, lessonId } = Astro.props;
+const item = dialogueItem(lessonId, dialogue);
 ---
 <section class="card">
-  <h3>{dialogue.title} <ReviewBadge status={dialogue.review} /></h3>
+  <h3>{dialogue.title} <ReviewBadge status={dialogue.review} itemId={item.id} hash={item.h} /></h3>
   {dialogue.lines.map((line, i) => (
     <p>
       <strong>{line.speaker}:</strong> <span lang="fil">{line.tagalog}</span> <span class="audio-slot" data-audio-key={`line/${lessonId}#${dialogue.id}-${i}`} data-audio-label={line.tagalog} data-audio-detail={line.english}></span><br />

@@ -102,3 +102,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 /* Optional deeper-learning blocks inside lessons (see docs/curriculum-framework.md). */
 .extension { border: 1px dashed var(--border); border-radius: 8px; padding: 0.5rem 0.9rem; margin: 1rem 0; background: var(--surface); }
 .extension > summary { cursor: pointer; font-weight: 600; }
+
+/* Native review: reviewed badge and the reviewer buttons. */
+.badge.ok { background: #d9f2dd; color: #14532d; }
+@media (prefers-color-scheme: dark) { .badge.ok { background: #14391f; color: #b9f0c6; } }
+.review-controls button { min-height: 1.8rem; padding: 0.1rem 0.5rem; font-size: 0.85rem; }
+.review-key { margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-left: 4px solid #2e7d32; background: var(--bg); font-size: 0.9rem; }

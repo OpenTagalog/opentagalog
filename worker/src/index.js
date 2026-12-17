@@ -30,7 +30,7 @@ const SESSION_DAYS = 30;
 const MAX_PEOPLE = 200; // stops anyone filling the list by volunteering with many accounts
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
 const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399,https://localhost";
-const RIGHTS = ["record", "files", "delete", "admin"];
+const RIGHTS = ["record", "files", "delete", "review", "admin"];
 
 // Optional voice details, chosen by the recorder. Only these values are accepted.
 const PITCHES = ["higher", "lower"];
@@ -203,9 +203,10 @@ const putRemovals = (env, removals) => env.AUDIO.put("removals", JSON.stringify(
 const dateOf = (t) => new Date(t).toISOString().slice(0, 10);
 
 /** Emails the admin (or the feedback address). Returns false when email is not set up or sending failed. */
-async function sendMail(env, { subject, text, replyTo }) {
+async function sendMail(env, { subject, text, replyTo, to }) {
     if (!feedbackOn(env)) return false;
-    const mail = { sender: env.FEEDBACK_FROM, to: [env.FEEDBACK_TO], subject, text_body: text };
+    // Mail goes to the admin address unless a single recipient is named (a reviewer hearing about their own suggestion).
+    const mail = { sender: env.FEEDBACK_FROM, to: [to ?? env.FEEDBACK_TO], subject, text_body: text };
     if (replyTo) mail.custom_headers = [{ header: "Reply-To", value: replyTo }];
     try {
         const res = await fetch("https://api.smtp2go.com/v3/email/send", {
@@ -326,8 +327,8 @@ async function runRemovals(env) {
     }
 }
 
-const noRights = () => ({ record: false, files: false, delete: false, admin: false });
-const allRights = () => ({ record: true, files: true, delete: true, admin: true });
+const noRights = () => ({ record: false, files: false, delete: false, review: false, admin: false });
+const allRights = () => ({ record: true, files: true, delete: true, review: true, admin: true });
 
 function cleanRights(input) {
     const out = noRights();
@@ -455,6 +456,28 @@ async function handleFeedback(request, env) {
     return json({ ok: true });
 }
 
+// ------------------------------------------------------------------ native review of the course texts
+// An item (a vocabulary row, a dialogue, an exercise, a lesson text) is reviewed when a reviewer marked it correct and no
+// suggestion for it is open. A mark belongs to the exact text it was given for (a short hash made when the site is built),
+// so editing the text reopens the review. Reviewers appear only as a pseudonymous code; their email is kept for the
+// notification about their own suggestion and is shown to the admin only.
+const REVIEW_ID = /^[a-z0-9/_.#:-]{1,120}$/i;
+const REVIEW_HASH = /^[a-f0-9]{6,20}$/;
+const MAX_SUGGESTION = 1000;
+const MAX_OPEN_PER_ITEM = 10;
+const REVIEWER_DAY_LIMIT = 300;
+const SITE = "https://opentagalog.github.io/opentagalog";
+
+const getReviews = async (env) => JSON.parse((await env.AUDIO.get("reviews")) ?? "{}");
+const putReviews = (env, reviews) => env.AUDIO.put("reviews", JSON.stringify(reviews));
+const reviewerCode = async (env, email) => `r${(await sha256Hex(`${env.SESSION_SECRET}|reviewer|${email}`)).slice(0, 5)}`;
+const openSuggestions = (entry) => (entry?.s ?? []).filter((x) => x.status === "open");
+/** The page of the site an item belongs to (item ids look like a1/005-please#v:x or episode/a0/001-meeting#x:q1). */
+function pageOfItem(id) {
+    const base = id.split("#")[0];
+    return base.startsWith("episode/") ? `${SITE}/episodes/${base.slice(8)}/` : `${SITE}/course/${base}/`;
+}
+
 async function route(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
@@ -487,6 +510,14 @@ async function route(request, env) {
         return new Response(bytes, { headers: { "Content-Type": MIME[sniff(bytes)] ?? "application/octet-stream", "Cache-Control": "public, max-age=31536000, immutable" } });
     }
 
+    // ----- public: which items have been reviewed by a native speaker (item id -> hash of the reviewed text)
+    if (path === "/reviews" && method === "GET") {
+        const reviews = await getReviews(env);
+        const ok = {};
+        for (const [id, e] of Object.entries(reviews)) if (e.ok && openSuggestions(e).length === 0) ok[id] = e.ok.h;
+        return json({ ok }, 200, { "Cache-Control": "public, max-age=60" });
+    }
+
     // ----- public: visitor feedback by email
     if (path === "/feedback" && method === "POST") return handleFeedback(request, env);
 
@@ -511,6 +542,45 @@ async function route(request, env) {
     const isAdmin = me.role === "admin";
 
     if (path === "/me" && method === "GET") return json(await summaryFor(env, me));
+
+    // ----- native reviewers: mark an item correct, or suggest a change
+    if (path === "/review/mine" && method === "GET") {
+        if (!me.rights.review) return json({ error: "Not allowed" }, 403);
+        const code = await reviewerCode(env, me.email);
+        const out = {};
+        for (const [id, e] of Object.entries(await getReviews(env))) {
+            const mine = (e.s ?? []).filter((x) => x.by === code).map((x) => ({ sid: x.sid, h: x.h, text: x.text, status: x.status, note: x.note ?? null }));
+            const ok = e.ok?.by === code ? e.ok.h : null;
+            if (ok || mine.length) out[id] = { ok, s: mine };
+        }
+        return json(out);
+    }
+    if (path === "/review" && method === "POST") {
+        if (!me.rights.review) return json({ error: "Not allowed" }, 403);
+        const body = await request.json().catch(() => ({}));
+        const id = String(body.id ?? "");
+        const h = String(body.h ?? "");
+        if (!REVIEW_ID.test(id) || !REVIEW_HASH.test(h)) return json({ error: "Bad item" }, 400);
+        if (body.verdict !== "ok" && body.verdict !== "change") return json({ error: "Bad verdict" }, 400);
+        const text = body.verdict === "change" ? String(body.text ?? "").trim().slice(0, MAX_SUGGESTION) : "";
+        if (body.verdict === "change" && text.length < 2) return json({ error: "Please write what should change" }, 400);
+        const code = await reviewerCode(env, me.email);
+        const dayKey = `rv:day:${code}:${new Date().toISOString().slice(0, 10)}`;
+        const used = Number(await env.AUDIO.get(dayKey)) || 0;
+        if (used >= REVIEWER_DAY_LIMIT) return json({ error: "Too many reviews today. Please continue tomorrow." }, 429);
+        const reviews = await getReviews(env);
+        const entry = (reviews[id] ??= {});
+        if (body.verdict === "ok") {
+            entry.ok = { h, by: code, at: Date.now() };
+        } else {
+            entry.s ??= [];
+            if (openSuggestions(entry).length >= MAX_OPEN_PER_ITEM) return json({ error: "This item already has several open suggestions" }, 429);
+            entry.s.push({ sid: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), h, text, by: code, email: me.email, at: Date.now(), status: "open" });
+        }
+        await putReviews(env, reviews);
+        await env.AUDIO.put(dayKey, String(used + 1), { expirationTtl: 172800 });
+        return json({ ok: true });
+    }
 
     // ----- a person volunteers as a recorder, or withdraws (optionally taking their recordings with them)
     if (path === "/recorder" && method === "POST") {
@@ -639,6 +709,50 @@ async function route(request, env) {
 
     // ----- admin only: who is listed, what they may do, and every voice
     if (!isAdmin) return json({ error: "Admin only" }, 403);
+
+    // ----- admin: the suggestions reviewers made, and what became of them
+    if (path === "/suggestions" && method === "GET") {
+        const out = [];
+        for (const [id, e] of Object.entries(await getReviews(env))) {
+            for (const x of e.s ?? []) out.push({ id, page: pageOfItem(id), sid: x.sid, h: x.h, text: x.text, by: x.by, email: x.email, at: x.at, status: x.status, note: x.note ?? null, resolvedAt: x.resolvedAt ?? null });
+        }
+        out.sort((a, b) => b.at - a.at);
+        return json({ suggestions: out });
+    }
+    if (path === "/suggestions/resolve" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const id = String(body.id ?? "");
+        const status = body.status;
+        if (!REVIEW_ID.test(id) || (status !== "applied" && status !== "dismissed" && status !== "open")) return json({ error: "Bad request" }, 400);
+        const note = String(body.note ?? "").trim().slice(0, 500);
+        const reviews = await getReviews(env);
+        const x = (reviews[id]?.s ?? []).find((y) => y.sid === body.sid);
+        if (!x) return json({ error: "Not found" }, 404);
+        x.status = status;
+        x.note = note || null;
+        x.resolvedAt = status === "open" ? null : Date.now();
+        await putReviews(env, reviews);
+        // Tell the reviewer what became of their own suggestion (never anything about anyone else).
+        let mailed = false;
+        if (status !== "open" && x.email) {
+            mailed = await sendMail(env, {
+                to: x.email,
+                subject: status === "applied" ? "Your Open Tagalog suggestion was used" : "About your Open Tagalog suggestion",
+                text: [
+                    "Thank you for reviewing Open Tagalog.",
+                    "",
+                    `Your suggestion for ${pageOfItem(id)} (item ${id}):`,
+                    `"${x.text}"`,
+                    "",
+                    status === "applied" ? "was used. The change is part of the course now or will be in the next update." : "was not used this time.",
+                    note ? `Note from the admin: ${note}` : "",
+                    "",
+                    "This message was sent because you made the suggestion while signed in as a native reviewer. You can answer it by replying to the admin through the feedback link on the site.",
+                ].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"),
+            });
+        }
+        return json({ ok: true, mailed });
+    }
 
     if (path === "/people" && method === "GET") {
         const manifest = await getManifest(env);

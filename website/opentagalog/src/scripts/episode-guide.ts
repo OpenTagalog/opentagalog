@@ -1,7 +1,7 @@
 // Episode labels and "Follow the course": which of the lessons an episode uses the learner has completed.
 import { load } from "./progress";
 import { loadGuided } from "./guided-store";
-import { canRecord, getSession } from "./audio";
+import { canRecord, canReview, getSession } from "./audio";
 
 export type Req = { id: string; title: string; href: string };
 
@@ -11,7 +11,7 @@ export const missingLessons = (reqs: Req[]): Req[] => {
 };
 
 /** Voice recorders and the admin see every episode: they work on the whole course and need no guidance. */
-export const isRecorder = (): boolean => canRecord(getSession());
+export const isRecorder = (): boolean => canRecord(getSession()) || canReview(getSession());
 
 export const followingCourse = (): boolean => loadGuided().on && !isRecorder();
 

@@ -9,6 +9,7 @@ import EpisodePlayer from "../../components/course/EpisodePlayer.astro";
 import { loadDictionary } from "../../lib/dictionary";
 import CourseScripts from "../../components/course/CourseScripts.astro";
 import { episodeNeeds } from "../../lib/episode-needs";
+import { textItem, transcriptItem } from "../../lib/review-items";
 
 export async function getStaticPaths() {
   const all = (await getCollection("episodes")).sort(
@@ -24,21 +25,23 @@ const { episode, prev, next } = Astro.props;
 const { data } = episode;
 const { Content } = await render(episode);
 const progressId = `episode/${episode.id}`;
+const text = textItem(progressId, episode.body ?? "");
+const transcript = transcriptItem(progressId, data.transcript);
 const required = ((await episodeNeeds()).get(episode.id)?.lessons ?? []).map((l) => ({ ...l, href: url(`/course/${l.id}/`) }));
 const cardToEntry = new Map((await loadDictionary()).entries.flatMap((e) => e.legacyCardIds.map((id) => [id, e.id] as const)));
 const audioKeys = data.keyPhrases.map((v) => cardToEntry.get(`${progressId}:${v.id}`));
 ---
 <MainLayout title={data.title} description={data.description}>
   <p class="muted">{data.level}, Episode {data.number} &middot; {data.topic}</p>
-  <h1>{data.title} <ReviewBadge status={data.review} /></h1>
+  <h1>{data.title} <ReviewBadge status={data.review} itemId={text.id} hash={text.h} /></h1>
   <p>{data.description}</p>
   <p class="card muted" id="ep-banner" data-requires={JSON.stringify(required)} role="status"></p>
 
-  <EpisodePlayer audio={data.audio} transcript={data.transcript} review={data.review} episodeId={progressId} />
+  <EpisodePlayer audio={data.audio} transcript={data.transcript} review={data.review} episodeId={progressId} reviewItem={transcript} />
 
   <Content />
 
-  {data.keyPhrases.length > 0 && (<><h2>Key phrases</h2><Vocabulary items={data.keyPhrases} audioKeys={audioKeys} /></>)}
+  {data.keyPhrases.length > 0 && (<><h2>Key phrases</h2><Vocabulary items={data.keyPhrases} audioKeys={audioKeys} idPrefix={progressId} /></>)}
 
   {data.exercises.length > 0 && (
     <>
