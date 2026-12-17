@@ -238,6 +238,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       }
       $("account").addEventListener("toggle", () => {
         if ((document.getElementById("account") as HTMLDetailsElement).open) {
+          // The menu is fixed (the top bar scrolls sideways and would clip it), so place it under the "Account & settings" label.
+          const r = $("account").querySelector("summary")!.getBoundingClientRect();
+          const menu = $("account").querySelector<HTMLElement>(".account-menu")!;
+          menu.style.setProperty("--menu-top", `${Math.round(r.bottom + 6)}px`);
+          menu.style.setProperty("--menu-right", `${Math.max(8, Math.round(window.innerWidth - r.right))}px`);
           showGoogleButton();
           void renderVoiceSettings();
         }
