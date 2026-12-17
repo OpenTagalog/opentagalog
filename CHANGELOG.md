@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: the Recorders page no longer shows a Google sign-in button that Google blocks; it explains that recording is done on the website, and the footer link to it is gone in the app
+
 - Android app: Drive sync is remembered on the phone (no new tick after closing the app), the Google access is renewed through the phone's account picker when needed, a "Sync now" button was added, and the app syncs when it is opened (at most every ten minutes) and a few seconds after progress changes
 
 - Account menu: after signing in for Drive sync, the first line says "Signed in with Google: your progress syncs to your Google Drive" instead of "Not signed in"
