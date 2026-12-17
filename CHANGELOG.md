@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: Drive sync is remembered on the phone (no new tick after closing the app), the Google access is renewed through the phone's account picker when needed, a "Sync now" button was added, and the app syncs when it is opened (at most every ten minutes) and a few seconds after progress changes
+
 - Account menu: after signing in for Drive sync, the first line says "Signed in with Google: your progress syncs to your Google Drive" instead of "Not signed in"
 
 - Android app: "Sync my progress to my Google Drive" in Account & settings, using the phone's own Google account picker, with the same private Drive file and merge as the website. The recorder tools stay on the website

@@ -67,6 +67,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
             </div>
             <div id="acc-app-sync" hidden>
               <label><input type="checkbox" id="acc-app-sync-box" /> Sync my progress to my Google Drive</label>
+              <p class="acc-row"><button type="button" id="acc-app-sync-now" hidden>Sync now</button></p>
               <p id="acc-app-sync-status" class="muted acc-note" role="status">Uses the Google account on this phone. Only a private file for this app is stored in your Drive.</p>
             </div>
             <div id="acc-signedin" hidden>
@@ -142,7 +143,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
       import { IS_APP } from "../lib/config";
-      import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
+      import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow, syncSoon, syncOnOpen, isSyncing } from "../scripts/sync";
 
       registerWorker();
       mountAll();
@@ -198,6 +199,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("acc-sync-label").hidden = !syncAvailable();
         $("acc-app-sync").hidden = !(IS_APP && syncAvailable());
         box("acc-app-sync-box").checked = driveOn();
+        $("acc-app-sync-now").hidden = !driveOn();
         box("acc-sync").checked = driveOn();
         // The admin is always a recorder, so only others get the tickbox.
         $("acc-recorder-label").hidden = admin;
@@ -505,9 +507,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           if (input.checked) {
             await driveSignIn(); // the phone's own Google account window
             status.textContent = await syncNow();
+            $("acc-app-sync-now").hidden = false;
           } else {
             driveSignOut();
             status.textContent = "Sync is off. Your progress stays on this phone.";
+            $("acc-app-sync-now").hidden = true;
           }
         } catch (err) {
           input.checked = driveOn();
@@ -516,6 +520,25 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         input.disabled = false;
         showWho();
       });
+
+      $("acc-app-sync-now").addEventListener("click", async () => {
+        const status = $("acc-app-sync-status");
+        status.textContent = "Syncing...";
+        try {
+          status.textContent = await syncNow();
+        } catch (err) {
+          status.textContent = `Sync failed: ${(err as Error).message}`;
+        }
+      });
+      // The app syncs by itself: when it is opened (at most every ten minutes) and a few seconds after progress changes.
+      if (IS_APP) {
+        window.addEventListener("opentagalog:progress", () => {
+          if (!isSyncing()) syncSoon();
+        });
+        void syncOnOpen().then((msg) => {
+          if (msg) $("acc-app-sync-status").textContent = msg;
+        });
+      }
 
       $("acc-signout").addEventListener("click", () => {
         saveSession(null);
