@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: the current signing key is now the permanent key (backed up in the owner's private repository), so new versions install over old ones and nobody has to uninstall; the download page, README and release notes no longer warn about an uninstall
+
 - Course: Unit 3 (People and Describing) is complete as drafts: 022 Friends, 023 Occupations, 024 Nationalities, 025 Languages, 027 Shapes, 028 Clothing, 029 The Human Body, 030 Describing People (with the existing Family Members and Colours, whose order moved to 6). The flashcards pick up all new words automatically (564 cards now)
 - Episodes 4 to 7 (new, A1): Introducing a Friend, What Time Is the Class?, Do You Speak Tagalog?, A Rainy Day. They use only words the lessons teach (checked with scripts/audit-episodes.mjs), so the "needs these lessons" labels and Follow the course work for them
 

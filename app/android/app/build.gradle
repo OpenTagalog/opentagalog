@@ -24,9 +24,9 @@ android {
     }
     buildTypes {
         release {
-            // TEMPORARY: until the real release key exists (docs/decisions.md), test releases are signed with the
-            // debug key, which is the key registered for Google sign-in. An app signed with a different key later
-            // cannot be installed over these builds: people uninstall first (the website explains this).
+            // The permanent signing key is the debug key of the owner's PC (decisions.md, 2026-12-17). It is registered
+            // for Google sign-in and backed up in the owner's private repository. Changing it would force every user to
+            // uninstall first, so it must not change.
             signingConfig signingConfigs.debug
             // Not minified for now: shrinking could remove classes the Google sign-in plugin loads by name.
             minifyEnabled false

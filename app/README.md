@@ -15,7 +15,7 @@ node ../scripts/build-apk.mjs release     # app/build/opentagalog-<version>.apk 
 gh release create v<version> build/opentagalog.apk build/opentagalog-<version>.apk --title "Open Tagalog app <version>" --notes "... SHA-256 ..."
 ```
 
-Raise `versionName` and `versionCode` in `android/app/build.gradle` first (Android only installs a higher `versionCode` over an older one). Until the real release key exists the release build is signed with the debug key (see decisions.md): say so in the release notes.
+Raise `versionName` and `versionCode` in `android/app/build.gradle` first (Android only installs a higher `versionCode` over an older one). The release build is signed with the debug key of the owner's PC, which is the permanent key (see decisions.md). It must be the same key every time, or users have to uninstall first. The key file is backed up in the owner's private repository `HikeAndMap/dev-keys` (folder `opentagalog/`, with restore steps).
 
 ## Build a test APK (Windows)
 
