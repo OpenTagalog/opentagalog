@@ -45,6 +45,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p class="muted" id="acc-msg" role="status">{IS_APP ? "Only for people who want to record words as a voice recorder. You do not need this to learn or to sync your progress." : "Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder."}</p>
             </div>
             <a href={url("/progress/")}>Scoreboard</a>
+            <a href={url("/progress/#backup")}>Back up or restore progress</a>
             <a href={url("/offline/")}>App &amp; offline</a>
             <div id="set-voice" hidden>
               <p class="acc-note"><strong>Voice for listening</strong></p>
