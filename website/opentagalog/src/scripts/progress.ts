@@ -120,6 +120,8 @@ export function save(p: Progress): void {
     } catch {
         /* storage unavailable (private mode): progress just won't persist */
     }
+    // Lets the Android app sync soon after a change (listened to in the menu script).
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("opentagalog:progress"));
 }
 
 function lessonOf(p: Progress, id: string): LessonProgress {
