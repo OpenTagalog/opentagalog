@@ -61,15 +61,15 @@ Sounds, stress, spelling and reading. No conversation yet.
 *Can do:* talk about family and friends, say what people do, and describe them.
 
 * [x] 021 Family Members (draft, needs native review)
-* [ ] 022 Friends
-* [ ] 023 Occupations
-* [ ] 024 Nationalities
-* [ ] 025 Languages
+* [x] 022 Friends (draft, needs native review)
+* [x] 023 Occupations (draft, needs native review)
+* [x] 024 Nationalities (draft, needs native review)
+* [x] 025 Languages (draft, needs native review)
 * [x] 026 Colors (draft, needs native review)
-* [ ] 027 Shapes
-* [ ] 028 Clothing
-* [ ] 029 The Human Body
-* [ ] 030 Describing People
+* [x] 027 Shapes (draft, needs native review)
+* [x] 028 Clothing (draft, needs native review)
+* [x] 029 The Human Body (draft, needs native review)
+* [x] 030 Describing People (draft, needs native review)
 
 ### Unit 4 – Around the House
 
