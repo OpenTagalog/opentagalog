@@ -169,3 +169,9 @@ The earlier single "native speaker" role became three rights set per person by t
 **Decision:** when Tagalog has an everyday (often Spanish-derived) form and a rarely used native or older form, lessons teach the everyday form as the main content and put the rare form in the same unit as an optional, collapsed extension with a cited source. Nothing else depends on the extension. If no reliable source exists, the extension is left out. For the days and months, the sources found agree that the everyday names are Spanish-derived (only *Linggo* is an exception) and none gave a native set, so the Unit 2 lessons on them carry no extension yet.
 
 **Why:** the owner wants casual learners and tourists to learn what people say, while keeping the deeper material available for those who want it.
+
+## 2026-12-17 – Episodes follow the course (soft guidance, optional hiding)
+
+**Decision:** an episode requires the lessons that first teach the words of its transcript (computed at build time by src/lib/episode-needs.ts; lesson level, not unit level, so a unit can grow without un-completing anything). Every episode shows a status ("Ready for you" or "Better after you complete: ..." with links) and can always be opened. The optional setting "Follow the course" (off by default, for everyone, no account needed) hides episodes whose lessons are not all completed, so they appear as the learner progresses. The setting is stored with the progress, in the backup file and in the Drive file (newest change wins). Words no lesson teaches yet do not block an episode; scripts/audit-episodes.mjs lists them.
+
+**Why:** the course and the episodes should feel in sync without locking anyone out (heritage speakers, people who skip lessons, honest self-reporting). Progress can be lost when browser data is cleared, so a hard lock would punish learners; hiding is opt-in and recoverable (untick it, or restore from sync or a backup file).

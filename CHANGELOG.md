@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Episodes follow the course: every episode now says which lessons its words come from (worked out automatically from its transcript and the lessons, at build time) and whether it is ready for you or better after certain lessons, with links. New optional setting "Follow the course" (Episodes page and Account & settings): an episode then only shows once those lessons are marked completed. Off by default, so everything is visible. The setting is stored with the progress (backup file, synced Drive file; the newest change wins). Words no lesson teaches yet do not hold an episode back
+
 - Course: Unit 2 (Numbers & Time) is complete as drafts: 012 Numbers 11 to 100, 013 Counting Objects, 014 Telling Time, 015 Days of the Week, 016 Months, 017 Dates, 018 Seasons and Weather, 019 Today, Tomorrow and Yesterday, 020 Calendar Practice. Everyday (Spanish-derived) names are taught for days, months and clock time. All stress marks of the new lessons need native review
 - New content rule: everyday form first, rarely used native form as an optional collapsed extension in the same unit (docs/curriculum-framework.md, CLAUDE.md, decisions). No source for native day or month names was found, so those lessons have no extension
 

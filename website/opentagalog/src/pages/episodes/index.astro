@@ -3,25 +3,63 @@ import { getCollection } from "astro:content";
 import MainLayout from "../../layouts/MainLayout.astro";
 import { url } from "../../lib/url";
 import ReviewBadge from "../../components/course/ReviewBadge.astro";
+import { episodeNeeds } from "../../lib/episode-needs";
 
 const all = (await getCollection("episodes")).sort(
   (a, b) => a.data.level.localeCompare(b.data.level) || a.data.number - b.data.number,
 );
+const needs = await episodeNeeds();
+const requires = (id: string) => (needs.get(id)?.lessons ?? []).map((l) => ({ ...l, href: url(`/course/${l.id}/`) }));
 ---
 <MainLayout title="Episodes" description="Short listening episodes with transcript, translation and comprehension tasks.">
   <h1>Listening episodes</h1>
   <p>
     Short dialogues in the style of podcast courses. Listen first, then read the transcript and translation, then check your understanding.
   </p>
+  <p>
+    Every episode uses words from certain course lessons and says so. You can listen to any episode at any time, but it is most useful after you have completed those lessons.
+  </p>
+  <p>
+    <label><input type="checkbox" id="guided" /> Follow the course: show an episode only after I have completed the lessons it uses</label>
+  </p>
+  <p id="guided-note" class="muted" role="status"></p>
   <p class="muted">Early draft. Native speaker recordings are planned.</p>
   {all.map((e) => (
-    <article class="card">
+    <article class="card" data-episode={e.id} data-requires={JSON.stringify(requires(e.id))}>
       <h2 style="margin-top:0">
         <a href={url(`/episodes/${e.id}/`)}>{e.data.level} &middot; Episode {e.data.number}: {e.data.title}</a>
         <ReviewBadge status={e.data.review} />
       </h2>
       <p class="muted">{e.data.topic}</p>
       <p>{e.data.description}</p>
+      <p class="ep-status muted" role="status"></p>
     </article>
   ))}
 </MainLayout>
+
+<script>
+  import { describeStatus, followingCourse, type Req } from "../../scripts/episode-guide";
+  import { loadGuided, setGuided } from "../../scripts/guided-store";
+
+  const box = document.getElementById("guided") as HTMLInputElement;
+  const note = document.getElementById("guided-note")!;
+  const cards = [...document.querySelectorAll<HTMLElement>("article[data-episode]")];
+
+  function render() {
+    box.checked = loadGuided().on;
+    let hidden = 0;
+    for (const card of cards) {
+      const ready = describeStatus(card.querySelector<HTMLElement>(".ep-status")!, JSON.parse(card.dataset.requires ?? "[]") as Req[]);
+      const hide = followingCourse() && !ready;
+      card.hidden = hide;
+      if (hide) hidden++;
+    }
+    note.textContent = hidden
+      ? `${hidden} episode${hidden === 1 ? " is" : "s are"} hidden until you complete the lessons ${hidden === 1 ? "it uses" : "they use"}. They appear as you complete lessons.`
+      : "";
+  }
+  box.addEventListener("change", () => setGuided(box.checked));
+  window.addEventListener("opentagalog:guided", render);
+  window.addEventListener("storage", render);
+  render();
+</script>
