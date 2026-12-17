@@ -149,3 +149,9 @@ The earlier single "native speaker" role became three rights set per person by t
 **Decision:** learners get a microphone button and a replay button next to single words that have a native recording, to compare their own voice with the speaker by ear. Recording is local only: held in browser memory, replaced by the next attempt, never uploaded or stored, gone when the page closes; stops after 5 seconds; hidden where the browser cannot record. Phrases and dialogues have none. No automatic scoring or pitch display.
 
 **Why:** hearing yourself is the cheapest way to notice stress errors (BAka vs baKA) and costs no server, no storage and no privacy burden. The site cannot judge correctness, so feedback is left to private lessons with native speakers (an idea for later, not decided: the site would at most list offers, with booking and payment between speaker and learner).
+
+## 2026-12-17 – Installable web app with offline use
+
+**Decision:** the Android app is the website as a PWA, not a native app and not (yet) a Play Store listing. A hand-written service worker (generated per release by scripts/make-sw.mjs, no libraries) keeps all pages offline; recordings are saved only on request, per lesson, unit or dictionary topic, for every voice (natural and clear) so playback never depends on which voice is picked, and stored once however many groups need them. Saved audio and the list of what was saved stay in the browser; the last manifest and voices list are kept so play buttons appear offline. The icons are generated placeholders.
+
+**Why:** one codebase, no store fees or review, works on Android and iPhone, stays editable without AI. The service worker only reads (never sends anything) and ignores sign-in, uploads and feedback. A Play Store wrapper (TWA, $25 one-time) can be added later around the same PWA; it needs the owner's yes because it costs money.

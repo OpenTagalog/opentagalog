@@ -47,6 +47,11 @@ import { url } from "../lib/url";
     The microphone button next to single words records you only in your own browser. The recording is held in memory so you can play it back, replaced by your next attempt and discarded when you leave the page. It is never sent to us or anyone else. Your browser asks for microphone permission first, and you can withdraw it in the browser settings at any time.
   </p>
 
+  <h2>Offline use and the installed app</h2>
+  <p>
+    To work offline, the site keeps its pages, and the recordings you choose to save, in your browser's own storage on your device (a service worker and the browser cache). Which groups you saved is remembered in the browser's local storage. None of this is sent to us or anyone else; you can remove it on the App &amp; offline page or by clearing the site's data in your browser. Installing the app only adds an icon: it is the same website.
+  </p>
+
   <h2>Native speaker recordings</h2>
   <p>
     Recordings are played from a small audio service on Cloudflare. When a page with audio loads, your browser asks that service which recordings exist and fetches the ones you play, so Cloudflare may process technical data such as your IP address, as any host does. Nothing about you is stored by us: learners are never asked to sign in to listen.

@@ -1,4 +1,5 @@
 ---
+import { url } from "../lib/url";
 import MainLayout from "../layouts/MainLayout.astro";
 import IslandMap from "../components/IslandMap.astro";
 ---
@@ -114,6 +115,20 @@ import IslandMap from "../components/IslandMap.astro";
     <li>Headphones help, so the microphone does not pick up the speaker's recording.</li>
     <li>Your browser asks permission to use the microphone. If it is blocked, allow it for this site in the browser settings, or try another browser or device. Where recording is not possible, the button is simply not shown.</li>
     <li>Only single words have it. For phrases and dialogues, a private lesson with a native speaker is the better way to get feedback.</li>
+  </ul>
+
+  <h2 id="offline">Install as an app and use it offline</h2>
+  <p>
+    On the <a href={url("/offline/")}>App &amp; offline</a> page you can install Open Tagalog on your phone so it opens like an app, with its own icon. The text of all pages is kept on your device automatically after your first visit and updated whenever a new version is published.
+  </p>
+  <p>
+    Recordings are saved only when you ask. Press <strong>Save audio for offline</strong> on a lesson, on a unit in the course overview or on a dictionary topic. It downloads every voice's recording of those words, natural and clear, and shows how much space they use. The same recording is stored once, however many lessons use it. Remove them again from the same button or from the App &amp; offline page.
+  </p>
+  <ul>
+    <li>Saved recordings live only in your browser on this device. They are not sent anywhere, and are not part of your synced progress.</li>
+    <li>If a speaker replaces a recording, press Save again to get the new one.</li>
+    <li>Your phone may clear a browser's saved data when it is very short of space. An installed app is protected better than a browser tab.</li>
+    <li>Signing in, syncing, feedback and recording still need a connection.</li>
   </ul>
 
   <h2 id="map">Where do accents come from? Map</h2>

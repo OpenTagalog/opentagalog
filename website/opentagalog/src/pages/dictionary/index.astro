@@ -62,6 +62,7 @@ const { entries, lessonOrder } = await loadDictionary();
 
 <script>
   import { refreshAudio } from "../../scripts/audio";
+  import { mountAll } from "../../scripts/offline";
 
   type Ref = { id: string; title: string; href: string; label: string };
   type Entry = {
@@ -234,11 +235,16 @@ const { entries, lessonOrder } = await loadDictionary();
               h.append(a);
             } else h.textContent = g.title;
             h.append(el("span", "muted", ` (${g.items.length})`));
-            sec.append(h, ...g.items.map((e) => entryNode(e, mode)));
+            const save = el("div");
+            save.dataset.offlineId = `topic:${g.key}`;
+            save.dataset.offlineLabel = `Dictionary: ${g.title}`;
+            save.dataset.offlineScope = "section";
+            if (mode === "topic") sec.append(h, save, ...g.items.map((e) => entryNode(e, mode)));
+            else sec.append(h, ...g.items.map((e) => entryNode(e, mode)));
             return sec;
           })),
     );
-    void refreshAudio($("results"));
+    void refreshAudio($("results")).then(() => mountAll($("results")));
   }
 
   const update = () => {
