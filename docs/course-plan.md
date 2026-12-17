@@ -46,15 +46,15 @@ Sounds, stress, spelling and reading. No conversation yet.
 *Can do:* count, ask for a number, tell the time and talk about days and dates.
 
 * [x] 011 Numbers 1–10 (draft, needs native review)
-* [ ] 012 Numbers 11–100
-* [ ] 013 Counting Objects
-* [ ] 014 Telling Time
-* [ ] 015 Days of the Week
-* [ ] 016 Months
-* [ ] 017 Dates
-* [ ] 018 Seasons and Weather
-* [ ] 019 Talking about Today, Tomorrow and Yesterday
-* [ ] 020 Calendar Practice
+* [x] 012 Numbers 11–100 (draft, needs native review)
+* [x] 013 Counting Objects (draft, needs native review)
+* [x] 014 Telling Time (draft, needs native review)
+* [x] 015 Days of the Week (draft, needs native review)
+* [x] 016 Months (draft, needs native review)
+* [x] 017 Dates (draft, needs native review)
+* [x] 018 Seasons and Weather (draft, needs native review)
+* [x] 019 Talking about Today, Tomorrow and Yesterday (draft, needs native review)
+* [x] 020 Calendar Practice (draft, needs native review)
 
 ### Unit 3 – People and Describing
 
