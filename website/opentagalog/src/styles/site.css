@@ -96,3 +96,5 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .linklike { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
 .linklike[hidden] { display: none; }
 .fb-dialog { max-width: min(34rem, 94vw); border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 1.25rem; }
+/* On the Recorders page the learner practice microphone is only confusing next to the record button. */
+#list .audio-practice { display: none; }

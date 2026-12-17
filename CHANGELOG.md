@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorders page: explains that everyone records in their own voice and that the play button plays the existing recording (usually another voice), and the learner practice microphone is hidden in the recorder list so it is not confused with the record button
+
 - Recorders page, clear-versions list: when you have not recorded any word yet it now says that clear versions are added to words you already recorded naturally (and to choose the natural list first), instead of "0 of 278 words have your clear version" and "Everything in this list has a recording". The counter now counts your recorded words
 
 - Account menu: the two Google things are now clearly separate. The first line says "Progress sync to your Google Drive is on" (instead of "Signed in with Google"), and the recorder sign-in in the app is labelled "Sign in as a voice recorder" with a note that it is not needed to learn or sync. Fixed text being cut off at the right edge of the menu on phones
