@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- scripts/audit-episodes.mjs: read-only audit of which course unit teaches the words of each episode (episode 1 needs A1 Unit 1, episode 2 Unit 1 plus three words no lesson teaches, episode 3 Unit 3)
+
+- Progress backup: the file now also keeps the listening preference (restored on import), the Scoreboard shows the date of the last backup, the Account menu links to "Back up or restore progress", and in the Android app the backup button opens the phone's share sheet (a plain download does nothing in an app). New app plugins: @capacitor/filesystem and @capacitor/share
+
 - Texts about where progress is kept are now accurate: in the Android app the notes next to "Mark lesson as completed" and on the course page say "on this phone and synced to your Google Drive" when sync is on (or "only on this phone"); other pages say "on this device" instead of "in this browser"
 
 - Recorders page, admin: "Review" next to every voice in the All voices table opens a list of that voice's recordings (searchable) with Play, Download, Replace with edited file and Delete for the natural and the clear version, each with the voice and owner shown and a confirmation for replace and delete. Uses the existing admin rights of the audio service; no service change
