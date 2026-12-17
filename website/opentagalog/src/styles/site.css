@@ -89,6 +89,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 }
 .acc-note { margin: 0; font-size: 0.85rem; }
 .acc-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0; }
+.account-menu { white-space: normal; }
 .account-menu > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #acc-gbutton { overflow: hidden; }
 .account-menu { max-height: 80vh; overflow-y: auto; min-width: 17rem; }

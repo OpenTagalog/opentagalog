@@ -42,7 +42,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
             <p id="account-who" class="muted">Not signed in. You never need an account to learn.</p>
             <div id="acc-signin" hidden>
               <div id="acc-gbutton"></div>
-              <p class="muted" id="acc-msg" role="status">Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder.</p>
+              <p class="muted" id="acc-msg" role="status">{IS_APP ? "Only for people who want to record words as a voice recorder. You do not need this to learn or to sync your progress." : "Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder."}</p>
             </div>
             <a href={url("/progress/")}>Scoreboard</a>
             <a href={url("/offline/")}>App &amp; offline</a>
@@ -135,7 +135,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; {!IS_APP && <><a href={url("/record/")}>Recorders</a> &middot; </>}{!IS_APP && <><a href={url("/offline/")} data-install>Install the app</a> &middot; </>}<button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; {!IS_APP && <><a href={url("/offline/")} data-install>Install the app</a> &middot; </>}<button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
@@ -183,7 +183,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("account-who").textContent = s
           ? `Signed in as ${s.email}.`
           : driveOn()
-            ? "Signed in with Google: your progress syncs to your Google Drive. You never need an account to learn."
+            ? "Progress sync to your Google Drive is on. You never need an account to learn."
             : "Not signed in. You never need an account to learn.";
       }
 
@@ -194,7 +194,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         const admin = s?.role === "admin";
         const r = rightsOf(s);
         showWho();
-        $("acc-signin").hidden = signedIn || !audioEnabled() || IS_APP;
+        $("acc-signin").hidden = signedIn || !audioEnabled();
         $("acc-signedin").hidden = !signedIn;
         $("acc-sync-label").hidden = !syncAvailable();
         $("acc-app-sync").hidden = !(IS_APP && syncAvailable());
@@ -244,7 +244,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
 
       // Google's sign-in button (and script) is only loaded once the menu is opened by someone who is not signed in.
       function showGoogleButton() {
-        if (gbuttonShown || !audioEnabled() || getSession() || IS_APP) return;
+        if (gbuttonShown || !audioEnabled() || getSession()) return;
         gbuttonShown = true;
         renderGoogleButton(
           $("acc-gbutton"),

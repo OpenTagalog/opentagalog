@@ -2,7 +2,8 @@
 // Only the hidden "appDataFolder" is used: a private file that only this app can see.
 // No server of ours is involved; the browser talks to Google directly.
 import { load, save, migrate, mergeProgress, type Progress } from "./progress";
-import { GOOGLE_CLIENT_ID, IS_APP, NATIVE_GOOGLE_CLIENT_ID } from "../lib/config";
+import { GOOGLE_CLIENT_ID, IS_APP } from "../lib/config";
+import { nativeLogin, nativePlugin } from "./native-google";
 import { loadPref, savePref } from "./voice-store";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -66,24 +67,11 @@ function setToken(value: string, expiresInSeconds: number): void {
     }
 }
 
-// In the Android app Google's browser sign-in does not work, so the phone's own account picker is used through the
-// "SocialLogin" plugin, reached through the app's own bridge object (the website carries no copy of the plugin's code).
-let nativeReady = false;
-function nativePlugin(): any {
-    const plugin = (window as any).Capacitor?.Plugins?.SocialLogin;
-    if (!plugin) throw new Error("Google sign-in is not available in this app.");
-    return plugin;
-}
+// In the Android app Google's browser sign-in does not work, so the phone's own account picker is used (native-google.ts).
 /** quiet: pick the phone's account without asking when there is only one (a window still appears if Google needs one). */
 async function nativeSignIn(quiet = false): Promise<void> {
-    const plugin = nativePlugin();
-    if (!nativeReady) {
-        await plugin.initialize({ google: { webClientId: NATIVE_GOOGLE_CLIENT_ID } });
-        nativeReady = true;
-    }
-    const options = quiet ? { scopes: [SCOPE], style: "bottom", autoSelectEnabled: true } : { scopes: [SCOPE] };
-    const res = await plugin.login({ provider: "google", options });
-    const value = res?.result?.accessToken?.token;
+    const res = await nativeLogin([SCOPE], quiet);
+    const value = res?.accessToken?.token;
     if (!value) throw new Error("Google did not give access to your Drive.");
     setToken(value, 3600);
     setAppSyncOn(true);

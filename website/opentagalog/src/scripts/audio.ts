@@ -3,7 +3,8 @@
 //
 // A page marks a spot with <span class="audio-slot" data-audio-key="..." data-audio-label="...">.
 // refreshAudio() fills each spot with the right buttons for the current visitor.
-import { AUDIO_API, GOOGLE_CLIENT_ID } from "../lib/config";
+import { AUDIO_API, GOOGLE_CLIENT_ID, IS_APP } from "../lib/config";
+import { nativeLogin } from "./native-google";
 import { assignAuto, chooseVoice, type VoiceInfo } from "../lib/voice-pref";
 import type { Profile } from "../lib/voice-labels";
 import { loadPref, savePref } from "./voice-store";
@@ -760,6 +761,25 @@ export function loadGoogleIdentity(): Promise<void> {
 }
 
 export async function renderGoogleButton(target: HTMLElement, onSession: (s: Session) => void, onError: (m: string) => void) {
+    if (IS_APP) {
+        // The app cannot use Google's browser button: sign in with the phone's own account picker instead.
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "Sign in as a voice recorder";
+        b.addEventListener("click", async () => {
+            b.disabled = true;
+            try {
+                const res = await nativeLogin();
+                if (!res?.idToken) throw new Error("Google did not return a sign-in. Try again.");
+                onSession(await startSession(res.idToken));
+            } catch (e) {
+                onError((e as Error).message || "Sign-in was cancelled.");
+            }
+            b.disabled = false;
+        });
+        target.replaceChildren(b);
+        return;
+    }
     await loadGoogleIdentity();
     const id = (window as any).google.accounts.id;
     id.initialize({
