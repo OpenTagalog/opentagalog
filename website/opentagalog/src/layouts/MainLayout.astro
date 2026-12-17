@@ -65,6 +65,10 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p class="acc-row"><button type="button" id="set-hear" hidden>Hear this voice</button></p>
               <p class="muted acc-note">A preference only: when your voice has not recorded a word, another voice plays. Saved in this browser.</p>
             </div>
+            <div id="acc-app-sync" hidden>
+              <label><input type="checkbox" id="acc-app-sync-box" /> Sync my progress to my Google Drive</label>
+              <p id="acc-app-sync-status" class="muted acc-note" role="status">Uses the Google account on this phone. Only a private file for this app is stored in your Drive.</p>
+            </div>
             <div id="acc-signedin" hidden>
               <label id="acc-sync-label"><input type="checkbox" id="acc-sync" /> Sync my progress to my Google Drive</label>
               <label id="acc-recorder-label"><input type="checkbox" id="acc-recorder" /> I want to be a voice recorder</label>
@@ -182,6 +186,8 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("acc-signin").hidden = signedIn || !audioEnabled() || IS_APP;
         $("acc-signedin").hidden = !signedIn;
         $("acc-sync-label").hidden = !syncAvailable();
+        $("acc-app-sync").hidden = !(IS_APP && syncAvailable());
+        box("acc-app-sync-box").checked = driveOn();
         box("acc-sync").checked = driveOn();
         // The admin is always a recorder, so only others get the tickbox.
         $("acc-recorder-label").hidden = admin;
@@ -476,6 +482,25 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         } catch (err) {
           input.checked = driveOn();
           setStatus(null, `Sync failed: ${(err as Error).message}`);
+        }
+        input.disabled = false;
+      });
+
+      box("acc-app-sync-box").addEventListener("change", async (e) => {
+        const input = e.target as HTMLInputElement;
+        const status = $("acc-app-sync-status");
+        input.disabled = true;
+        try {
+          if (input.checked) {
+            await driveSignIn(); // the phone's own Google account window
+            status.textContent = await syncNow();
+          } else {
+            driveSignOut();
+            status.textContent = "Sync is off. Your progress stays on this phone.";
+          }
+        } catch (err) {
+          input.checked = driveOn();
+          status.textContent = `Sync failed: ${(err as Error).message}`;
         }
         input.disabled = false;
       });

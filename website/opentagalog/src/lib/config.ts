@@ -5,7 +5,10 @@
 // See docs/google-sync-setup.md.
 // The Android app (PUBLIC_APP=1, see app/) has no Google sign-in: Google does not allow it inside an app.
 export const IS_APP: boolean = import.meta.env.PUBLIC_APP === "1";
-export const GOOGLE_CLIENT_ID: string = IS_APP ? "" : "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com";
+// The Android app signs in natively instead (the phone's own Google account picker, see sync.ts); it needs this Web client ID too.
+const GOOGLE_WEB_CLIENT_ID = "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com";
+export const GOOGLE_CLIENT_ID: string = IS_APP ? "" : GOOGLE_WEB_CLIENT_ID;
+export const NATIVE_GOOGLE_CLIENT_ID: string = IS_APP ? GOOGLE_WEB_CLIENT_ID : "";
 
 // Native speaker recordings: the address of the audio service (the Worker in /worker).
 // Leave empty to switch the feature off: no play buttons appear and nobody can record.

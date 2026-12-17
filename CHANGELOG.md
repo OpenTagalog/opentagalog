@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: "Sync my progress to my Google Drive" in Account & settings, using the phone's own Google account picker, with the same private Drive file and merge as the website. The recorder tools stay on the website
+
 - Recorder window: a "Your saved recordings" section with Play natural and Play clear (your own voice), so recorders can hear and compare both. Help: new section "For voice recorders: natural and clear versions" with a comparison table, an example, how to record and good-to-know points
 
 - Saved recordings now play offline in the Android app (and in browsers without a service worker): the page plays the saved copy from the device before asking the network, and keeps the last list of recordings and voices so the play buttons still show without a connection
