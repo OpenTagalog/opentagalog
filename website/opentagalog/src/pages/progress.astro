@@ -111,6 +111,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
   import { computeStats } from "../scripts/stats";
   import { syncAvailable, signedIn, signIn, signOut, syncNow } from "../scripts/sync";
   import { loadPref, savePref } from "../scripts/voice-store";
+  import { loadGuided, saveGuidedRaw } from "../scripts/guided-store";
   import { IS_APP } from "../lib/config";
 
   const $ = (id: string) => document.getElementById(id)!;
@@ -198,7 +199,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
 
   $("export").addEventListener("click", async () => {
     // The file carries the progress and the listening preference.
-    const text = JSON.stringify({ ...load(), settings: { voice: loadPref() } }, null, 2);
+    const text = JSON.stringify({ ...load(), settings: { voice: loadPref(), guided: loadGuided() } }, null, 2);
     const name = `opentagalog-progress-${new Date().toISOString().slice(0, 10)}.json`;
     const cap = (window as any).Capacitor;
     try {
@@ -229,6 +230,8 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
     const error = importJson(await file.text());
     const voice = load().settings?.voice;
     if (!error && voice) savePref(voice);
+    const guided = load().settings?.guided;
+    if (!error && guided) saveGuidedRaw(guided);
     $("message").textContent = error ?? "Progress imported and merged.";
     render();
   });

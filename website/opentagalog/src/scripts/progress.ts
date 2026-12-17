@@ -5,6 +5,7 @@
 // Counters are kept per device ("tally" by device id) so that syncing two devices can
 // merge them without losing or double counting anything.
 import { mergePref, type Pref } from "../lib/voice-pref";
+import { cleanGuided, mergeGuided, type Guided } from "../lib/guided";
 
 const KEY = "opentagalog.progress.v1"; // storage key kept from version 1; the data inside is versioned
 const DEVICE_KEY = "opentagalog.device.v1";
@@ -32,7 +33,7 @@ export type Progress = {
     lessons: Record<string, LessonProgress>;
     cards: Record<string, CardStat>;
     activity: Record<string, Record<string, number>>; // local date -> device -> answers
-    settings?: { voice?: Pref }; // listening preference, carried in the synced file; the newest change wins
+    settings?: { voice?: Pref; guided?: Guided }; // listening preference and "follow the course", carried in the synced file; the newest change wins
 };
 
 const empty = (): Progress => ({ version: 2, lessons: {}, cards: {}, activity: {} });
@@ -68,7 +69,10 @@ export function migrate(raw: any): Progress | null {
     if (!raw || typeof raw !== "object" || typeof raw.lessons !== "object") return null;
     if (raw.version === 2) {
         const p: Progress = { version: 2, lessons: raw.lessons ?? {}, cards: raw.cards ?? {}, activity: raw.activity ?? {} };
-        if (raw.settings && typeof raw.settings === "object") p.settings = { voice: raw.settings.voice };
+        if (raw.settings && typeof raw.settings === "object") {
+            p.settings = { voice: raw.settings.voice };
+            if (raw.settings.guided) p.settings.guided = cleanGuided(raw.settings.guided);
+        }
         return p;
     }
     if (raw.version === 1) {
@@ -257,7 +261,9 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
         }
         out.activity[day] = merged;
     }
-    if (a.settings?.voice || b.settings?.voice) out.settings = { voice: mergePref(a.settings?.voice, b.settings?.voice) };
+    const voice = a.settings?.voice || b.settings?.voice ? mergePref(a.settings?.voice, b.settings?.voice) : undefined;
+    const guided = a.settings?.guided || b.settings?.guided ? mergeGuided(a.settings?.guided, b.settings?.guided) : undefined;
+    if (voice || guided) out.settings = { ...(voice ? { voice } : {}), ...(guided ? { guided } : {}) };
     return out;
 }
 

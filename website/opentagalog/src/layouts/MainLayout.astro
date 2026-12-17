@@ -66,6 +66,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p class="acc-row"><button type="button" id="set-hear" hidden>Hear this voice</button></p>
               <p class="muted acc-note">A preference only: when your voice has not recorded a word, another voice plays. Saved on this device.</p>
             </div>
+            <label><input type="checkbox" id="acc-guided" /> Follow the course: show episodes as I complete lessons</label>
             <div id="acc-app-sync" hidden>
               <label><input type="checkbox" id="acc-app-sync-box" /> Sync my progress to my Google Drive</label>
               <p class="acc-row"><button type="button" id="acc-app-sync-now" hidden>Sync now</button></p>
@@ -143,6 +144,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
+      import { loadGuided, setGuided } from "../scripts/guided-store";
       import { IS_APP } from "../lib/config";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow, syncSoon, syncOnOpen, isSyncing } from "../scripts/sync";
 
@@ -499,6 +501,12 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         input.disabled = false;
         showWho();
       });
+
+      // "Follow the course": episodes appear as the lessons they use are completed. Off = every episode is shown, with a label.
+      const showGuided = () => (box("acc-guided").checked = loadGuided().on);
+      showGuided();
+      box("acc-guided").addEventListener("change", () => setGuided(box("acc-guided").checked));
+      window.addEventListener("opentagalog:guided", showGuided);
 
       box("acc-app-sync-box").addEventListener("change", async (e) => {
         const input = e.target as HTMLInputElement;

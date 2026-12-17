@@ -5,6 +5,7 @@ import { load, save, migrate, mergeProgress, type Progress } from "./progress";
 import { GOOGLE_CLIENT_ID, IS_APP } from "../lib/config";
 import { nativeLogin, nativePlugin } from "./native-google";
 import { loadPref, savePref } from "./voice-store";
+import { loadGuided, saveGuidedRaw } from "./guided-store";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const FILE_NAME = "opentagalog-progress.json";
@@ -194,10 +195,11 @@ async function syncOnce(): Promise<string> {
     }
     // The listening preference travels in the same file; whichever device changed it last wins.
     const local = load();
-    local.settings = { voice: loadPref() };
+    local.settings = { voice: loadPref(), guided: loadGuided() };
     const merged = remote ? mergeProgress(local, remote) : local;
     save(merged);
     if (merged.settings?.voice) savePref(merged.settings.voice);
+    if (merged.settings?.guided) saveGuidedRaw(merged.settings.guided);
     const body = JSON.stringify(merged);
     if (id) {
         await call(`${UPLOAD}/files/${id}?uploadType=media`, {

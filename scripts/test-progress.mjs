@@ -81,6 +81,11 @@ ok(rc["dict-two"].box === 0 && !rc["old:two"], "renameCard keeps existing progre
     ok(P.mergeProgress(base, base).settings === undefined, "no preference stays no preference");
     ok(P.mergeProgress(base, b).settings.voice.mode === "mixed", "a preference from one side only is kept");
     ok(P.migrate({ version: 2, lessons: {}, settings: { voice: { mode: "mixed", at: 1 } } }).settings.voice.mode === "mixed", "a synced file keeps its preference when read");
+    const g1 = { ...base, settings: { guided: { on: true, at: 9 } } };
+    const g2 = { ...base, settings: { guided: { on: false, at: 5 } } };
+    ok(P.mergeProgress(g1, g2).settings.guided.on === true && P.mergeProgress(g2, g1).settings.guided.on === true, "the newer follow-the-course setting wins in a merge, whichever side it is on");
+    ok(P.mergeProgress(base, g2).settings.guided.on === false && P.mergeProgress(base, g2).settings.voice === undefined, "a follow-the-course setting from one side only is kept, without inventing a preference");
+    ok(P.migrate({ version: 2, lessons: {}, settings: { guided: { on: true, at: 3 } } }).settings.guided.on === true, "a synced file keeps follow-the-course when read");
 }
 
 process.exit(fails ? 1 : 0);
