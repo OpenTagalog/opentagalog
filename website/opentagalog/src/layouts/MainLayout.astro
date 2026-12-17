@@ -129,16 +129,18 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; <button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; <a href={url("/offline/")} data-install>Install the app</a> &middot; <button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
       import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
+      import { mountInstallLinks } from "../scripts/install";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
 
       registerWorker();
       mountAll();
+      mountInstallLinks();
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
       const box = (id: string) => $(id) as HTMLInputElement;
