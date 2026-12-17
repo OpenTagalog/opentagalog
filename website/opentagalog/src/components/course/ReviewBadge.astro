@@ -1,5 +1,7 @@
 ---
-interface Props { status: "draft" | "reviewed" }
-const { status } = Astro.props;
+// The "draft" label. With an item id and hash it can turn into "reviewed by a native speaker" (src/scripts/review.ts),
+// and shows the review buttons to native reviewers.
+interface Props { status: "draft" | "reviewed"; itemId?: string; hash?: string }
+const { status, itemId, hash } = Astro.props;
 ---
-{status === "draft" && <span class="badge" title="Written by AI. Not yet checked by a native speaker.">draft, needs native review</span>}
+{status === "draft" && <span class="badge" data-review-id={itemId} data-review-hash={hash} title="Written by AI. Not yet checked by a native speaker.">draft, needs native review</span>}

@@ -20,9 +20,10 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 |--------|---------|
 | `a:<key>` | one recording (FLAC, or WAV if uploaded as WAV) |
 | `manifest` | which keys have a recording, and its version |
-| `people` | people who volunteered as voice recorders (or were added by the admin): email, rights (record, files, delete, admin), consent time, last active |
+| `people` | people who volunteered as voice recorders (or were added by the admin): email, rights (record, files, delete, review, admin), consent time, last active |
 | `voices` | voice code to optional public details (pitch, gender, mother tongue, island group). Never an email |
 | `a:<key>\|<voice>` | one recording per word per voice |
+| `reviews` | native review of course texts: per item id, the hash of the text a reviewer marked correct, and reviewers' suggestions (text, pseudonymous reviewer code, the reviewer's email for the notification, status, admin note). `rv:day:*` counts a reviewer's actions per day |
 
 Learners are never registered or logged here.
 

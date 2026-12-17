@@ -1,0 +1,115 @@
+---
+import { getCollection } from "astro:content";
+import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+import { episodeItems, lessonItems } from "../lib/review-items";
+
+const lessons = (await getCollection("course")).sort(
+  (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
+);
+const episodes = (await getCollection("episodes")).sort((a, b) => a.data.number - b.data.number);
+// Only items still marked draft in the files need a native review.
+const draftOnly = (items: ReturnType<typeof lessonItems>, d: any) => items.filter((it) => {
+  if (it.kind === "text" || it.kind === "transcript") return d.review === "draft";
+  const part = it.id.split("#")[1];
+  const [kind, key] = [part.split(":")[0], part.split(":").slice(1).join(":")];
+  const pool = kind === "v" ? [...(d.vocabulary ?? []), ...(d.keyPhrases ?? [])] : kind === "d" ? d.dialogues ?? [] : d.exercises ?? [];
+  return (pool.find((p: any) => p.id === key)?.review ?? "draft") === "draft";
+});
+const catalog = [
+  ...lessons.map((l) => ({ id: l.id, title: `${l.data.level} Unit ${l.data.unit}, ${l.data.order}. ${l.data.title}`, href: url(`/course/${l.id}/`), items: draftOnly(lessonItems(l as any), l.data) })),
+  ...episodes.map((e) => ({ id: `episode/${e.id}`, title: `Episode ${e.data.number}: ${e.data.title}`, href: url(`/episodes/${e.id}/`), items: draftOnly(episodeItems(e as any), e.data) })),
+].filter((x) => x.items.length > 0);
+---
+<MainLayout title="Review" description="Native speakers check the course texts here.">
+  <h1>Review the course texts</h1>
+  <div id="not-reviewer">
+    <p>
+      This page is for native speakers appointed as reviewers. Everything on this site was first written by an AI and is marked <em>draft</em> until a native speaker has checked it.
+    </p>
+    <p class="muted">If you would like to help, sign in with Google in Account &amp; settings and ask the admin (through the Feedback link) for the Review right.</p>
+  </div>
+
+  <div id="reviewer" hidden data-catalog={JSON.stringify(catalog)}>
+    <p>
+      For each item choose <strong>Correct</strong> if it is right exactly as written, or <strong>Needs a change</strong> and say what should change. You are checking the Tagalog, the English translation, the pronunciation guide (capital letters = stressed syllable) and the correct answers of exercises. An admin reads every suggestion and tells you by email what was done.
+    </p>
+    <p>
+      <label>Lesson or episode <select id="rv-lesson"></select></label>
+      <label style="margin-left:1rem"><input type="checkbox" id="rv-hide" /> Hide what is already reviewed</label>
+    </p>
+    <p id="rv-summary" class="muted" role="status"></p>
+    <div id="rv-list"></div>
+  </div>
+</MainLayout>
+
+<script>
+  import { getSession, canReview } from "../scripts/audio";
+  import { loadReviewed, loadMine, reviewControls } from "../scripts/review";
+
+  type Item = { id: string; h: string; kind: string; lines: string[] };
+  type Group = { id: string; title: string; href: string; items: Item[] };
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const HIDE = "opentagalog.review.hide";
+
+  async function start() {
+    if (!canReview(getSession())) return;
+    $("not-reviewer").hidden = true;
+    $("reviewer").hidden = false;
+    const catalog = JSON.parse($("reviewer").dataset.catalog ?? "[]") as Group[];
+    const select = $<HTMLSelectElement>("rv-lesson");
+    select.replaceChildren(new Option("All lessons and episodes", ""), ...catalog.map((g) => new Option(g.title, g.id)));
+    const hide = $<HTMLInputElement>("rv-hide");
+    hide.checked = localStorage.getItem(HIDE) === "1";
+
+    async function render() {
+      const [reviewed, mine] = await Promise.all([loadReviewed(), loadMine()]);
+      const done = (it: Item) => reviewed[it.id] === it.h;
+      const all = catalog.flatMap((g) => g.items);
+      $("rv-summary").textContent = `${all.filter(done).length} of ${all.length} items checked so far. ${all.length - all.filter(done).length} still to review.`;
+      const list = $("rv-list");
+      list.replaceChildren();
+      for (const g of catalog) {
+        if (select.value && select.value !== g.id) continue;
+        const items = g.items.filter((it) => !(hide.checked && done(it)));
+        if (items.length === 0) continue;
+        const h = document.createElement("h2");
+        const a = document.createElement("a");
+        a.href = g.href;
+        a.textContent = g.title;
+        h.append(a, ` (${g.items.filter(done).length} of ${g.items.length} checked)`);
+        list.append(h);
+        for (const it of items) {
+          const card = document.createElement("div");
+          card.className = "card";
+          const kind = document.createElement("strong");
+          kind.textContent = { vocabulary: "Vocabulary", dialogue: "Dialogue", exercise: "Exercise", text: "Explanations", transcript: "Transcript" }[it.kind] ?? it.kind;
+          card.append(kind);
+          if (done(it)) {
+            const ok = document.createElement("span");
+            ok.className = "badge ok";
+            ok.textContent = "reviewed";
+            card.append(" ", ok);
+          }
+          for (const line of it.lines) {
+            const p = document.createElement("p");
+            p.style.margin = "0.2rem 0";
+            p.textContent = line;
+            card.append(p);
+          }
+          card.append(reviewControls(it.id, it.h, `${g.title}: ${it.lines[0]}`, it.lines, mine, () => void render()));
+          list.append(card);
+        }
+      }
+    }
+    select.addEventListener("change", () => void render());
+    hide.addEventListener("change", () => {
+      localStorage.setItem(HIDE, hide.checked ? "1" : "0");
+      void render();
+    });
+    await render();
+  }
+  window.addEventListener("otg-session", () => void start());
+  void start();
+</script>

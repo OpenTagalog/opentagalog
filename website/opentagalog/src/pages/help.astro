@@ -117,6 +117,18 @@ import IslandMap from "../components/IslandMap.astro";
     <li>Only single words have it. For phrases and dialogues, a private lesson with a native speaker is the better way to get feedback.</li>
   </ul>
 
+  <h2 id="review">For native reviewers: checking the course texts</h2>
+  <p>
+    Everything on this site was first written by an AI and is marked <em>draft, needs native review</em>. If you are a native speaker, the admin can give you the <strong>Review</strong> right. Then a link <strong>Review course texts</strong> appears in Account &amp; settings, and the draft labels in the lessons get two buttons.
+  </p>
+  <ul>
+    <li><strong>Correct</strong>: the item is right exactly as it is written. Its label turns green and reads "reviewed by a native speaker". One reviewer is enough.</li>
+    <li><strong>Needs a change</strong>: write what is wrong or what it should be. The admin reads every suggestion, may turn it into a public GitHub issue (without your email), and then emails you what was done with it.</li>
+    <li>Check the Tagalog, the English translation, the pronunciation guide (capital letters are the stressed syllable) and the correct answers of exercises. Under each exercise you see the answer key.</li>
+    <li>The <a href={url("/review/")}>Review page</a> lists everything still waiting, lesson by lesson, with a switch to hide what is already reviewed.</li>
+    <li>A review belongs to the exact text you saw. If the text is changed later, the item is open for review again.</li>
+  </ul>
+
   <h2 id="episodes">Episodes and the course</h2>
   <p>
     Every <a href={url("/episodes/")}>listening episode</a> uses words from certain course lessons, worked out from the words in its transcript, and tells you which lessons they are. You can open any episode at any time. If you tick <strong>Follow the course</strong> (on the Episodes page or in Account &amp; settings), an episode only shows up once you have marked the lessons it uses as completed, so the episodes appear as you go through the course. Without it you see everything, with a label.

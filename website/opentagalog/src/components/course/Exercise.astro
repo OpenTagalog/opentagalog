@@ -1,6 +1,8 @@
 ---
 import ReviewBadge from "./ReviewBadge.astro";
+import { exerciseItem } from "../../lib/review-items";
 const { exercise, number, lessonId } = Astro.props;
+const item = exerciseItem(lessonId, exercise);
 // Keys are shipped to the browser so answers can be checked offline.
 const key = JSON.stringify(
   exercise.type === "multiple-choice" ? { answer: exercise.answer }
@@ -9,7 +11,7 @@ const key = JSON.stringify(
 );
 ---
 <div class="card exercise" data-type={exercise.type} data-key={key} data-lesson={lessonId} data-ex={exercise.id}>
-  <p><strong>{number}. {exercise.prompt}</strong> <ReviewBadge status={exercise.review} /></p>
+  <p><strong>{number}. {exercise.prompt}</strong> <ReviewBadge status={exercise.review} itemId={item.id} hash={item.h} /></p>
 
   {exercise.type === "multiple-choice" && (
     <div role="group" aria-label="Choices">
