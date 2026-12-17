@@ -175,3 +175,9 @@ The earlier single "native speaker" role became three rights set per person by t
 **Decision:** an episode requires the lessons that first teach the words of its transcript (computed at build time by src/lib/episode-needs.ts; lesson level, not unit level, so a unit can grow without un-completing anything). Every episode shows a status ("Ready for you" or "Better after you complete: ..." with links) and can always be opened. The optional setting "Follow the course" (off by default, for everyone, no account needed) hides episodes whose lessons are not all completed, so they appear as the learner progresses. The setting is stored with the progress, in the backup file and in the Drive file (newest change wins). Words no lesson teaches yet do not block an episode; scripts/audit-episodes.mjs lists them.
 
 **Why:** the course and the episodes should feel in sync without locking anyone out (heritage speakers, people who skip lessons, honest self-reporting). Progress can be lost when browser data is cleared, so a hard lock would punish learners; hiding is opt-in and recoverable (untick it, or restore from sync or a backup file).
+
+## 2026-12-17 – First public APK before the release key (owner's decision)
+
+**Decision:** the first APK (0.1.0) is published on GitHub Releases now, signed with the debug key, which is the key registered for Google sign-in. The website says plainly that it is an early test version, that a later version signed with the real key will require uninstalling the old app first, and that progress stored only in the app is then lost unless sync or a backup file is used. A release build is used (not debuggable); minifying is off until it is tested with the sign-in plugin.
+
+**Why:** the owner prefers learners and testers to have the app now over waiting for the key; the cost (one uninstall later) is known and explained. This replaces the earlier rule "never publish a test-key APK".

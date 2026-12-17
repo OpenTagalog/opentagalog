@@ -8,6 +8,8 @@ A free and open educational platform for learning Tagalog.
 
 **Start learning: https://opentagalog.github.io/opentagalog/**
 
+**Android app (early test version, APK):** https://github.com/OpenTagalog/opentagalog/releases/latest. Install steps and what to know: https://opentagalog.github.io/opentagalog/offline/#apk
+
 ---
 
 # About Open Tagalog

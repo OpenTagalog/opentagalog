@@ -14,7 +14,7 @@ android {
         applicationId "io.github.opentagalog.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -24,7 +24,12 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
+            // TEMPORARY: until the real release key exists (docs/decisions.md), test releases are signed with the
+            // debug key, which is the key registered for Google sign-in. An app signed with a different key later
+            // cannot be installed over these builds: people uninstall first (the website explains this).
+            signingConfig signingConfigs.debug
+            // Not minified for now: shrinking could remove classes the Google sign-in plugin loads by name.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

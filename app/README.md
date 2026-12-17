@@ -4,6 +4,19 @@ The website, built into an Android app with [Capacitor](https://capacitorjs.com/
 
 The app contains no content of its own: `scripts/build-app.mjs` builds the website in app mode (`PUBLIC_APP=1`, served from the app's own files, into `website/opentagalog/dist-app`) and Capacitor packs that folder into `app/android`. Differences from the web version: Google Drive sync uses the phone's own Google account picker (plugin `@capgo/capacitor-social-login`, see below) instead of the browser sign-in, which Google does not allow inside an app; the recorder sign-in uses the same account picker (the identity token it returns is the one the audio service already accepts), so voice recorders can record in the app; no install links; no service worker (the pages are already inside the app). Saved audio is kept in the app's own storage.
 
+## Releases (APK on GitHub)
+
+The website links to `https://github.com/OpenTagalog/opentagalog/releases/latest/download/opentagalog.apk`, so every release needs an asset named exactly `opentagalog.apk` (and must not be marked "pre-release", or "latest" skips it). To publish:
+
+```bash
+cd app
+npm run build:web && npx cap sync android
+node ../scripts/build-apk.mjs release     # app/build/opentagalog-<version>.apk and opentagalog.apk, prints the SHA-256
+gh release create v<version> build/opentagalog.apk build/opentagalog-<version>.apk --title "Open Tagalog app <version>" --notes "... SHA-256 ..."
+```
+
+Raise `versionName` and `versionCode` in `android/app/build.gradle` first (Android only installs a higher `versionCode` over an older one). Until the real release key exists the release build is signed with the debug key (see decisions.md): say so in the release notes.
+
 ## Build a test APK (Windows)
 
 Needs Node 22.12+, Java 17+ (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`, or Android Studio's or the usual default folder). The first build downloads Gradle and the Android build libraries.

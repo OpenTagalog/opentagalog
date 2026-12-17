@@ -1,7 +1,9 @@
-// Builds the debug APK of the Android app (signed with Android's automatic test key; for testing only).
+// Builds the APK of the Android app. `node scripts/build-apk.mjs` = debug build; with `release` = release build (currently signed
+// with the debug key, see app/android/app/build.gradle), copied to app/build/opentagalog-<version>.apk and opentagalog.apk.
 // Needs Java 17+ and the Android SDK (ANDROID_HOME, or one of the usual folders).
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,11 +18,21 @@ if (!sdk) {
 writeFileSync(join(android, "local.properties"), `sdk.dir=${sdk.replace(/\\/g, "/")}\n`);
 
 const gradle = process.platform === "win32" ? ".\\gradlew.bat" : "./gradlew";
-const r = spawnSync(gradle, ["assembleDebug"], { cwd: android, stdio: "inherit", shell: true });
+const release = process.argv.includes("release");
+const r = spawnSync(gradle, [release ? "assembleRelease" : "assembleDebug"], { cwd: android, stdio: "inherit", shell: true });
 if (r.status !== 0) process.exit(r.status ?? 1);
 
-const apk = join(android, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
 mkdirSync(join(root, "app", "build"), { recursive: true });
-const out = join(root, "app", "build", "opentagalog-debug.apk");
-copyFileSync(apk, out);
-console.log(`\nAPK: ${out}`);
+if (release) {
+    const version = /versionName "([^"]+)"/.exec(readFileSync(join(android, "app", "build.gradle"), "utf8"))?.[1] ?? "0";
+    const apk = join(android, "app", "build", "outputs", "apk", "release", "app-release.apk");
+    const versioned = join(root, "app", "build", `opentagalog-${version}.apk`);
+    copyFileSync(apk, versioned);
+    copyFileSync(apk, join(root, "app", "build", "opentagalog.apk"));
+    console.log(`\nAPK: ${versioned}\nsha256: ${createHash("sha256").update(readFileSync(versioned)).digest("hex")}`);
+} else {
+    const apk = join(android, "app", "build", "outputs", "apk", "debug", "app-debug.apk");
+    const out = join(root, "app", "build", "opentagalog-debug.apk");
+    copyFileSync(apk, out);
+    console.log(`\nAPK: ${out}`);
+}
