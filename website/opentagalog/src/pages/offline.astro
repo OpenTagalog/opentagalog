@@ -12,10 +12,12 @@ import { url } from "../lib/url";
   <p id="install-state" role="status" class="muted"></p>
   <p><button type="button" id="install" hidden>Install the app</button></p>
   <ul>
-    <li><strong>Android (Chrome):</strong> press the button above, or open the browser menu (three dots) and choose "Install app" or "Add to Home screen".</li>
+    <li><strong>Android, Chrome, Edge or Samsung Internet:</strong> press the button above if it shows, or open the browser menu (three dots) and choose "Install app" or "Add to Home screen".</li>
+    <li><strong>Android, Firefox:</strong> open the menu (three dots) and choose "Install" (or "Add to Home screen"). The button above only works in Chrome-based browsers.</li>
     <li><strong>iPhone and iPad (Safari):</strong> press the Share button, then "Add to Home Screen".</li>
-    <li><strong>Computer (Chrome or Edge):</strong> use the install icon at the right end of the address bar.</li>
+    <li><strong>Computer:</strong> Chrome and Edge show an install icon at the right end of the address bar. Firefox on a computer does not install web apps, but offline use and saved recordings still work there.</li>
   </ul>
+  <p class="muted">Installing is optional: everything also works in the browser, offline included.</p>
 
   <h2>Lessons without a connection</h2>
   <p id="sw-state" role="status" class="muted"></p>
@@ -36,29 +38,19 @@ import { url } from "../lib/url";
 </MainLayout>
 
 <script>
+  import { canPrompt, isInstalled, onInstallChange, promptInstall } from "../scripts/install";
   import { offlineSupported, prettySize, remove, savedBytes, savedGroups } from "../scripts/offline";
 
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
 
   // Installing
-  let prompt: any = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    prompt = e;
-    $("install").hidden = false;
-  });
-  $("install").addEventListener("click", async () => {
-    if (!prompt) return;
-    prompt.prompt();
-    await prompt.userChoice;
-    prompt = null;
-    $("install").hidden = true;
-  });
-  window.addEventListener("appinstalled", () => {
-    $("install-state").textContent = "Installed. You can open Open Tagalog from your app list.";
-    $("install").hidden = true;
-  });
-  if (window.matchMedia("(display-mode: standalone)").matches) $("install-state").textContent = "You are using the installed app.";
+  const showInstall = () => {
+    $("install").hidden = !canPrompt();
+    $("install-state").textContent = isInstalled() ? "You are using the installed app." : "";
+  };
+  $("install").addEventListener("click", () => void promptInstall());
+  onInstallChange(showInstall);
+  showInstall();
 
   // Offline readiness
   if (!("serviceWorker" in navigator)) $("sw-state").textContent = "This browser cannot keep pages for offline use.";

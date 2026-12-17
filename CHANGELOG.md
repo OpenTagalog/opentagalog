@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- "Install the app" link in the footer and on the home page: starts the install in Chrome, Edge and Samsung Internet, otherwise opens the instructions (now also for Firefox and Samsung Internet); hidden inside the installed app
+
 - Installable app (PWA) with offline use: web app manifest and icons (generated, "OT" on the site blue; replaceable), a service worker built after every release (scripts/make-sw.mjs) that keeps all pages offline and replaces them on each release, and "Save audio for offline" buttons on lessons, course units and dictionary topics that store every voice's recordings of those words (natural and clear) in the browser, once however many lessons use them. New "App & offline" page (install, what is saved, sizes, remove). Play buttons still appear offline (last manifest kept). Help and Privacy explain it
 
 - Practise with your own voice: single words that have a native recording get a microphone button and a replay button. The attempt is kept only in browser memory (never uploaded or stored), a new attempt replaces the old one, recording stops after 5 seconds, and the button is hidden where the browser cannot record. Help and Privacy explain it
