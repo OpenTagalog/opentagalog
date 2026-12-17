@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Account menu: after signing in for Drive sync, the first line says "Signed in with Google: your progress syncs to your Google Drive" instead of "Not signed in"
+
 - Android app: "Sync my progress to my Google Drive" in Account & settings, using the phone's own Google account picker, with the same private Drive file and merge as the website. The recorder tools stay on the website
 
 - Recorder window: a "Your saved recordings" section with Play natural and Play clear (your own voice), so recorders can hear and compare both. Help: new section "For voice recorders: natural and clear versions" with a comparison table, an example, how to record and good-to-know points
