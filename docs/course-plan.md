@@ -34,12 +34,12 @@ Sounds, stress, spelling and reading. No conversation yet.
 * [x] 002 Introducing Yourself (draft, needs native review)
 * [x] 003 Saying Goodbye (draft, needs native review)
 * [x] 004 Yes and No (draft, needs native review)
-* [ ] 005 Please and Thank You
-* [ ] 006 Excuse Me and Sorry
-* [ ] 007 Basic Politeness (po and opo)
-* [ ] 008 Asking Someone's Name
-* [ ] 009 Saying Your Name
-* [ ] 010 Meeting New People
+* [x] 005 Please and Thank You (draft, needs native review)
+* [x] 006 Excuse Me and Sorry (draft, needs native review)
+* [x] 007 Basic Politeness (po and opo) (draft, needs native review)
+* [x] 008 Asking Someone's Name (draft, needs native review)
+* [x] 009 Saying Your Name (draft, needs native review)
+* [x] 010 Meeting New People (draft, needs native review)
 
 ### Unit 2 – Numbers & Time
 

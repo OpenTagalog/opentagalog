@@ -1,6 +1,7 @@
 // Episode labels and "Follow the course": which of the lessons an episode uses the learner has completed.
 import { load } from "./progress";
 import { loadGuided } from "./guided-store";
+import { canRecord, getSession } from "./audio";
 
 export type Req = { id: string; title: string; href: string };
 
@@ -9,7 +10,10 @@ export const missingLessons = (reqs: Req[]): Req[] => {
   return reqs.filter((r) => !p.lessons[r.id]?.completed);
 };
 
-export const followingCourse = (): boolean => loadGuided().on;
+/** Voice recorders and the admin see every episode: they work on the whole course and need no guidance. */
+export const isRecorder = (): boolean => canRecord(getSession());
+
+export const followingCourse = (): boolean => loadGuided().on && !isRecorder();
 
 /** Fills the status line of an episode: ready, or the lessons still to do (as links). Returns true when the episode is ready. */
 export function describeStatus(target: HTMLElement, reqs: Req[]): boolean {

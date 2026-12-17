@@ -38,7 +38,7 @@ const requires = (id: string) => (needs.get(id)?.lessons ?? []).map((l) => ({ ..
 </MainLayout>
 
 <script>
-  import { describeStatus, followingCourse, type Req } from "../../scripts/episode-guide";
+  import { describeStatus, followingCourse, isRecorder, type Req } from "../../scripts/episode-guide";
   import { loadGuided, setGuided } from "../../scripts/guided-store";
 
   const box = document.getElementById("guided") as HTMLInputElement;
@@ -47,6 +47,7 @@ const requires = (id: string) => (needs.get(id)?.lessons ?? []).map((l) => ({ ..
 
   function render() {
     box.checked = loadGuided().on;
+    box.closest("p")!.hidden = isRecorder(); // recorders and the admin always see every episode
     let hidden = 0;
     for (const card of cards) {
       const ready = describeStatus(card.querySelector<HTMLElement>(".ep-status")!, JSON.parse(card.dataset.requires ?? "[]") as Req[]);
