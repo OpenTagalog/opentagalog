@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: links to folders ("Start the course", the menu) now name the page file, because the app does not open a folder's index page by itself; before this every such link did nothing
+
 - Android app (app/, Capacitor): the website built into an APK that works offline without any browser, with its own icon and microphone permission. App mode of the website (PUBLIC_APP=1): no Google sign-in, install links or service worker. The audio service now also allows the app's origin. Test builds only so far; the first published APK needs a release key (not created yet)
 
 - Phone layout: the top bar now scrolls sideways on its own and the page below no longer moves with it; the Account & settings menu opens as a panel under its label that is never cut off or wider than the screen
