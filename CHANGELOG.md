@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Course: Unit 3 (People and Describing) is complete as drafts: 022 Friends, 023 Occupations, 024 Nationalities, 025 Languages, 027 Shapes, 028 Clothing, 029 The Human Body, 030 Describing People (with the existing Family Members and Colours, whose order moved to 6). The flashcards pick up all new words automatically (564 cards now)
+- Episodes 4 to 7 (new, A1): Introducing a Friend, What Time Is the Class?, Do You Speak Tagalog?, A Rainy Day. They use only words the lessons teach (checked with scripts/audit-episodes.mjs), so the "needs these lessons" labels and Follow the course work for them
+
 - Native review: new "Review" right (People table) for appointed native speakers. Draft labels get Correct / Needs a change buttons for reviewers, exercises show an answer key, and a Review page lists all 400+ items with a switch to hide what is reviewed. Items marked correct show a green "reviewed by a native speaker" label for everyone, bound to the exact text (a hash made at build time, so an edited text reopens the review). Reviewers' suggestions go to the admin's new Suggestions list on the Recorders page, with "Open as GitHub issue" (pre-filled, no token, no email in the issue) and Used / Not used, which emails the reviewer with the admin's note. scripts/apply-reviews.mjs writes `review: reviewed` into the content files from the stored reviews. Reviewers and recorders always see every episode
 
 - Course: Unit 1 (Meeting people) is complete as drafts with lessons 005 Please and Thank You, 006 Excuse Me and Sorry, 007 Basic Politeness (po and opo), 008 Asking Someone's Name, 009 Saying Your Name and 010 Meeting New People (stress marks and the polite forms need native review)
