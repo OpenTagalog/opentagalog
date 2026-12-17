@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Phone layout: the top bar now scrolls sideways on its own and the page below no longer moves with it; the Account & settings menu opens as a panel under its label that is never cut off or wider than the screen
+
 - "Install the app" link in the footer and on the home page: starts the install in Chrome, Edge and Samsung Internet, otherwise opens the instructions (now also for Firefox and Samsung Internet); hidden inside the installed app
 
 - Installable app (PWA) with offline use: web app manifest and icons (generated, "OT" on the site blue; replaceable), a service worker built after every release (scripts/make-sw.mjs) that keeps all pages offline and replaces them on each release, and "Save audio for offline" buttons on lessons, course units and dictionary topics that store every voice's recordings of those words (natural and clear) in the browser, once however many lessons use them. New "App & offline" page (install, what is saved, sizes, remove). Play buttons still appear offline (last manifest kept). Help and Privacy explain it
