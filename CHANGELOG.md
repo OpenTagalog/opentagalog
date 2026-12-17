@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Course: Unit 2 (Numbers & Time) is complete as drafts: 012 Numbers 11 to 100, 013 Counting Objects, 014 Telling Time, 015 Days of the Week, 016 Months, 017 Dates, 018 Seasons and Weather, 019 Today, Tomorrow and Yesterday, 020 Calendar Practice. Everyday (Spanish-derived) names are taught for days, months and clock time. All stress marks of the new lessons need native review
+- New content rule: everyday form first, rarely used native form as an optional collapsed extension in the same unit (docs/curriculum-framework.md, CLAUDE.md, decisions). No source for native day or month names was found, so those lessons have no extension
+
 - scripts/audit-episodes.mjs: read-only audit of which course unit teaches the words of each episode (episode 1 needs A1 Unit 1, episode 2 Unit 1 plus three words no lesson teaches, episode 3 Unit 3)
 
 - Progress backup: the file now also keeps the listening preference (restored on import), the Scoreboard shows the date of the last backup, the Account menu links to "Back up or restore progress", and in the Android app the backup button opens the phone's share sheet (a plain download does nothing in an app). New app plugins: @capacitor/filesystem and @capacitor/share

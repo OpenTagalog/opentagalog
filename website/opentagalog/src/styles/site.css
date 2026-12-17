@@ -98,3 +98,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .fb-dialog { max-width: min(34rem, 94vw); border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 1.25rem; }
 /* On the Recorders page the learner practice microphone is only confusing next to the record button. */
 #list .audio-practice { display: none; }
+
+/* Optional deeper-learning blocks inside lessons (see docs/curriculum-framework.md). */
+.extension { border: 1px dashed var(--border); border-radius: 8px; padding: 0.5rem 0.9rem; margin: 1rem 0; background: var(--surface); }
+.extension > summary { cursor: pointer; font-weight: 600; }

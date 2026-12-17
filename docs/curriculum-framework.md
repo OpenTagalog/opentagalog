@@ -44,6 +44,16 @@ Courses for German, Spanish, French and others start remarkably alike, and so do
 
 A0 comes before all of this. It exists because Tagalog needs it more than German does: stress and the glottal stop change meaning (*BA-ka* is a cow, *ba-KA* is "maybe"), and Abakada spelling must be read aloud correctly from the first lesson.
 
+## Everyday form first, rarely used native form as an extension
+
+Rule (owner, 2026-12-17). Where Tagalog has a form that people really use in daily life and also another form that hardly anyone uses (typically an older or coined native word next to a borrowed, often Spanish-derived one, such as *Lunes* for Monday), the lesson teaches **the everyday form** as its main content. The rarely used form goes into **the same unit** as a clearly marked, optional **extension**, for learners who want to go deeper. A tourist or casual learner can skip it.
+
+- The extension is a collapsed block in the lesson (`<details class="extension"><summary>Extension (optional): ...</summary> ... </details>`), titled "Extension (optional)".
+- Nothing later in the course, no exercise in the main part and no episode may depend on extension content.
+- Extension content needs a cited source and `review: draft` like everything else. If no reliable source exists, the extension is left out and the lesson says nothing about it; an extension is never guessed.
+- The test for "everyday": what people actually say and write today, not what a purist list prefers. When unsure which form is everyday, ask a native speaker or leave it to the review.
+- Examples: days and months, many numbers in time and money, some kitchen and household words.
+
 ## Can-do goals
 
 The CEFR describes levels as "can-do" statements, not as word lists. Every lesson therefore starts with **objectives** written as what the learner can do afterwards (in the `objectives` field of the lesson). A unit's goals are the sum of its lessons' goals.

@@ -67,3 +67,4 @@ Claude is not a native speaker and must not invent facts about Tagalog.
 - Draft content shows a visible "draft, needs native review" marker on the website.
 - Audio: only recordings by real people are played, labelled by the speaker's mother tongue (Tagalog as mother tongue or as second language). Do not add text-to-speech or any computer voice: it cannot reproduce stress (BA-ka vs ba-KA). Until a recording exists, set `audio.source` to `none`.
 - If unsure about a form, leave it out or mark it `uncertain` rather than guessing.
+- Everyday form first, rarely used native form as an optional extension in the same unit (rule in docs/curriculum-framework.md): teach what people really say; put the barely used alternative in a collapsed "Extension (optional)" block, with a source, never required by later content.
