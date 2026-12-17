@@ -17,6 +17,7 @@ const all = (await getCollection("course")).sort(
     return (
       <section>
         <h2>{level}, Unit {unit}</h2>
+        <div data-offline-id={`unit:${level}-${unit}`} data-offline-label={`${level}, Unit ${unit}`} data-offline-pages={all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => url(`/course/${l.id}/`)).join(",")}></div>
         {all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => (
           <article class="card" data-lesson={l.id}>
             <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /> <span class="done" hidden>&#10003; completed</span></h3>

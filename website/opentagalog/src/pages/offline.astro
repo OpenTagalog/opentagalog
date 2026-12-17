@@ -1,0 +1,112 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+---
+<MainLayout title="App & offline" description="Install Open Tagalog as an app and use it without a connection.">
+  <h1>App &amp; offline</h1>
+
+  <h2>Install as an app</h2>
+  <p>
+    Open Tagalog is a web app. Installed, it gets its own icon, opens full screen like any other app, and the lessons work without a connection. It is the same site, so it always stays up to date.
+  </p>
+  <p id="install-state" role="status" class="muted"></p>
+  <p><button type="button" id="install" hidden>Install the app</button></p>
+  <ul>
+    <li><strong>Android (Chrome):</strong> press the button above, or open the browser menu (three dots) and choose "Install app" or "Add to Home screen".</li>
+    <li><strong>iPhone and iPad (Safari):</strong> press the Share button, then "Add to Home Screen".</li>
+    <li><strong>Computer (Chrome or Edge):</strong> use the install icon at the right end of the address bar.</li>
+  </ul>
+
+  <h2>Lessons without a connection</h2>
+  <p id="sw-state" role="status" class="muted"></p>
+  <p>
+    The text of every page (lessons, dictionary, flashcards) is kept on your device automatically once you have visited the site, and replaced when a new version is published. Recordings are large, so you choose what to keep: use the <strong>Save audio for offline</strong> button on a lesson, on a unit in the course overview, or on a dictionary topic.
+  </p>
+
+  <h2>Saved on this device</h2>
+  <div id="saved"></div>
+  <p class="muted" id="storage"></p>
+  <p>
+    <button type="button" id="remove-all" hidden>Remove everything saved</button>
+  </p>
+  <p class="muted">
+    Saved recordings stay in this browser only. Your browser may clear them if the phone runs very low on space; installing the app makes that less likely. When recordings of a word are replaced by a speaker, press Save again to get the new version.
+  </p>
+  <p><a href={url("/help/#offline")}>More in Help</a></p>
+</MainLayout>
+
+<script>
+  import { offlineSupported, prettySize, remove, savedBytes, savedGroups } from "../scripts/offline";
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  // Installing
+  let prompt: any = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    prompt = e;
+    $("install").hidden = false;
+  });
+  $("install").addEventListener("click", async () => {
+    if (!prompt) return;
+    prompt.prompt();
+    await prompt.userChoice;
+    prompt = null;
+    $("install").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => {
+    $("install-state").textContent = "Installed. You can open Open Tagalog from your app list.";
+    $("install").hidden = true;
+  });
+  if (window.matchMedia("(display-mode: standalone)").matches) $("install-state").textContent = "You are using the installed app.";
+
+  // Offline readiness
+  if (!("serviceWorker" in navigator)) $("sw-state").textContent = "This browser cannot keep pages for offline use.";
+  else {
+    void navigator.serviceWorker.ready.then(() => {
+      $("sw-state").textContent = "Pages are ready for offline use on this device.";
+    });
+    setTimeout(() => {
+      if (!$("sw-state").textContent) $("sw-state").textContent = "Offline use is being prepared. Reload this page in a moment.";
+    }, 3000);
+  }
+
+  // What is saved
+  async function render() {
+    const box = $("saved");
+    if (!offlineSupported()) {
+      box.textContent = "Saving recordings is not available in this browser.";
+      return;
+    }
+    const groups = savedGroups();
+    $("remove-all").hidden = groups.length === 0;
+    if (groups.length === 0) {
+      box.innerHTML = "<p>Nothing saved yet.</p>";
+    } else {
+      const ul = document.createElement("ul");
+      for (const g of groups) {
+        const li = document.createElement("li");
+        li.append(`${g.label}: ${prettySize(await savedBytes(g.keys))} `);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "Remove";
+        b.setAttribute("aria-label", `Remove ${g.label} from this device`);
+        b.addEventListener("click", async () => {
+          await remove(g.id);
+          await render();
+        });
+        li.append(b);
+        ul.append(li);
+      }
+      box.replaceChildren(ul);
+    }
+    const est = await navigator.storage?.estimate?.().catch(() => null);
+    $("storage").textContent = est?.usage ? `This site uses about ${prettySize(est.usage)} on this device.` : "";
+  }
+  $("remove-all").addEventListener("click", async () => {
+    if (!confirm("Remove all saved recordings from this device? The lessons still work online.")) return;
+    for (const g of savedGroups()) await remove(g.id);
+    await render();
+  });
+  void render();
+</script>

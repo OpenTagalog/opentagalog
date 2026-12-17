@@ -17,6 +17,9 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="icon" href={url("/favicon.svg")} type="image/svg+xml" />
+    <link rel="manifest" href={url("/manifest.webmanifest")} />
+    <link rel="apple-touch-icon" href={url("/icons/apple-touch-icon.png")} />
+    <meta name="theme-color" content="#0b5cad" />
     <title>{title} | Open Tagalog</title>
   </head>
   <body>
@@ -41,6 +44,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p class="muted" id="acc-msg" role="status">Signing in is optional. It only shows who you are on this site. Open Tagalog stores nothing about you unless you choose to become a voice recorder.</p>
             </div>
             <a href={url("/progress/")}>Scoreboard</a>
+            <a href={url("/offline/")}>App &amp; offline</a>
             <div id="set-voice" hidden>
               <p class="acc-note"><strong>Voice for listening</strong></p>
               <label class="stack">Voice
@@ -130,7 +134,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
     </footer>
     <script>
       import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { registerWorker, mountAll } from "../scripts/offline";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
+
+      registerWorker();
+      mountAll();
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
       const box = (id: string) => $(id) as HTMLInputElement;
