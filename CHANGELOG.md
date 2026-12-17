@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Account menu: the two Google things are now clearly separate. The first line says "Progress sync to your Google Drive is on" (instead of "Signed in with Google"), and the recorder sign-in in the app is labelled "Sign in as a voice recorder" with a note that it is not needed to learn or sync. Fixed text being cut off at the right edge of the menu on phones
+
+- Android app: voice recorders can sign in (the phone's Google account picker) and record in the app, with the Recorders page and the recorder tools; recordings are the same as those made on the website. This replaces the earlier note that recording is done on the website only
+
 - Android app: the Recorders page no longer shows a Google sign-in button that Google blocks; it explains that recording is done on the website, and the footer link to it is gone in the app
 
 - Android app: Drive sync is remembered on the phone (no new tick after closing the app), the Google access is renewed through the phone's account picker when needed, a "Sync now" button was added, and the app syncs when it is opened (at most every ten minutes) and a few seconds after progress changes

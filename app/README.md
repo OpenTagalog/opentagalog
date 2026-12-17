@@ -2,7 +2,7 @@
 
 The website, built into an Android app with [Capacitor](https://capacitorjs.com/). It works without a connection, needs no Firefox or Chrome, and is distributed as an APK file (not through a store).
 
-The app contains no content of its own: `scripts/build-app.mjs` builds the website in app mode (`PUBLIC_APP=1`, served from the app's own files, into `website/opentagalog/dist-app`) and Capacitor packs that folder into `app/android`. Differences from the web version: Google Drive sync uses the phone's own Google account picker (plugin `@capgo/capacitor-social-login`, see below) instead of the browser sign-in, which Google does not allow inside an app; the recorder tools and the recorder sign-in stay on the website; no install links; no service worker (the pages are already inside the app). Saved audio is kept in the app's own storage.
+The app contains no content of its own: `scripts/build-app.mjs` builds the website in app mode (`PUBLIC_APP=1`, served from the app's own files, into `website/opentagalog/dist-app`) and Capacitor packs that folder into `app/android`. Differences from the web version: Google Drive sync uses the phone's own Google account picker (plugin `@capgo/capacitor-social-login`, see below) instead of the browser sign-in, which Google does not allow inside an app; the recorder sign-in uses the same account picker (the identity token it returns is the one the audio service already accepts), so voice recorders can record in the app; no install links; no service worker (the pages are already inside the app). Saved audio is kept in the app's own storage.
 
 ## Build a test APK (Windows)
 

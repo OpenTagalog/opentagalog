@@ -2,7 +2,6 @@
 import { getCollection } from "astro:content";
 import MainLayout from "../layouts/MainLayout.astro";
 import { loadDictionary } from "../lib/dictionary";
-import { IS_APP } from "../lib/config";
 
 const { entries, lessonOrder } = await loadDictionary();
 const episodes = await getCollection("episodes");
@@ -30,12 +29,7 @@ const todo = [
     Open Tagalog plays only <strong>native speaker recordings</strong>, never a computer voice. This page is for the admin and the native speakers they appoint. Learners do not need to sign in to listen.
   </p>
 
-  {IS_APP && (
-    <p class="card">
-      Recording is done on the website, not in the app. Open <a href="https://opentagalog.github.io/opentagalog/record/">opentagalog.github.io/opentagalog/record/</a> in your phone's browser and sign in there. Recordings made there appear in the app, which only plays and practises.
-    </p>
-  )}
-  <div id="app" hidden={IS_APP} data-todo={JSON.stringify(todo)}>
+  <div id="app" data-todo={JSON.stringify(todo)}>
     <p id="disabled" hidden class="muted">Recording is not switched on yet.</p>
 
     <section id="signin" hidden class="card">
@@ -121,8 +115,6 @@ const todo = [
     audioEnabled, authed, canRecord, loadManifest, refreshAudio, refreshSession,
     getSession, renderGoogleButton, rightsOf, saveSession, type Session,
   } from "../scripts/audio";
-
-  import { IS_APP } from "../lib/config";
 
   type Item = { key: string; label: string; detail: string; group: string };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -390,7 +382,6 @@ const todo = [
   });
 
   async function start() {
-    if (IS_APP) return; // recorder sign-in and tools are on the website only
     if (!audioEnabled()) {
       $("disabled").hidden = false;
       return;
