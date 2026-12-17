@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Saved recordings now play offline in the Android app (and in browsers without a service worker): the page plays the saved copy from the device before asking the network, and keeps the last list of recordings and voices so the play buttons still show without a connection
+
 - Android app: links to folders ("Start the course", the menu) now name the page file, because the app does not open a folder's index page by itself; before this every such link did nothing
 
 - Android app (app/, Capacitor): the website built into an APK that works offline without any browser, with its own icon and microphone permission. App mode of the website (PUBLIC_APP=1): no Google sign-in, install links or service worker. The audio service now also allows the app's origin. Test builds only so far; the first published APK needs a release key (not created yet)

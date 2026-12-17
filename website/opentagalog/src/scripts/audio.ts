@@ -133,9 +133,7 @@ let manifestPromise: Promise<Manifest> | null = null;
 export function loadManifest(force = false): Promise<Manifest> {
     if (force || !manifestPromise) {
         // After a save, bypass the browser's short cache so the new play button appears at once.
-        manifestPromise = fetch(apiUrl("/manifest"), force ? { cache: "reload" } : undefined)
-            .then((r) => (r.ok ? r.json() : {}))
-            .catch(() => ({}));
+        manifestPromise = fetchKept<Manifest>("/manifest", "opentagalog.manifest.v1", force);
     }
     return manifestPromise;
 }
@@ -143,10 +141,48 @@ export function loadManifest(force = false): Promise<Manifest> {
 // ------------------------------------------------------------------ playback
 
 let playing: HTMLAudioElement | null = null;
-export function play(key: string, v: number, voice?: string, clear = false) {
+export async function play(key: string, v: number, voice?: string, clear = false): Promise<void> {
     playing?.pause();
-    playing = new Audio(`${apiUrl("/audio")}?k=${encodeURIComponent(key)}${voice ? `&voice=${voice}` : ""}${clear ? "&style=clear" : ""}&v=${v}`);
-    void playing.play();
+    const address = `${apiUrl("/audio")}?k=${encodeURIComponent(key)}${voice ? `&voice=${voice}` : ""}${clear ? "&style=clear" : ""}&v=${v}`;
+    // A recording saved with "Save audio for offline" is played from the device (the Android app has no service worker to do it).
+    const saved = await savedCopy(address);
+    const audio = new Audio(saved ?? address);
+    if (saved) audio.addEventListener("ended", () => URL.revokeObjectURL(saved));
+    playing = audio;
+    void audio.play().catch(() => undefined);
+}
+
+async function savedCopy(address: string): Promise<string | null> {
+    try {
+        if (!("caches" in window)) return null;
+        const hit = await (await caches.open("ot-audio")).match(address, { ignoreVary: true });
+        return hit ? URL.createObjectURL(await hit.blob()) : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Fetches a list from the audio service and keeps the last good copy, so play buttons also show without a connection. */
+async function fetchKept<T extends object>(path: string, storeKey: string, fresh: boolean): Promise<T> {
+    try {
+        const r = await fetch(apiUrl(path), fresh ? { cache: "reload" } : undefined);
+        if (r.ok) {
+            const data = (await r.json()) as T;
+            try {
+                localStorage.setItem(storeKey, JSON.stringify(data));
+            } catch {
+                /* storage full: carry on without keeping it */
+            }
+            return data;
+        }
+    } catch {
+        /* offline or unreachable: use the kept copy */
+    }
+    try {
+        return JSON.parse(localStorage.getItem(storeKey) ?? "{}") as T;
+    } catch {
+        return {} as T;
+    }
 }
 
 // ------------------------------------------------------------------ which voice a learner hears
@@ -154,9 +190,7 @@ export function play(key: string, v: number, voice?: string, clear = false) {
 let profilesPromise: Promise<Record<string, Profile>> | null = null;
 /** Public voice details (never an email), keyed by voice code. */
 export function loadProfiles(): Promise<Record<string, Profile>> {
-    profilesPromise ??= fetch(apiUrl("/voices"))
-        .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+    profilesPromise ??= fetchKept<Record<string, Profile>>("/voices", "opentagalog.voices.v1", false);
     return profilesPromise;
 }
 
