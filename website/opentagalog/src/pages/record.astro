@@ -139,12 +139,17 @@ const todo = [
     const mine = (key: string) => (voice ? manifest[key]?.voices?.[voice] : undefined);
     const isWord = (i: Item) => !i.key.startsWith("line/") && !/\s/.test(i.label.trim());
     let rows: Item[];
+    let noNatural = false;
     if (mode === "clear") {
       // Clear versions are for single words, and need your natural version first.
       const words = pool.filter(isWord);
-      const done = words.filter((i) => mine(i.key)?.c).length;
-      $("progress").textContent = `${done} of ${words.length} words have your clear version.`;
-      rows = words.filter((i) => mine(i.key) && !mine(i.key)!.c);
+      const recorded = words.filter((i) => mine(i.key));
+      const done = recorded.filter((i) => mine(i.key)!.c).length;
+      noNatural = recorded.length === 0;
+      $("progress").textContent = noNatural
+        ? "A clear version is added to a word you have already recorded naturally."
+        : `${done} of your ${recorded.length} recorded words have a clear version.`;
+      rows = recorded.filter((i) => !mine(i.key)!.c);
     } else {
       const done = pool.filter((i) => mine(i.key)).length;
       $("progress").textContent = `${done} of ${pool.length} recorded in your voice.`;
@@ -153,7 +158,18 @@ const todo = [
     const list = $("list");
     list.replaceChildren(
       ...(rows.length === 0
-        ? [el("p", showAll ? "Nothing here." : "Everything in this list has a recording. Thank you!")]
+        ? [
+            el(
+              "p",
+              noNatural
+                ? "You have not recorded any word in your voice yet, so there is nothing to add a clear version to. Choose \"Still to record (natural)\" above, record some words, then come back here."
+                : showAll
+                  ? "Nothing here."
+                  : mode === "clear"
+                    ? "All your recorded words have a clear version. Thank you!"
+                    : "Everything in this list has a recording. Thank you!",
+            ),
+          ]
         : rows.slice(0, shown).map((i) => {
             const row = el("div");
             row.className = "dict-entry";
