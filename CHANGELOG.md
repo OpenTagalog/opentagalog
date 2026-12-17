@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Course: Unit 1 (Meeting people) is complete as drafts with lessons 005 Please and Thank You, 006 Excuse Me and Sorry, 007 Basic Politeness (po and opo), 008 Asking Someone's Name, 009 Saying Your Name and 010 Meeting New People (stress marks and the polite forms need native review)
+- Voice recorders and the admin always see every episode: the Follow the course option is not offered to them and is ignored
+
 - Android app: first public APK (0.1.0, early test version) on GitHub Releases with a download section on the App & offline page and a link in the README. Release build (not debuggable, not minified for now), signed with the debug key until the real release key exists, so later versions may need an uninstall first; the advertising-ID permissions that a library added were removed. scripts/build-apk.mjs release builds it and prints the SHA-256
 
 - Episodes follow the course: every episode now says which lessons its words come from (worked out automatically from its transcript and the lessons, at build time) and whether it is ready for you or better after certain lessons, with links. New optional setting "Follow the course" (Episodes page and Account & settings): an episode then only shows once those lessons are marked completed. Off by default, so everything is visible. The setting is stored with the progress (backup file, synced Drive file; the newest change wins). Words no lesson teaches yet do not hold an episode back

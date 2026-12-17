@@ -141,7 +141,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { canRecord, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
       import { loadGuided, setGuided } from "../scripts/guided-store";
@@ -200,6 +200,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         $("acc-signin").hidden = signedIn || !audioEnabled();
         $("acc-signedin").hidden = !signedIn;
         $("acc-sync-label").hidden = !syncAvailable();
+        window.dispatchEvent(new Event("opentagalog:guided")); // the recorder rights may have changed what is offered
         $("acc-app-sync").hidden = !(IS_APP && syncAvailable());
         box("acc-app-sync-box").checked = driveOn();
         $("acc-app-sync-now").hidden = !driveOn();
@@ -503,7 +504,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       });
 
       // "Follow the course": episodes appear as the lessons they use are completed. Off = every episode is shown, with a label.
-      const showGuided = () => (box("acc-guided").checked = loadGuided().on);
+      // Voice recorders and the admin always see every episode, so they are not offered the option.
+      const showGuided = () => {
+        box("acc-guided").checked = loadGuided().on;
+        box("acc-guided").closest("label")!.hidden = canRecord(getSession());
+      };
       showGuided();
       box("acc-guided").addEventListener("change", () => setGuided(box("acc-guided").checked));
       window.addEventListener("opentagalog:guided", showGuided);
