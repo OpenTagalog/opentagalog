@@ -2,7 +2,7 @@
 
 The website, built into an Android app with [Capacitor](https://capacitorjs.com/). It works without a connection, needs no Firefox or Chrome, and is distributed as an APK file (not through a store).
 
-The app contains no content of its own: `scripts/build-app.mjs` builds the website in app mode (`PUBLIC_APP=1`, served from the app's own files, into `website/opentagalog/dist-app`) and Capacitor packs that folder into `app/android`. Differences from the web version: no Google sign-in (Google does not allow it inside an app, so sync and the recorder tools stay on the website), no install links, no service worker (the pages are already inside the app). Saved audio is kept in the app's own storage.
+The app contains no content of its own: `scripts/build-app.mjs` builds the website in app mode (`PUBLIC_APP=1`, served from the app's own files, into `website/opentagalog/dist-app`) and Capacitor packs that folder into `app/android`. Differences from the web version: Google Drive sync uses the phone's own Google account picker (plugin `@capgo/capacitor-social-login`, see below) instead of the browser sign-in, which Google does not allow inside an app; the recorder tools and the recorder sign-in stay on the website; no install links; no service worker (the pages are already inside the app). Saved audio is kept in the app's own storage.
 
 ## Build a test APK (Windows)
 
@@ -17,6 +17,10 @@ npm run apk        # builds the website, syncs it into android/, runs Gradle
 The result is `app/build/opentagalog-debug.apk`, signed with Android's automatic test key. **Test builds only: never publish this file.** A build signed with a different key cannot be installed over it, so the first published APK needs the real release key (see docs/decisions.md; not created yet).
 
 Install on a phone connected with USB debugging: `adb install -r app/build/opentagalog-debug.apk`.
+
+## Google sign-in for Drive sync
+
+Needs, in the same Google Cloud project as the website's Web client (project `open-tagalog`): an **Android** OAuth client with package name `io.github.opentagalog.app` and the SHA-1 fingerprint of the key that signed the APK. Created so far: one for this PC's debug key (`55:5B:0D:A2:3C:AC:D4:BE:F0:74:21:E7:C5:D8:02:71:B7:1F:8D:B2`, client "Open Tagalog Android test"). **The release key needs a second Android client with its own SHA-1**, added before the first public APK, otherwise sign-in fails in the released app. The app passes the existing Web client ID to the plugin (`src/lib/config.ts`); the Android client IDs are never used in code. `MainActivity.java` implements the plugin's marker interface so the Drive scope (`drive.appdata`) can be requested.
 
 ## Folder
 

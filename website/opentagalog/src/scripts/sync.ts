@@ -2,7 +2,7 @@
 // Only the hidden "appDataFolder" is used: a private file that only this app can see.
 // No server of ours is involved; the browser talks to Google directly.
 import { load, save, migrate, mergeProgress, type Progress } from "./progress";
-import { GOOGLE_CLIENT_ID } from "../lib/config";
+import { GOOGLE_CLIENT_ID, IS_APP, NATIVE_GOOGLE_CLIENT_ID } from "../lib/config";
 import { loadPref, savePref } from "./voice-store";
 
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
@@ -24,7 +24,7 @@ function restoreToken(): string | null {
 }
 let token: string | null = restoreToken();
 
-export const syncAvailable = (): boolean => GOOGLE_CLIENT_ID !== "";
+export const syncAvailable = (): boolean => GOOGLE_CLIENT_ID !== "" || IS_APP;
 export const signedIn = (): boolean => token !== null;
 
 function loadGoogleScript(): Promise<void> {
@@ -39,7 +39,37 @@ function loadGoogleScript(): Promise<void> {
     });
 }
 
+function setToken(value: string, expiresInSeconds: number): void {
+    token = value;
+    try {
+        sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ token, exp: Date.now() + (expiresInSeconds - 60) * 1000 }));
+    } catch {
+        /* storage unavailable */
+    }
+}
+
+// In the Android app Google's browser sign-in does not work, so the phone's own account picker is used through the
+// "SocialLogin" plugin, reached through the app's own bridge object (the website carries no copy of the plugin's code).
+let nativeReady = false;
+function nativePlugin(): any {
+    const plugin = (window as any).Capacitor?.Plugins?.SocialLogin;
+    if (!plugin) throw new Error("Google sign-in is not available in this app.");
+    return plugin;
+}
+async function nativeSignIn(): Promise<void> {
+    const plugin = nativePlugin();
+    if (!nativeReady) {
+        await plugin.initialize({ google: { webClientId: NATIVE_GOOGLE_CLIENT_ID } });
+        nativeReady = true;
+    }
+    const res = await plugin.login({ provider: "google", options: { scopes: [SCOPE] } });
+    const value = res?.result?.accessToken?.token;
+    if (!value) throw new Error("Google did not give access to your Drive.");
+    setToken(value, 3600);
+}
+
 export async function signIn(): Promise<void> {
+    if (IS_APP) return nativeSignIn();
     await loadGoogleScript();
     await new Promise<void>((resolve, reject) => {
         const client = (window as any).google.accounts.oauth2.initTokenClient({
@@ -62,6 +92,7 @@ export async function signIn(): Promise<void> {
 }
 
 export function signOut(): void {
+    if (IS_APP) void nativePlugin().logout({ provider: "google" }).catch(() => undefined);
     if (token) (window as any).google?.accounts?.oauth2?.revoke(token, () => {});
     token = null;
     try {
@@ -71,11 +102,16 @@ export function signOut(): void {
     }
 }
 
-async function call(url: string, init: RequestInit = {}): Promise<Response> {
+async function call(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
     const res = await fetch(url, {
         ...init,
         headers: { Authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
     });
+    // The app's token lasts about an hour; ask the phone for a new one (no window if the account is already chosen) and retry once.
+    if (res.status === 401 && IS_APP && !retried) {
+        await nativeSignIn();
+        return call(url, init, true);
+    }
     if (!res.ok) throw new Error(`Google Drive error ${res.status}`);
     return res;
 }
