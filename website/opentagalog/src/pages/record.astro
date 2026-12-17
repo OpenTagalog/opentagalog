@@ -103,6 +103,17 @@ const todo = [
           <tbody id="voices"></tbody>
         </table>
       </div>
+      <section id="review" hidden class="card">
+        <h3 id="review-title" style="margin-top:0"></h3>
+        <p class="muted">As admin you can play, download, replace with an edited file (FLAC or WAV) or delete single recordings of this voice. This changes another person's recordings: the voice code and owner are shown above so you always know whose they are.</p>
+        <p>
+          <label>Find a word <input id="review-find" type="search" style="min-height:2.5rem" /></label>
+          <button type="button" id="review-close">Close</button>
+        </p>
+        <div id="review-list"></div>
+        <p><button type="button" id="review-more" hidden>Show more</button></p>
+        <p id="review-msg" role="status" class="muted"></p>
+      </section>
       <form id="add-form" style="margin-top:0.75rem">
         <label for="add-email">Add someone by their Google email (they get Record and Files)</label><br />
         <input id="add-email" type="email" required style="min-height:2.5rem;width:100%;max-width:24rem;padding:0 0.6rem" />
@@ -115,7 +126,7 @@ const todo = [
 
 <script>
   import {
-    audioEnabled, authed, canRecord, loadManifest, refreshAudio, refreshSession,
+    audioEnabled, authed, canRecord, loadManifest, play, refreshAudio, refreshSession,
     getSession, renderGoogleButton, rightsOf, saveSession, type Session,
   } from "../scripts/audio";
 
@@ -368,6 +379,11 @@ const todo = [
             wipe.disabled = v.count === 0;
             wipe.addEventListener("click", () => void purge(v.voice, `voice ${v.voice}`, v.count));
             const last = el("td");
+            const review = el("button", "Review");
+            review.type = "button";
+            review.disabled = v.count === 0;
+            review.addEventListener("click", () => void openReview(v));
+            last.append(review, " ");
             if (v.removal) last.append(...removalButtons(v.voice, v.owner ?? `voice ${v.voice}`, v.removal));
             else last.append(wipe);
             tr.append(el("td", v.voice), el("td", describe(v.profile)), el("td", v.owner ?? "no longer on the list"), el("td", `${v.count}${v.clearCount ? ` (${v.clearCount} clear)` : ""}`), last);
@@ -375,6 +391,139 @@ const todo = [
           })),
     );
   }
+
+  // ----- review one voice (admin): every recording of that voice, with play, download, replace and delete
+  const REVIEW_PAGE = 30;
+  let reviewing: VoiceRow | null = null;
+  let reviewShown = REVIEW_PAGE;
+  const labelOf = new Map(todo.map((i) => [i.key, i] as const));
+
+  async function openReview(v: VoiceRow) {
+    reviewing = v;
+    reviewShown = REVIEW_PAGE;
+    $<HTMLInputElement>("review-find").value = "";
+    $("review-msg").textContent = "";
+    $("review").hidden = false;
+    await renderReview();
+    $("review").scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function renderReview() {
+    if (!reviewing) return;
+    const v = reviewing;
+    $("review-title").textContent = `Reviewing voice ${v.voice}: ${describe(v.profile) || "no details"} (owner: ${v.owner ?? "no longer on the list"})`;
+    const manifest = await loadManifest();
+    const q = $<HTMLInputElement>("review-find").value.trim().toLowerCase();
+    const rows = Object.entries(manifest)
+      .filter(([, e]) => e.voices?.[v.voice])
+      .map(([key, e]) => ({ key, item: labelOf.get(key), mine: e.voices![v.voice] }))
+      .filter((r) => !q || `${r.item?.label ?? ""} ${r.item?.detail ?? ""} ${r.key}`.toLowerCase().includes(q))
+      .sort((a, b) => (a.item?.label ?? a.key).localeCompare(b.item?.label ?? b.key));
+    const list = $("review-list");
+    list.replaceChildren(
+      ...(rows.length === 0
+        ? [el("p", "No recordings match.")]
+        : rows.slice(0, reviewShown).map((r) => {
+            const row = el("div");
+            row.className = "dict-entry";
+            const name = el("strong", r.item?.label ?? r.key);
+            name.lang = "fil";
+            const detail = el("span", ` ${r.item?.detail ?? ""}`);
+            detail.className = "muted";
+            row.append(name, detail);
+            const line = (style: "natural" | "clear", version: number) => {
+              const p = el("p");
+              p.style.margin = "0.25rem 0";
+              p.append(el("span", style === "clear" ? "Clear: " : "Natural: "));
+              const playB = el("button", "Play");
+              playB.type = "button";
+              playB.addEventListener("click", () => void play(r.key, version, v.voice, style === "clear"));
+              const dl = el("button", "Download");
+              dl.type = "button";
+              dl.addEventListener("click", () => void reviewDownload(r.key, style, r.item?.label ?? r.key));
+              const file = document.createElement("input");
+              file.type = "file";
+              file.accept = ".flac,.wav,audio/flac,audio/wav";
+              file.hidden = true;
+              file.addEventListener("change", () => file.files?.[0] && void reviewReplace(r.key, style, file.files[0], r.item?.label ?? r.key));
+              const rep = el("button", "Replace with edited file");
+              rep.type = "button";
+              rep.addEventListener("click", () => file.click());
+              const del = el("button", "Delete");
+              del.type = "button";
+              del.addEventListener("click", () => void reviewDelete(r.key, style, r.item?.label ?? r.key));
+              p.append(playB, " ", dl, " ", rep, " ", del, file);
+              return p;
+            };
+            row.append(line("natural", r.mine.v));
+            if (r.mine.c) row.append(line("clear", r.mine.c.v));
+            return row;
+          })),
+    );
+    $("review-more").hidden = rows.length <= reviewShown;
+  }
+
+  const styleParam = (style: "natural" | "clear") => (style === "clear" ? "&style=clear" : "");
+
+  async function reviewDownload(key: string, style: "natural" | "clear", label: string) {
+    if (!reviewing) return;
+    const res = await authed(`/download?k=${encodeURIComponent(key)}&voice=${reviewing.voice}${styleParam(style)}`);
+    if (!res.ok) {
+      $("review-msg").textContent = `Could not download (${res.status}).`;
+      return;
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? `${key.replace(/[^a-z0-9._-]+/gi, "_")}.flac`;
+    const href = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = `${reviewing.voice}-${name}`;
+    a.click();
+    URL.revokeObjectURL(href);
+    $("review-msg").textContent = `Downloaded the ${style} recording of ${label}. Edit it, then use "Replace with edited file".`;
+  }
+
+  async function reviewReplace(key: string, style: "natural" | "clear", file: File, label: string) {
+    if (!reviewing) return;
+    if (!confirm(`Replace ${reviewing.owner ?? `voice ${reviewing.voice}`}'s ${style} recording of "${label}" with the file "${file.name}"?`)) return;
+    $("review-msg").textContent = "Saving...";
+    const res = await authed(`/upload?k=${encodeURIComponent(key)}&voice=${reviewing.voice}&mode=edited${styleParam(style)}`, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "audio/flac" },
+      body: file,
+    });
+    $("review-msg").textContent = res.ok ? `Replaced the ${style} recording of ${label}.` : ((await res.json().catch(() => ({}))).error ?? `Could not save (${res.status}).`);
+    if (res.ok) {
+      await loadManifest(true);
+      await renderReview();
+    }
+  }
+
+  async function reviewDelete(key: string, style: "natural" | "clear", label: string) {
+    if (!reviewing) return;
+    const who = reviewing.owner ?? `voice ${reviewing.voice}`;
+    const extra = style === "natural" ? " Its clear version is deleted with it." : "";
+    if (!confirm(`Delete ${who}'s ${style} recording of "${label}"?${extra} This cannot be undone.`)) return;
+    const res = await authed(`/audio?k=${encodeURIComponent(key)}&voice=${reviewing.voice}${styleParam(style)}`, { method: "DELETE" });
+    $("review-msg").textContent = res.ok ? `Deleted the ${style} recording of ${label}.` : ((await res.json().catch(() => ({}))).error ?? `Could not delete (${res.status}).`);
+    if (res.ok) {
+      await loadManifest(true);
+      await renderReview();
+      void renderPeople();
+    }
+  }
+
+  $("review-find").addEventListener("input", () => {
+    reviewShown = REVIEW_PAGE;
+    void renderReview();
+  });
+  $("review-more").addEventListener("click", () => {
+    reviewShown += REVIEW_PAGE;
+    void renderReview();
+  });
+  $("review-close").addEventListener("click", () => {
+    reviewing = null;
+    $("review").hidden = true;
+  });
 
   $("add-form").addEventListener("submit", async (e) => {
     e.preventDefault();
