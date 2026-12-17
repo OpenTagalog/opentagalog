@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorders page, admin: "Review" next to every voice in the All voices table opens a list of that voice's recordings (searchable) with Play, Download, Replace with edited file and Delete for the natural and the clear version, each with the voice and owner shown and a confirmation for replace and delete. Uses the existing admin rights of the audio service; no service change
+
 - Recorders page: explains that everyone records in their own voice and that the play button plays the existing recording (usually another voice), and the learner practice microphone is hidden in the recorder list so it is not confused with the record button
 
 - Recorders page, clear-versions list: when you have not recorded any word yet it now says that clear versions are added to words you already recorded naturally (and to choose the natural list first), instead of "0 of 278 words have your clear version" and "Everything in this list has a recording". The counter now counts your recorded words
