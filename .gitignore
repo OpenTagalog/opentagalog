@@ -225,3 +225,13 @@ website/.vercel/
 ###############################################################################
 
 !.gitkeep
+
+# Android app build
+dist-app/
+app/android/app/build/
+app/android/build/
+app/android/.gradle/
+app/android/local.properties
+app/android/app/src/main/assets/public/
+app/android/app/src/main/assets/capacitor*.json
+app/build/

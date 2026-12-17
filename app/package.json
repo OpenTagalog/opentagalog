@@ -1,0 +1,16 @@
+{
+  "name": "opentagalog-app",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Open Tagalog as an Android app: the website, built into the app and shown by Capacitor.",
+  "scripts": {
+    "build:web": "node ../scripts/build-app.mjs",
+    "sync": "npm run build:web && cap sync android",
+    "apk": "npm run sync && node ../scripts/build-apk.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  }
+}

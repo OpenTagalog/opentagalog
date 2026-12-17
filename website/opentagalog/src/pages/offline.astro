@@ -1,10 +1,12 @@
 ---
 import MainLayout from "../layouts/MainLayout.astro";
 import { url } from "../lib/url";
+import { IS_APP } from "../lib/config";
 ---
 <MainLayout title="App & offline" description="Install Open Tagalog as an app and use it without a connection.">
   <h1>App &amp; offline</h1>
 
+  <div hidden={IS_APP}>
   <h2>Install as an app</h2>
   <p>
     Open Tagalog is a web app. Installed, it gets its own icon, opens full screen like any other app, and the lessons work without a connection. It is the same site, so it always stays up to date.
@@ -18,11 +20,12 @@ import { url } from "../lib/url";
     <li><strong>Computer:</strong> Chrome and Edge show an install icon at the right end of the address bar. Firefox on a computer does not install web apps, but offline use and saved recordings still work there.</li>
   </ul>
   <p class="muted">Installing is optional: everything also works in the browser, offline included.</p>
+  </div>
 
   <h2>Lessons without a connection</h2>
-  <p id="sw-state" role="status" class="muted"></p>
+  <p id="sw-state" role="status" class="muted" hidden={IS_APP}></p>
   <p>
-    The text of every page (lessons, dictionary, flashcards) is kept on your device automatically once you have visited the site, and replaced when a new version is published. Recordings are large, so you choose what to keep: use the <strong>Save audio for offline</strong> button on a lesson, on a unit in the course overview, or on a dictionary topic.
+    {IS_APP ? "In the app, all lessons, the dictionary and the flashcards are always available without a connection. " : "The text of every page (lessons, dictionary, flashcards) is kept on your device automatically once you have visited the site, and replaced when a new version is published. "}Recordings are large, so you choose what to keep: use the <strong>Save audio for offline</strong> button on a lesson, on a unit in the course overview, or on a dictionary topic.
   </p>
 
   <h2>Saved on this device</h2>

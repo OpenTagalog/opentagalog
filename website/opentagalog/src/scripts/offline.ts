@@ -5,6 +5,7 @@
 // own cache ("ot-audio"). Recordings are stored once, however many groups need them. Nothing leaves the device.
 import { apiUrl, audioEnabled, loadManifest } from "./audio";
 import { url } from "../lib/url";
+import { IS_APP } from "../lib/config";
 
 const CACHE = "ot-audio";
 const STORE = "opentagalog.offline.v1";
@@ -17,7 +18,7 @@ export const offlineSupported = (): boolean => "caches" in window && audioEnable
 // ------------------------------------------------------------------ service worker
 
 export function registerWorker(): void {
-    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    if (IS_APP || !import.meta.env.PROD || !("serviceWorker" in navigator)) return;
     window.addEventListener("load", () => {
         void navigator.serviceWorker.register(url("/sw.js"), { scope: url("/") }).catch(() => undefined);
     });

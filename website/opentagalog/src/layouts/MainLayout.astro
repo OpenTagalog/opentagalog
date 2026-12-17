@@ -1,6 +1,7 @@
 ---
 import "../styles/site.css";
 import { url } from "../lib/url";
+import { IS_APP } from "../lib/config";
 
 interface Props {
   title: string;
@@ -129,13 +130,14 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; <a href={url("/offline/")} data-install>Install the app</a> &middot; <button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
+      <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; {!IS_APP && <><a href={url("/offline/")} data-install>Install the app</a> &middot; </>}<button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
       import { cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
+      import { IS_APP } from "../lib/config";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow } from "../scripts/sync";
 
       registerWorker();
@@ -177,7 +179,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         const admin = s?.role === "admin";
         const r = rightsOf(s);
         $("account-who").textContent = s ? `Signed in as ${s.email}.` : "Not signed in. You never need an account to learn.";
-        $("acc-signin").hidden = signedIn || !audioEnabled();
+        $("acc-signin").hidden = signedIn || !audioEnabled() || IS_APP;
         $("acc-signedin").hidden = !signedIn;
         $("acc-sync-label").hidden = !syncAvailable();
         box("acc-sync").checked = driveOn();
@@ -224,7 +226,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
 
       // Google's sign-in button (and script) is only loaded once the menu is opened by someone who is not signed in.
       function showGoogleButton() {
-        if (gbuttonShown || !audioEnabled() || getSession()) return;
+        if (gbuttonShown || !audioEnabled() || getSession() || IS_APP) return;
         gbuttonShown = true;
         renderGoogleButton(
           $("acc-gbutton"),

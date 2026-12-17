@@ -16,7 +16,7 @@
 //   GOOGLE_CLIENT_ID the public OAuth client ID of the site
 //   ADMIN_EMAIL      secret: Google email of the admin
 //   SESSION_SECRET   secret: random string used to sign session tokens
-//   ALLOWED_ORIGINS  optional, comma separated list of site origins allowed to call the API
+//   ALLOWED_ORIGINS  optional, comma separated list of site origins allowed to call the API (https://localhost is the Android app)
 //
 // Rights, set per person by the admin:
 //   record  record and re-record in the browser
@@ -29,7 +29,7 @@ const MAX_BYTES = 8 * 1024 * 1024; // a spoken word or sentence as lossless FLAC
 const SESSION_DAYS = 30;
 const MAX_PEOPLE = 200; // stops anyone filling the list by volunteering with many accounts
 const KEY_PATTERN = /^[a-z0-9][a-z0-9:_#./-]{0,150}$/i;
-const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399";
+const DEFAULT_ORIGINS = "https://opentagalog.github.io,http://localhost:4321,http://localhost:4399,https://localhost";
 const RIGHTS = ["record", "files", "delete", "admin"];
 
 // Optional voice details, chosen by the recorder. Only these values are accepted.
