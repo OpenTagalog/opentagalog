@@ -34,7 +34,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
 <MainLayout title="Scoreboard" description="Your scores, completed lessons and flashcards, stored only in your browser.">
   <h1>Your scoreboard</h1>
   <p>
-    Open Tagalog needs no account. Everything below is saved <strong>only in this browser</strong>, on this device. Nothing is sent to a server unless you turn on the optional sync further down.
+    Open Tagalog needs no account. Everything below is saved <strong>only on this device</strong> (in this browser or in the app). Nothing is sent to a server unless you turn on the optional sync further down.
   </p>
 
   <div id="board" data-catalog={JSON.stringify(catalog)} data-cards={JSON.stringify(cardIds)}>
@@ -205,7 +205,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
   });
 
   $("reset").addEventListener("click", () => {
-    if (confirm("Delete all saved progress in this browser? This cannot be undone.")) {
+    if (confirm("Delete all saved progress on this device? This cannot be undone.")) {
       reset();
       $("message").textContent = "Progress deleted.";
       render();
@@ -245,7 +245,7 @@ const cardIds = (await loadDictionary()).entries.filter((e) => !e.sensitive).map
     $("sync-signout").addEventListener("click", () => {
       signOut();
       setSignedIn(false);
-      msg("Signed out. Your progress stays in this browser.");
+      msg("Signed out. Your progress stays on this device.");
     });
   }
 
