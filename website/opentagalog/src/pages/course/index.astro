@@ -31,6 +31,7 @@ const all = (await getCollection("course")).sort(
 
 <script>
   import { load } from "../../scripts/progress";
+  import { savedWhere } from "../../scripts/sync";
   const p = load();
   const cards = document.querySelectorAll<HTMLElement>("article[data-lesson]");
   let done = 0;
@@ -41,5 +42,5 @@ const all = (await getCollection("course")).sort(
     }
   });
   document.getElementById("progress-summary")!.textContent =
-    `${done} of ${cards.length} lessons completed (saved in this browser).`;
+    `${done} of ${cards.length} lessons completed (saved ${savedWhere()}).`;
 </script>

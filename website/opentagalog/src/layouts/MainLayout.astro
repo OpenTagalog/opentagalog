@@ -63,7 +63,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
                 </label>
               </div>
               <p class="acc-row"><button type="button" id="set-hear" hidden>Hear this voice</button></p>
-              <p class="muted acc-note">A preference only: when your voice has not recorded a word, another voice plays. Saved in this browser.</p>
+              <p class="muted acc-note">A preference only: when your voice has not recorded a word, another voice plays. Saved on this device.</p>
             </div>
             <div id="acc-app-sync" hidden>
               <label><input type="checkbox" id="acc-app-sync-box" /> Sync my progress to my Google Drive</label>
@@ -489,7 +489,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
             setStatus(null, await syncNow());
           } else {
             driveSignOut();
-            setStatus(null, "Sync is off. Your progress stays in this browser.");
+            setStatus(null, "Sync is off. Your progress stays on this device.");
           }
         } catch (err) {
           input.checked = driveOn();

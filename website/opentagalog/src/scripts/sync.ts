@@ -46,6 +46,12 @@ const setAppSyncOn = (on: boolean): void => {
 };
 export const signedIn = (): boolean => (IS_APP ? appSyncOn() : token !== null);
 
+/** Where progress is kept right now, for the notes next to the lesson buttons. */
+export function savedWhere(): string {
+    if (IS_APP) return appSyncOn() ? "on this phone and synced to your Google Drive" : "only on this phone";
+    return "only in this browser";
+}
+
 function loadGoogleScript(): Promise<void> {
     if ((window as any).google?.accounts?.oauth2) return Promise.resolve();
     // Loaded only when the learner clicks sign in, never on page load.

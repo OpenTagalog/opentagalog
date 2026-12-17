@@ -24,7 +24,7 @@ const topics = [...new Set(entries.flatMap((e) => e.topics))].sort((a, b) => a.l
 <MainLayout title="Flashcards" description="Practise dictionary words with spaced repetition.">
   <h1>Flashcards</h1>
   <p class="muted">
-    Cards come from the dictionary. Cards you know come back later, cards you miss come back sooner. Progress is saved only in this browser. See the Scoreboard for your numbers.
+    Cards come from the dictionary. Cards you know come back later, cards you miss come back sooner. Progress is saved only on this device (and copied to your Google Drive if you switch on sync). See the Scoreboard for your numbers.
   </p>
 
   <div id="app" data-cards={JSON.stringify(cards)}>

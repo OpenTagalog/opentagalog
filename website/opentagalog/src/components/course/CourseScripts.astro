@@ -1,5 +1,6 @@
 <script>
   import { load, recordExercise, setCompleted } from "../../scripts/progress";
+  import { savedWhere } from "../../scripts/sync";
 
   const progress = load();
 
@@ -48,7 +49,7 @@
     const render = (done: boolean) => {
       complete.setAttribute("aria-pressed", String(done));
       complete.textContent = done ? "✓ Completed (click to undo)" : "Mark lesson as completed";
-      note.textContent = "Saved only in this browser.";
+      note.textContent = `Saved ${savedWhere()}.`;
     };
     render(!!progress.lessons[id]?.completed);
     complete.addEventListener("click", () => {
