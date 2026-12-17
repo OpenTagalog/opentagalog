@@ -3,7 +3,9 @@
 // Optional Google sync: paste the OAuth "Web application" client ID from Google Cloud Console here.
 // Leave empty to keep sync switched off (progress then stays in this browser only).
 // See docs/google-sync-setup.md.
-export const GOOGLE_CLIENT_ID = "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com";
+// The Android app (PUBLIC_APP=1, see app/) has no Google sign-in: Google does not allow it inside an app.
+export const IS_APP: boolean = import.meta.env.PUBLIC_APP === "1";
+export const GOOGLE_CLIENT_ID: string = IS_APP ? "" : "652863934459-jokkigd94br6pojfcct5escr4humof4l.apps.googleusercontent.com";
 
 // Native speaker recordings: the address of the audio service (the Worker in /worker).
 // Leave empty to switch the feature off: no play buttons appear and nobody can record.

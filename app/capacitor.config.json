@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.opentagalog.app",
+  "appName": "Open Tagalog",
+  "webDir": "../website/opentagalog/dist-app",
+  "android": { "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}
