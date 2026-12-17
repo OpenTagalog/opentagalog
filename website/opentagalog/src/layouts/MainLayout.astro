@@ -176,13 +176,23 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         st.append(text);
       }
 
+      // The first line of the menu: the audio sign-in (recorders), or else whether Drive sync is on.
+      function showWho() {
+        const s = getSession();
+        $("account-who").textContent = s
+          ? `Signed in as ${s.email}.`
+          : driveOn()
+            ? "Signed in with Google: your progress syncs to your Google Drive. You never need an account to learn."
+            : "Not signed in. You never need an account to learn.";
+      }
+
       // The Account menu: what it shows depends on the sign-in (kept in this browser) and on what the audio service says.
       function renderAccount() {
         const s = getSession();
         const signedIn = !!s;
         const admin = s?.role === "admin";
         const r = rightsOf(s);
-        $("account-who").textContent = s ? `Signed in as ${s.email}.` : "Not signed in. You never need an account to learn.";
+        showWho();
         $("acc-signin").hidden = signedIn || !audioEnabled() || IS_APP;
         $("acc-signedin").hidden = !signedIn;
         $("acc-sync-label").hidden = !syncAvailable();
@@ -484,6 +494,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           setStatus(null, `Sync failed: ${(err as Error).message}`);
         }
         input.disabled = false;
+        showWho();
       });
 
       box("acc-app-sync-box").addEventListener("change", async (e) => {
@@ -503,6 +514,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           status.textContent = `Sync failed: ${(err as Error).message}`;
         }
         input.disabled = false;
+        showWho();
       });
 
       $("acc-signout").addEventListener("click", () => {
