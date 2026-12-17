@@ -486,6 +486,12 @@ export function openRecorder(key: string, label: string, detail: string, state: 
         <label style="display:block"><input type="radio" name="style" value="natural" checked /> <strong>Natural</strong>: say it the way you really say it</label>
         <label style="display:block"><input type="radio" name="style" value="clear" /> <strong>Clear</strong>: slow and careful, the stressed syllable clearly stronger, still a believable pronunciation (not exaggerated)</label>
       </fieldset>
+      <section data-saved-section hidden>
+        <h3>Your saved recordings</h3>
+        <p class="muted">Listen to what is already saved in your voice for this word.</p>
+        <p><button type="button" data-play-natural class="audio-btn" hidden>Play natural</button>
+           <button type="button" data-play-clear class="audio-btn" hidden>Play clear</button></p>
+      </section>
       <section data-record-section hidden>
         <h3>Record</h3>
         <p class="muted" data-record-note>Say it naturally, as you would to a learner. One word or phrase only. This is saved in your own voice and never replaces anyone else's recording.</p>
@@ -529,6 +535,26 @@ export function openRecorder(key: string, label: string, detail: string, state: 
     let stream: MediaStream | null = null;
     let recorder: MediaRecorder | null = null;
     let tick: number | undefined;
+
+    // Playback of what this person has already saved (their own voice only), natural and clear, so they can compare the two.
+    const own = getSession()?.voice;
+    if (own && (state.natural || state.clear)) {
+        void loadManifest().then((manifest) => {
+            const mine = manifest[key]?.voices?.[own];
+            if (!mine) return;
+            q("[data-saved-section]").hidden = false;
+            const natural = q<HTMLButtonElement>("[data-play-natural]");
+            const clear = q<HTMLButtonElement>("[data-play-clear]");
+            natural.hidden = false;
+            natural.addEventListener("click", () => void play(key, mine.v, own, false));
+            if (state.word) {
+                clear.hidden = false;
+                clear.disabled = !mine.c;
+                clear.title = mine.c ? "" : "No clear version recorded yet";
+                clear.addEventListener("click", () => mine.c && void play(key, mine.c.v, own, true));
+            }
+        });
+    }
 
     q("[data-record-section]").hidden = !rights.record;
     q("[data-files-section]").hidden = !rights.files;

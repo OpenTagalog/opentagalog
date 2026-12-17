@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recorder window: a "Your saved recordings" section with Play natural and Play clear (your own voice), so recorders can hear and compare both. Help: new section "For voice recorders: natural and clear versions" with a comparison table, an example, how to record and good-to-know points
+
 - Saved recordings now play offline in the Android app (and in browsers without a service worker): the page plays the saved copy from the device before asking the network, and keeps the last list of recordings and voices so the play buttons still show without a connection
 
 - Android app: links to folders ("Start the course", the menu) now name the page file, because the app does not open a folder's index page by itself; before this every such link did nothing
