@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app 0.5.0 released: checks for a newer version at start (see App updates below)
+
 - Admin: "View the site as a learner" tickbox in the Account menu (only shown to the admin, saved on this device only, never synced). On: Follow the course is offered and applies (episodes and exams appear as lessons are completed) and the review buttons are hidden; off: the admin sees everything as before
 
 - App updates: the download page ("App & offline") shows the latest app version and its publication date (read live from the GitHub release). From the next app release on, the app checks once per start whether a newer version exists and shows a bar with a Download link (and "Later"); it never installs by itself, sends nothing about the learner and stays silent when offline. The app learns its own version from `versionName` in build.gradle at build time. Apps up to 0.4.0 do not have the check, so the update bar first appears after people install 0.5.0 or later

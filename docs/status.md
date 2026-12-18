@@ -17,7 +17,7 @@ Open Tagalog is a free, open Tagalog course (A0 to B2 planned) with a static web
 | Native recordings | Per voice, natural and clear versions of single words; 17 natural recordings by one voice so far; voice selector shows when two voices exist | `worker/`, `src/scripts/audio.ts` |
 | Native review | "Review" right, Review page, reviewer buttons on draft labels, admin suggestions list, GitHub issue link, emails | `src/scripts/review.ts`, `src/pages/review.astro`, Worker |
 | Progress | Stored in the browser or app; optional Drive sync; backup file (export/import); "Follow the course" setting (episodes and exams appear as lessons are completed) | `src/scripts/progress.ts`, `sync.ts` |
-| Android app | Version 0.4.0 on GitHub Releases, signed with the permanent key; offline; Drive sync and recorder sign-in through the phone's account picker | `app/` |
+| Android app | Version 0.5.0 on GitHub Releases, signed with the permanent key; offline; Drive sync and recorder sign-in through the phone's account picker | `app/` |
 | Worker (audio service) | Cloudflare Worker + KV: recordings, people and rights, voices, removals, feedback mail, reviews | `worker/` |
 
 Live: https://opentagalog.github.io/opentagalog/ . Audio service: https://opentagalog-audio.opentagalog-audio.workers.dev . Repository: https://github.com/OpenTagalog/opentagalog . Latest app: https://github.com/OpenTagalog/opentagalog/releases/latest . No GitHub issues are open.
@@ -40,7 +40,7 @@ Flow for any change: branch, small commits, `npm test` + `validate` + `build`, p
 
 Useful scripts (in `scripts/`): `audit-episodes.mjs` (which lessons teach each episode's words, and untaught words), `apply-reviews.mjs` (writes `review: reviewed` into content files from the stored reviews; dry run by default), `build-app.mjs` and `build-apk.mjs` (app build), `make-sw.mjs` (offline service worker), `test-*.mjs`.
 
-**Releasing the app** (see [app/README.md](../app/README.md)): raise `versionCode` and `versionName` in `app/android/app/build.gradle`, merge, then `cd app && npm run build:web && npx cap sync android && node ../scripts/build-apk.mjs release`, check the signature SHA-1 (`55:5B:0D:A2:...`, must stay the same) with `apksigner verify --print-certs`, and `gh release create vX.Y.Z build/opentagalog.apk build/opentagalog-X.Y.Z.apk` with notes and the SHA-256. The asset must be named `opentagalog.apk` (the website links `releases/latest/download/opentagalog.apk`) and the release must not be a pre-release. Releases so far: 0.1.0 to 0.4.0; each installs over the previous one.
+**Releasing the app** (see [app/README.md](../app/README.md)): raise `versionCode` and `versionName` in `app/android/app/build.gradle`, merge, then `cd app && npm run build:web && npx cap sync android && node ../scripts/build-apk.mjs release`, check the signature SHA-1 (`55:5B:0D:A2:...`, must stay the same) with `apksigner verify --print-certs`, and `gh release create vX.Y.Z build/opentagalog.apk build/opentagalog-X.Y.Z.apk` with notes and the SHA-256. The asset must be named `opentagalog.apk` (the website links `releases/latest/download/opentagalog.apk`) and the release must not be a pre-release. Releases so far: 0.1.0 to 0.5.0; each installs over the previous one.
 
 ## Accounts and infrastructure (no secrets here)
 
@@ -53,7 +53,7 @@ Useful scripts (in `scripts/`): `audit-episodes.mjs` (which lessons teach each e
 ## Open items and next steps (suggested order)
 
 1. **Native review.** Everything is draft. Biggest need: Unit 7 (verbs; the plan itself said verbs need native review) and all stress marks. The student has the Review right workflow available: ask her to start with Unit 7 and Unit 1. Run `apply-reviews.mjs` now and then to copy reviews into the files.
-2. **Test the app 0.4.0 on a phone** (exams especially) and fix what the student reports. The owner's phone can be connected over USB debugging for testing (Android SDK `adb` at `C:\Program Files (x86)\Android\android-sdk\platform-tools`).
+2. **Test the app 0.5.0 on a phone** (exams especially) and fix what the student reports. The owner's phone can be connected over USB debugging for testing (Android SDK `adb` at `C:\Program Files (x86)\Android\android-sdk\platform-tools`).
 3. **Exams, next steps:** reading texts with questions (episodes first), cloze questions, a per-exam progress chart, mock exams per level (A0, A1). Listening and speaking are excluded until native speakers record.
 4. **More recordings:** natural versions for the 17+ words that exist, clear versions (none yet), more voices (the voice selector appears with two voices), dialogue lines.
 5. **A2 and beyond:** Units 8 to 18 in the course plan are unwritten; keep the same process (draft, episodes using only taught words, audit with `audit-episodes.mjs`, flashcards and exams follow automatically).
