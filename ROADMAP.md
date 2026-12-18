@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Current state and next steps are in [docs/status.md](docs/status.md).** The phase list below is the original plan and is older than the code (for example, A1 Units 1 to 7, exams, recordings, native review and the Android app already exist).
+
 Status key: [x] done, [~] in progress, [ ] planned. The vision is in [docs/vision.md](docs/vision.md); the 180-lesson outline is in [docs/course-plan.md](docs/course-plan.md).
 
 ## Phase 0: Foundation

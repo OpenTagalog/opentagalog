@@ -2,6 +2,8 @@
 
 Open Tagalog is an Open Educational Resource: a free, structured Tagalog course for English speakers, from A0 (absolute beginner) to B2 (independent user). Motto: "Making Tagalog accessible to everyone, everywhere." Repo: https://github.com/OpenTagalog/opentagalog
 
+**Starting a new session? Read [docs/status.md](docs/status.md) first: it says where the project stands, how to work, and what to do next.**
+
 Read first: [CHARTER.md](CHARTER.md), [EDUCATIONAL-STANDARDS.md](EDUCATIONAL-STANDARDS.md), [docs/style-guide.md](docs/style-guide.md), [docs/vision.md](docs/vision.md), [ROADMAP.md](ROADMAP.md), [docs/decisions.md](docs/decisions.md).
 
 ## Principles

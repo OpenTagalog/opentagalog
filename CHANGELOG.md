@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: new docs/status.md (handoff: what exists, how to work and release, accounts, open items and next steps), linked from the README, CLAUDE.md and ROADMAP.md
+
 - Exams (new, next to Flashcards): optional check-ups (10 questions, every 3 lessons), exams (20, every 5 lessons) and unit tests (30) for every unit, plus free practice by choice of lessons, unit or everything. Questions are generated at random from the lessons' vocabulary and dialogue lines every time (choose the meaning, choose the Tagalog, type it, build the sentence from tiles, match pairs), mixing in older words and bringing back missed ones; later units ask for more typing and sentence building. Right answers are green, typed mistakes show the wrong letters in red with the correct answer. 80% earns a star; every try is kept with the progress (backup file, sync). Missed words can be added to the flashcards. With Follow the course on, exams appear as lessons are completed. Reading and writing only (no listening or speaking). 607 items, 40 exams for A1
 
 - Course: A1 is now fully written as drafts. Unit 6 (Building Sentences): 051 Personal Pronouns, 052 Demonstratives, 053 Possession, 054 Basic Sentence Structure, 055 Asking Questions, 056 Simple Commands, 057 Negation, 058 Common Everyday Expressions, 059 Beginner Conversation Practice, 060 Beginner Review. Unit 7 (First Verbs): 071 Introduction to Tagalog Verbs, 072 Actor Focus, 077 Verb Aspects, 078 Completed Aspect, 079 Progressive Aspect, 080 Contemplated Aspect. Unit 7 is the part that most needs a native check first (the plan said so: verbs needed native review before writing). Plus episodes 12 to 14 (Whose Is This?, Why Not?, What Did You Do Yesterday?), which use only words the lessons teach
