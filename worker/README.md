@@ -23,6 +23,7 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 | `people` | people who volunteered as voice recorders (or were added by the admin): email, rights (record, files, delete, review, admin), consent time, last active |
 | `voices` | voice code to optional public details (pitch, gender, mother tongue, island group). Never an email |
 | `a:<key>\|<voice>` | one recording per word per voice |
+| `manifest` entries | per voice: `v` time of the latest recording (also the address version), `t0` time of the first one (older recordings have no `t0`); the same for the clear version under `c` |
 | `reviews` | native review of course texts: per item id, the hash of the text a reviewer marked correct, and reviewers' suggestions (text, pseudonymous reviewer code, the reviewer's email for the notification, status, admin note). `rv:day:*` counts a reviewer's actions per day |
 
 Learners are never registered or logged here.

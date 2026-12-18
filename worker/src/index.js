@@ -549,9 +549,9 @@ async function route(request, env) {
         const code = await reviewerCode(env, me.email);
         const out = {};
         for (const [id, e] of Object.entries(await getReviews(env))) {
-            const mine = (e.s ?? []).filter((x) => x.by === code).map((x) => ({ sid: x.sid, h: x.h, text: x.text, status: x.status, note: x.note ?? null }));
+            const mine = (e.s ?? []).filter((x) => x.by === code).map((x) => ({ sid: x.sid, h: x.h, text: x.text, status: x.status, note: x.note ?? null, at: x.at, resolvedAt: x.resolvedAt ?? null }));
             const ok = e.ok?.by === code ? e.ok.h : null;
-            if (ok || mine.length) out[id] = { ok, s: mine };
+            if (ok || mine.length) out[id] = { ok, okAt: ok ? e.ok.at : null, s: mine };
         }
         return json(out);
     }
@@ -661,7 +661,12 @@ async function route(request, env) {
         // A clear version only makes sense next to a natural one, and only for single words (the page decides which).
         if (style === "clear" && !mine) return json({ error: "Record the natural version first" }, 409);
         await env.AUDIO.put(audioKey(key, vid, style), bytes);
-        const voiceEntry = style === "clear" ? { ...mine, c: { v, f: format } } : { v, f: format, ...(mine?.c ? { c: mine.c } : {}) };
+        // v is the time of the latest recording (it is also the version in the audio address); t0 is the time of the first
+        // one and survives re-recording. Recordings made before t0 existed only have v.
+        const voiceEntry =
+            style === "clear"
+                ? { ...mine, c: { v, f: format, ...(mine?.c?.t0 || mine?.c?.v ? { t0: mine.c.t0 ?? mine.c.v } : { t0: v }) } }
+                : { v, f: format, t0: mine?.t0 ?? v, ...(mine?.c ? { c: mine.c } : {}) };
         manifest[key] = { ...(manifest[key] ?? {}), voices: { ...(manifest[key]?.voices ?? {}), [vid]: voiceEntry } };
         settle(manifest, key);
         await putManifest(env, manifest);
@@ -718,6 +723,18 @@ async function route(request, env) {
         }
         out.sort((a, b) => b.at - a.at);
         return json({ suggestions: out });
+    }
+    if (path === "/review/approvals" && method === "GET") {
+        // Items a reviewer marked correct (the latest mark per item), with the reviewer's email taken from the people list.
+        const emailOf = {};
+        for (const email of Object.keys(me.people)) emailOf[await reviewerCode(env, email)] = email;
+        emailOf[await reviewerCode(env, normEmail(env.ADMIN_EMAIL))] = normEmail(env.ADMIN_EMAIL);
+        const out = [];
+        for (const [id, e] of Object.entries(await getReviews(env))) {
+            if (e.ok) out.push({ id, page: pageOfItem(id), h: e.ok.h, by: e.ok.by, email: emailOf[e.ok.by] ?? null, at: e.ok.at });
+        }
+        out.sort((a, b) => b.at - a.at);
+        return json({ approvals: out });
     }
     if (path === "/suggestions/resolve" && method === "POST") {
         const body = await request.json().catch(() => ({}));
