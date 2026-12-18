@@ -65,6 +65,8 @@ Open Tagalog aims to create:
 * Open educational materials
 * A modern learning website
 
+The course is and stays free. A planned optional "Teachers" page lets learners contact native-speaker teachers who offer live lessons. Open Tagalog only connects them: payment and tools are their own arrangement, and Open Tagalog never handles money.
+
 ---
 
 # Project Principles

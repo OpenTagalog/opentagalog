@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Charter and README: Open Tagalog may connect learners with native-speaker teachers who offer live lessons (issue 72). It only connects: no booking, no payment, no money handled, no cut. The course stays 100% free
+
 - The app shows its own version number at the bottom of every page
 
 - Android app 0.5.0 released: checks for a newer version at start (see App updates below)
