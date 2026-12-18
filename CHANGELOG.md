@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Course: A1 is now fully written as drafts. Unit 6 (Building Sentences): 051 Personal Pronouns, 052 Demonstratives, 053 Possession, 054 Basic Sentence Structure, 055 Asking Questions, 056 Simple Commands, 057 Negation, 058 Common Everyday Expressions, 059 Beginner Conversation Practice, 060 Beginner Review. Unit 7 (First Verbs): 071 Introduction to Tagalog Verbs, 072 Actor Focus, 077 Verb Aspects, 078 Completed Aspect, 079 Progressive Aspect, 080 Contemplated Aspect. Unit 7 is the part that most needs a native check first (the plan said so: verbs needed native review before writing). Plus episodes 12 to 14 (Whose Is This?, Why Not?, What Did You Do Yesterday?), which use only words the lessons teach
+
 - Course: Unit 5 (Getting Around) is complete as drafts: 041 Transportation, 042 Asking for Directions, 043 Giving Directions, 044 At the Market, 045 Shopping, 046 Money, 047 Ordering Food, 048 Restaurants, 049 Hotels, 050 Emergencies, plus episodes 10 (On the Jeepney) and 11 (At the Market), which use only words the lessons teach. Flashcards follow automatically. A1 now has 5 of its 7 units written; Units 6 (Building Sentences) and 7 (First Verbs) remain
 
 - Course: Unit 4 (Around the House) is complete as drafts: 031 Rooms in a House, 032 Furniture, 033 Household Objects, 034 Food, 035 Drinks, 036 Fruit, 037 Vegetables, 038 Cooking, 039 Daily Routines, 040 Talking about Home, plus episodes 8 (At the Table) and 9 (Where Is the Key?), which use only words the lessons teach. The flashcards pick up the new words automatically. A1 now has 4 of its 7 units written; Units 5 to 7 are next
