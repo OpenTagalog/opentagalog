@@ -75,16 +75,16 @@ Sounds, stress, spelling and reading. No conversation yet.
 
 *Can do:* name rooms, objects, food and drinks, and say what you do each day.
 
-* [ ] 031 Rooms in a House
-* [ ] 032 Furniture
-* [ ] 033 Household Objects
-* [ ] 034 Food
-* [ ] 035 Drinks
-* [ ] 036 Fruit
-* [ ] 037 Vegetables
-* [ ] 038 Cooking
-* [ ] 039 Daily Routines
-* [ ] 040 Talking about Home
+* [x] 031 Rooms in a House (draft, needs native review)
+* [x] 032 Furniture (draft, needs native review)
+* [x] 033 Household Objects (draft, needs native review)
+* [x] 034 Food (draft, needs native review)
+* [x] 035 Drinks (draft, needs native review)
+* [x] 036 Fruit (draft, needs native review)
+* [x] 037 Vegetables (draft, needs native review)
+* [x] 038 Cooking (draft, needs native review)
+* [x] 039 Daily Routines (draft, needs native review)
+* [x] 040 Talking about Home (draft, needs native review)
 
 ### Unit 5 – Getting Around
 

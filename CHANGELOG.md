@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Course: Unit 4 (Around the House) is complete as drafts: 031 Rooms in a House, 032 Furniture, 033 Household Objects, 034 Food, 035 Drinks, 036 Fruit, 037 Vegetables, 038 Cooking, 039 Daily Routines, 040 Talking about Home, plus episodes 8 (At the Table) and 9 (Where Is the Key?), which use only words the lessons teach. The flashcards pick up the new words automatically. A1 now has 4 of its 7 units written; Units 5 to 7 are next
+
 - Dates and times (issue 68): recorders see when each of their recordings was made (and the first time, when they re-recorded), in the list and in the recorder window; reviewers see when they marked an item or made a suggestion and when it was answered; the admin sees the time of every recording of a voice in the Review list, of every suggestion (made and answered) and a new "Marked correct" table with reviewer and time. Times are shown in the viewer's own time zone, for example 18 Dec 2026, 10:27. The audio service now keeps the first recording time (t0) when someone records again
 
 - Android app: the current signing key is now the permanent key (backed up in the owner's private repository), so new versions install over old ones and nobody has to uninstall; the download page, README and release notes no longer warn about an uninstall
