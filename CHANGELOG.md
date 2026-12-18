@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Teachers page (new): learners can write to native-speaker teachers who offer live lessons. Teachers apply with a short profile (name, introduction, lesson details, mother tongue, region); the admin approves them on the Recorders page only after confirming they are 18 or older, and the page tells learners so. A signed-in learner (18+ and understanding that the teacher sees their email address) sends a message that is emailed to the teacher with the learner as Reply-To; nothing is stored. Report button (mail to the admin), pause and remove for teachers, limits per day. No booking, no payment, no video: Open Tagalog only connects. Needs the Worker deployed. Privacy page updated
+
 - Charter and README: Open Tagalog may connect learners with native-speaker teachers who offer live lessons (issue 72). It only connects: no booking, no payment, no money handled, no cut. The course stays 100% free
 
 - The app shows its own version number at the bottom of every page

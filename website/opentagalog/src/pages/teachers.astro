@@ -1,0 +1,257 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+---
+<MainLayout title="Teachers" description="Get in touch with native-speaker Tagalog teachers who offer live lessons.">
+  <h1>Teachers</h1>
+  <p>
+    The course is free and stays free. If you would also like <strong>live lessons</strong> with a native speaker, you can write to a teacher here. Every teacher on this page has been <strong>approved by the Open Tagalog admin, who confirmed that they are 18 or older</strong>.
+  </p>
+  <div class="card" id="rules">
+    <p style="margin-top:0"><strong>How it works</strong></p>
+    <ul>
+      <li>Open Tagalog only connects you. You and the teacher agree on the lessons, the price, how you pay and which video tool to use (Zoom, Google Meet, Messenger...). Open Tagalog does not arrange lessons, handle money or take any cut.</li>
+      <li>When you write to a teacher, the message is sent to them by email and they answer you directly. <strong>They will see your email address</strong> (the one you signed in with). Open Tagalog does not keep the message.</li>
+      <li>Open Tagalog does not guarantee any teacher or lesson. Be careful with personal details, and never pay anyone before you are comfortable with them. Learners must be 18 or older.</li>
+      <li>Something wrong? Use <em>Report</em> next to the teacher and the admin will look at it.</li>
+    </ul>
+  </div>
+
+  <p id="status" role="status" class="muted">Loading teachers...</p>
+  <div id="list"></div>
+
+  <section id="signin" hidden class="card">
+    <h2 style="margin-top:0">Sign in to write to a teacher or to become one</h2>
+    <p class="muted">Signing in with Google only proves who you are, so teachers know a real person is writing. You do not need to sign in to read this page or to learn.</p>
+    <div id="gbutton"></div>
+    <p id="signin-msg" role="status" class="muted"></p>
+  </section>
+
+  <dialog id="contact" class="card" style="max-width:34rem;width:calc(100% - 2rem)">
+    <form method="dialog" id="contact-form">
+      <h2 style="margin-top:0" id="contact-title">Write to the teacher</h2>
+      <p class="muted">Tell them a little about yourself, what you would like to learn and when you are free (with your time zone).</p>
+      <label for="contact-msg" class="muted">Your message</label>
+      <textarea id="contact-msg" rows="6" maxlength="1500" required style="width:100%"></textarea>
+      <label style="display:block;margin-top:0.5rem"><input type="checkbox" id="contact-adult" /> I am 18 or older.</label>
+      <label style="display:block"><input type="checkbox" id="contact-understood" /> I understand that the teacher will see my email address, and that lessons and payment are arranged between us, not by Open Tagalog.</label>
+      <p id="contact-msg-status" role="status" class="muted"></p>
+      <p>
+        <button type="submit" id="contact-send">Send</button>
+        <button type="button" id="contact-cancel">Cancel</button>
+      </p>
+    </form>
+  </dialog>
+
+  <section id="teach" class="card">
+    <h2 style="margin-top:0">Are you a native speaker and want to teach?</h2>
+    <p>
+      Apply here. The admin talks to you briefly and confirms that you are 18 or older before your profile is shown. No copy of any document is kept. You teach on your own terms: you set your own prices, you are paid directly by your learners, and what you earn is your own income and your own tax responsibility. Open Tagalog takes no cut.
+    </p>
+    <p id="teach-signin" class="muted">Sign in (see above) to apply.</p>
+    <div id="teach-form-box" hidden>
+      <p id="teach-state" class="muted" role="status"></p>
+      <form id="teach-form">
+        <p><label>Name to show <input id="t-name" maxlength="60" required style="min-height:2.5rem;padding:0 0.6rem" /></label></p>
+        <p><label>About you (who you are, how you teach) <br /><textarea id="t-intro" rows="4" maxlength="600" required style="width:100%"></textarea></label></p>
+        <p><label>Lessons you offer (length, times, tools, anything learners should know) <br /><textarea id="t-lessons" rows="3" maxlength="400" style="width:100%"></textarea></label></p>
+        <p>
+          <label>Your mother tongue <select id="t-tongue" style="min-height:2.5rem"></select></label>
+          <label style="margin-left:1rem">Where you live <select id="t-region" style="min-height:2.5rem"><option value="">not specified</option><option value="luzon">Luzon</option><option value="visayas">Visayas</option><option value="mindanao">Mindanao</option></select></label>
+        </p>
+        <p><label><input type="checkbox" id="t-adult" /> I am 18 or older and a native Filipino speaker of Tagalog.</label></p>
+        <p><label><input type="checkbox" id="t-paused" /> Pause my listing (hide it for now)</label></p>
+        <p>
+          <button type="submit">Save my profile</button>
+          <button type="button" id="t-withdraw" hidden>Remove my profile</button>
+        </p>
+        <p id="t-msg" role="status" class="muted"></p>
+      </form>
+    </div>
+  </section>
+
+  <p class="muted"><a href={url("/privacy/")}>Privacy</a></p>
+</MainLayout>
+
+<script>
+  import { apiUrl, audioEnabled, authed, getSession, refreshSession, renderGoogleButton, type Session } from "../scripts/audio";
+  import { TONGUE_LABELS, TAGALOG_TONGUES } from "../lib/voice-labels";
+  import { IS_APP } from "../lib/config";
+
+  type T = { id: string; name: string; intro: string; lessons: string; tongue: string | null; region: string | null };
+  type Own = T & { paused: boolean; approved: boolean };
+  const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
+  const field = (id: string) => $<HTMLInputElement>(id);
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const tongue = $<HTMLSelectElement>("t-tongue");
+  tongue.append(new Option("not specified", ""), ...Object.entries(TONGUE_LABELS).map(([v, l]) => new Option(l, v)));
+
+  const about = (t: T) =>
+    [t.tongue && (TAGALOG_TONGUES.includes(t.tongue) ? `Tagalog mother tongue, ${TONGUE_LABELS[t.tongue]}` : `Tagalog as second language, mother tongue ${TONGUE_LABELS[t.tongue] ?? t.tongue}`), t.region && `lives in ${cap(t.region)}`]
+      .filter(Boolean)
+      .join(", ");
+
+  let contactId = "";
+
+  function renderTeachers(list: T[]) {
+    const box = $("list");
+    $("status").textContent = list.length ? "" : "There are no teachers listed yet. If you are a native speaker, you can apply below.";
+    box.replaceChildren(
+      ...list.map((t) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const h = document.createElement("h2");
+        h.style.marginTop = "0";
+        h.textContent = t.name;
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = about(t);
+        const intro = document.createElement("p");
+        intro.style.whiteSpace = "pre-line";
+        intro.textContent = t.intro;
+        card.append(h, meta, intro);
+        if (t.lessons) {
+          const l = document.createElement("p");
+          l.style.whiteSpace = "pre-line";
+          const b = document.createElement("strong");
+          b.textContent = "Lessons: ";
+          l.append(b, t.lessons);
+          card.append(l);
+        }
+        const p = document.createElement("p");
+        const contact = document.createElement("button");
+        contact.type = "button";
+        contact.textContent = "Write to this teacher";
+        contact.addEventListener("click", () => openContact(t));
+        const report = document.createElement("button");
+        report.type = "button";
+        report.className = "linklike";
+        report.style.marginLeft = "1rem";
+        report.textContent = "Report";
+        report.addEventListener("click", () => void sendReport(t));
+        p.append(contact, report);
+        card.append(p);
+        return card;
+      }),
+    );
+  }
+
+  function openContact(t: T) {
+    if (!getSession()) {
+      $("signin").hidden = false;
+      $("signin").scrollIntoView();
+      return;
+    }
+    contactId = t.id;
+    $("contact-title").textContent = `Write to ${t.name}`;
+    $("contact-msg-status").textContent = "";
+    $<HTMLDialogElement>("contact").showModal();
+  }
+  $("contact-cancel").addEventListener("click", () => $<HTMLDialogElement>("contact").close());
+  $("contact-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const status = $("contact-msg-status");
+    status.textContent = "Sending...";
+    const res = await authed("/teachers/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: contactId, message: field("contact-msg").value, adult: field("contact-adult").checked, understood: field("contact-understood").checked }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    if (res?.ok) {
+      status.textContent = "Sent. The teacher will answer to your email address.";
+      field("contact-msg").value = "";
+      setTimeout(() => $<HTMLDialogElement>("contact").close(), 2500);
+    } else status.textContent = body.error ?? "The message could not be sent. Please try again.";
+  });
+
+  async function sendReport(t: T) {
+    if (!getSession()) {
+      $("signin").hidden = false;
+      $("signin").scrollIntoView();
+      return;
+    }
+    const reason = prompt(`What is the problem with ${t.name}? The admin will read this.`);
+    if (!reason) return;
+    const res = await authed("/teachers/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id, reason }) }).catch(() => null);
+    alert(res?.ok ? "Thank you. The admin has been told." : ((await res?.json().catch(() => ({})))?.error ?? "The report could not be sent."));
+  }
+
+  // The teacher's own profile
+  function fillOwn(t: Own | null) {
+    $("t-withdraw").hidden = !t;
+    $("teach-state").textContent = !t ? "" : t.approved ? "Your profile is approved and shown to learners (unless paused)." : "Your application is waiting for the admin. You will get an email when you are approved.";
+    if (!t) return;
+    field("t-name").value = t.name;
+    field("t-intro").value = t.intro;
+    field("t-lessons").value = t.lessons;
+    tongue.value = t.tongue ?? "";
+    $<HTMLSelectElement>("t-region").value = t.region ?? "";
+    field("t-paused").checked = t.paused;
+  }
+  $("teach-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("t-msg").textContent = "Saving...";
+    const res = await authed("/teacher", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: field("t-name").value, intro: field("t-intro").value, lessons: field("t-lessons").value, tongue: tongue.value, region: $<HTMLSelectElement>("t-region").value, paused: field("t-paused").checked, adult: field("t-adult").checked }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    $("t-msg").textContent = res?.ok ? "Saved." : (body.error ?? "Could not save. Please try again.");
+    if (res?.ok) {
+      fillOwn(body.teacher);
+      void loadList();
+    }
+  });
+  $("t-withdraw").addEventListener("click", async () => {
+    if (!confirm("Remove your teacher profile?")) return;
+    await authed("/teacher", { method: "DELETE" });
+    fillOwn(null);
+    ($("teach-form") as HTMLFormElement).reset();
+    void loadList();
+  });
+
+  async function loadList() {
+    const res = await fetch(apiUrl("/teachers")).catch(() => null);
+    if (!res?.ok) {
+      $("status").textContent = "Teachers could not be loaded right now.";
+      return;
+    }
+    renderTeachers((await res.json()).teachers);
+  }
+
+  async function showSession(s: Session | null) {
+    $("signin").hidden = !!s;
+    $("teach-form-box").hidden = !s;
+    $("teach-signin").hidden = !!s;
+    window.dispatchEvent(new Event("otg-session"));
+    if (s) {
+      const res = await authed("/teacher").catch(() => null);
+      fillOwn(res?.ok ? (await res.json()).teacher : null);
+    }
+  }
+
+  async function start() {
+    if (!audioEnabled()) {
+      $("status").textContent = "Teachers are not switched on yet.";
+      $("teach").hidden = true;
+      return;
+    }
+    void loadList();
+    const s = await refreshSession();
+    if (s) await showSession(s);
+    else {
+      $("teach-form-box").hidden = true;
+      await renderGoogleButton(
+        $("gbutton"),
+        (session) => void showSession(session),
+        (m) => ($("signin-msg").textContent = m),
+      ).catch((e) => ($("signin-msg").textContent = String(e.message ?? e)));
+      if (IS_APP) $("gbutton").querySelector("button")!.textContent = "Sign in with Google";
+      $("signin").hidden = false;
+    }
+  }
+  void start();
+</script>
