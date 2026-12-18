@@ -65,7 +65,7 @@ Useful scripts (in `scripts/`): `audit-episodes.mjs` (which lessons teach each e
 
 - All Tagalog content, including stress marks, exam questions and the verb lessons, is unreviewed. Exam answers inherit any mistake in a lesson.
 - No listening or speaking practice (needs native speakers).
-- The Android app does not update itself; people install new files from Releases. The app has no Google browser sign-in (Google blocks it in apps); it uses the phone's account picker.
+- The Android app does not install updates itself; from the first release after 0.4.0 it tells the learner at start when a newer version exists (people then install the new file from Releases). The app has no Google browser sign-in (Google blocks it in apps); it uses the phone's account picker.
 - Progress lives on the device unless the learner turns on Drive sync or makes a backup file; a cleared browser loses it.
 - The built-in browser pane cannot run service workers, so offline behaviour was tested in Node, in Chrome on a phone and in the app.
 

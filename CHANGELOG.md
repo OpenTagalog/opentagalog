@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- App updates: the download page ("App & offline") shows the latest app version and its publication date (read live from the GitHub release). From the next app release on, the app checks once per start whether a newer version exists and shows a bar with a Download link (and "Later"); it never installs by itself, sends nothing about the learner and stays silent when offline. The app learns its own version from `versionName` in build.gradle at build time. Apps up to 0.4.0 do not have the check, so the update bar first appears after people install 0.5.0 or later
+
 - Docs: new docs/status.md (handoff: what exists, how to work and release, accounts, open items and next steps), linked from the README, CLAUDE.md and ROADMAP.md
 
 - Exams (new, next to Flashcards): optional check-ups (10 questions, every 3 lessons), exams (20, every 5 lessons) and unit tests (30) for every unit, plus free practice by choice of lessons, unit or everything. Questions are generated at random from the lessons' vocabulary and dialogue lines every time (choose the meaning, choose the Tagalog, type it, build the sentence from tiles, match pairs), mixing in older words and bringing back missed ones; later units ask for more typing and sentence building. Right answers are green, typed mistakes show the wrong letters in red with the correct answer. 80% earns a star; every try is kept with the progress (backup file, sync). Missed words can be added to the flashcards. With Follow the course on, exams appear as lessons are completed. Reading and writing only (no listening or speaking). 607 items, 40 exams for A1
