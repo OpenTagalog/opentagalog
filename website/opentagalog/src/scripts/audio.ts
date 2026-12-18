@@ -51,6 +51,23 @@ const NO_RIGHTS: Rights = { record: false, files: false, delete: false, review: 
 export const rightsOf = (s: Session | null): Rights => ({ ...NO_RIGHTS, ...(s?.rights ?? {}) });
 /** Can this person see recorder tools at all? */
 export const canRecord = (s: Session | null): boolean => !!s && (rightsOf(s).record || rightsOf(s).files);
+const LEARNER_KEY = "opentagalog.viewAsLearner.v1";
+/** The admin can preview the site as a learner (this device only, never synced): guidance such as "Follow the course" then applies and the review tools are hidden. Ignored for everyone else. */
+export const viewingAsLearner = (s: Session | null = getSession()): boolean => {
+    try {
+        return !!s && rightsOf(s).admin && localStorage.getItem(LEARNER_KEY) === "1";
+    } catch {
+        return false;
+    }
+};
+export function setViewAsLearner(on: boolean): void {
+    try {
+        if (on) localStorage.setItem(LEARNER_KEY, "1");
+        else localStorage.removeItem(LEARNER_KEY);
+    } catch {
+        /* storage unavailable */
+    }
+}
 /** Native reviewers (and the admin) check the course texts. */
 export const canReview = (s: Session | null): boolean => !!s && rightsOf(s).review;
 

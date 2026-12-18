@@ -1,6 +1,8 @@
 // Native review in the browser: draft badges turn into "reviewed by a native speaker" where a reviewer marked the exact text
 // correct, and native reviewers (and the admin) get buttons to mark an item correct or to suggest a change.
-import { apiUrl, audioEnabled, authed, canReview, getSession } from "./audio";
+import { apiUrl, audioEnabled, authed, canReview as hasReviewRight, getSession, viewingAsLearner } from "./audio";
+
+const canReview = (s: ReturnType<typeof getSession>): boolean => hasReviewRight(s) && !viewingAsLearner(s);
 import { whenText } from "../lib/when";
 
 type Mine = Record<string, { ok: string | null; okAt?: number | null; s: { sid: string; h: string; text: string; status: string; note: string | null; at?: number; resolvedAt?: number | null }[] }>;
