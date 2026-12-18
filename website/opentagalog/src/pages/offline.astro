@@ -30,6 +30,7 @@ import { IS_APP } from "../lib/config";
   <p>
     <a href="https://github.com/OpenTagalog/opentagalog/releases/latest/download/opentagalog.apk"><strong>Download the Android app</strong></a> (opentagalog.apk, about 6 MB) &middot; <a href="https://github.com/OpenTagalog/opentagalog/releases">all versions and release notes</a>
   </p>
+  <p id="latest-app" class="muted" role="status">Latest version: checking...</p>
   <ol>
     <li>Open the downloaded file. Android asks you to allow installing apps from this source (your browser or the Files app). Allow it once.</li>
     <li>Google Play Protect may say the app comes from an unknown developer. That is because it is not in the Play Store: choose "Install anyway". The release notes list the file's SHA-256 checksum if you want to verify the download.</li>
@@ -38,7 +39,7 @@ import { IS_APP } from "../lib/config";
   <p><strong>Good to know: this is an early version.</strong></p>
   <ul>
     <li>A new version installs <strong>over</strong> the old one: download the new file and open it, no need to uninstall, and what is stored in the app stays. Still, turn on sync in the app or make a backup file on the Scoreboard, in case you change phone or something goes wrong.</li>
-    <li>The app does not update itself. Lessons added later arrive with a new file from the releases page.</li>
+    <li>The app does not install updates by itself, but it checks when it starts and tells you when a newer version is available. Lessons added later arrive with a new file from the releases page.</li>
     <li>iPhone and iPad: there is no app; use the website and "Add to Home Screen".</li>
   </ul>
   </div>
@@ -65,7 +66,16 @@ import { IS_APP } from "../lib/config";
   import { canPrompt, isInstalled, onInstallChange, promptInstall } from "../scripts/install";
   import { offlineSupported, prettySize, remove, savedBytes, savedGroups } from "../scripts/offline";
 
+  import { fetchLatest, prettyDate } from "../lib/app-update";
+
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+  // Latest app version and its publication date, read from the GitHub release
+  void fetchLatest().then((l) => {
+    $("latest-app").textContent = l
+      ? `Latest version: ${l.version}, published ${prettyDate(l.published)}.`
+      : "Latest version: could not be checked right now. See the release notes for the current version.";
+  });
 
   // Installing
   const showInstall = () => {

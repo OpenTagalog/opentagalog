@@ -118,3 +118,6 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .ex-good { color: #1b7a34; font-weight: 600; }
 .ex-miss { color: #c0392b; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .ex-ok { background: #14391f; color: #b9f0c6; } .ex-bad { background: #4a1a1a; color: #ffd0d0; } .ex-ok-text, .ex-good { color: #7fe39a; } .ex-wrong, .ex-miss { color: #ff8f8f; } }
+
+.update-banner { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; padding: 0.5rem 1rem; border-bottom: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+.update-banner[hidden] { display: none; }

@@ -2,6 +2,7 @@
 import "../styles/site.css";
 import { url } from "../lib/url";
 import { IS_APP } from "../lib/config";
+import { APK_URL } from "../lib/app-update";
 
 interface Props {
   title: string;
@@ -135,6 +136,13 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         </details>
       </nav>
     </header>
+    {IS_APP && (
+      <div id="update-banner" class="update-banner" role="status" hidden>
+        <span id="update-text"></span>
+        <a id="update-link" href={APK_URL} target="_blank" rel="noopener">Download</a>
+        <button type="button" id="update-close" class="linklike">Later</button>
+      </div>
+    )}
     <main>
       <slot />
     </main>
@@ -148,7 +156,8 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       import { mountInstallLinks } from "../scripts/install";
       import { loadGuided, setGuided } from "../scripts/guided-store";
       import { applyBadges } from "../scripts/review";
-      import { IS_APP } from "../lib/config";
+      import { IS_APP, APP_VERSION } from "../lib/config";
+      import { fetchLatest, isNewer, prettyDate } from "../lib/app-update";
       import { syncAvailable, signedIn as driveOn, signIn as driveSignIn, signOut as driveSignOut, syncNow, syncSoon, syncOnOpen, isSyncing } from "../scripts/sync";
 
       registerWorker();
@@ -557,6 +566,28 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         void syncOnOpen().then((msg) => {
           if (msg) $("acc-app-sync-status").textContent = msg;
         });
+      }
+
+      // The app asks GitHub once per start whether a newer version exists and says so in a bar at the top (it never installs by itself).
+      if (IS_APP && APP_VERSION) {
+        void (async () => {
+          const KEY = "otg-latest-app";
+          let latest: { version: string; published: string } | null = null;
+          try {
+            latest = JSON.parse(sessionStorage.getItem(KEY) || "null");
+          } catch {}
+          if (!latest) {
+            latest = await fetchLatest();
+            if (latest) sessionStorage.setItem(KEY, JSON.stringify(latest));
+          }
+          if (!latest || !isNewer(latest.version, APP_VERSION) || sessionStorage.getItem("otg-update-later") === latest.version) return;
+          $("update-text").textContent = `A new version of the app is available: ${latest.version} (${prettyDate(latest.published)}). You have ${APP_VERSION}.`;
+          $("update-banner").hidden = false;
+          $("update-close").addEventListener("click", () => {
+            sessionStorage.setItem("otg-update-later", latest!.version);
+            $("update-banner").hidden = true;
+          });
+        })();
       }
 
       $("acc-signout").addEventListener("click", () => {
