@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The app shows its own version number at the bottom of every page
+
 - Android app 0.5.0 released: checks for a newer version at start (see App updates below)
 
 - Admin: "View the site as a learner" tickbox in the Account menu (only shown to the admin, saved on this device only, never synced). On: Follow the course is offered and applies (episodes and exams appear as lessons are completed) and the review buttons are hidden; off: the admin sees everything as before
