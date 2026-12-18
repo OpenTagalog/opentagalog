@@ -172,6 +172,12 @@ To preserve a clear and sustainable direction, Open Tagalog explicitly defines w
 
 The project's purpose is education, not profit maximization.
 
+The course, the dictionary and all other self-study material are and stay 100% free. Nothing in them is locked behind payment.
+
+Open Tagalog may help learners find native-speaker teachers for optional live sessions. These sessions are paid for by the learner, and the full price goes to the teacher: Open Tagalog takes no cut, no fee and no commission. Open Tagalog itself never receives, holds or passes on any money. If a neutral, regulated payment provider holds a payment for a short time to protect both sides, the provider does that, never Open Tagalog. Many of our teachers are students with very little income, and paying them fairly is part of the mission.
+
+Live tutoring is optional for learners and for teachers. Teachers are independent: what they earn is their own income, and any taxes on it are their own responsibility.
+
 ---
 
 ## Not a Replacement for Teachers
@@ -179,6 +185,8 @@ The project's purpose is education, not profit maximization.
 Open Tagalog complements teachers, schools, tutors, and classrooms.
 
 It does not seek to replace them.
+
+Open Tagalog actively connects learners with local teachers, and protects those teachers: disputes are decided by the admin, with fairness to both sides and to teachers who have a low income.
 
 ---
 
@@ -213,6 +221,8 @@ Optional accounts may exist in the future for convenience features, but not for 
 Privacy should be respected by design.
 
 Collect only the information genuinely necessary to operate optional services.
+
+Optional live tutoring needs more than the course does (for example bookings, ratings, and a record that a teacher's identity was checked). It is collected only for people who choose that service, kept to the minimum, and described on the privacy page. No copy of any identity document is ever stored.
 
 ---
 

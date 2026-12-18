@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Charter and README: optional paid live tutoring is allowed (issue 72): the course stays 100% free, the full price goes to the teacher, no cut, Open Tagalog never holds money (a neutral payment provider may), more data only for people who choose the service
+
 - The app shows its own version number at the bottom of every page
 
 - Android app 0.5.0 released: checks for a newer version at start (see App updates below)
