@@ -75,6 +75,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
               <p id="acc-app-sync-status" class="muted acc-note" role="status">Uses the Google account on this phone. Only a private file for this app is stored in your Drive.</p>
             </div>
             <div id="acc-signedin" hidden>
+              <label id="acc-learner-label" hidden><input type="checkbox" id="acc-learner" /> View the site as a learner (admin preview, this device only)</label>
               <label id="acc-sync-label"><input type="checkbox" id="acc-sync" /> Sync my progress to my Google Drive</label>
               <label id="acc-recorder-label"><input type="checkbox" id="acc-recorder" /> I want to be a voice recorder</label>
               <p id="acc-status" class="acc-status" role="status"></p>
@@ -151,7 +152,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
     </footer>
     <script>
-      import { canRecord, canReview, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
+      import { canRecord, canReview, viewingAsLearner, setViewAsLearner, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
       import { registerWorker, mountAll } from "../scripts/offline";
       import { mountInstallLinks } from "../scripts/install";
       import { loadGuided, setGuided } from "../scripts/guided-store";
@@ -223,6 +224,8 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
         box("acc-recorder").checked = !!s?.applied;
         $("acc-recorders").hidden = !s || (s.role === "none" && !s.applied);
         $("acc-review").hidden = !canReview(s);
+        $("acc-learner-label").hidden = !r.admin;
+        box("acc-learner").checked = viewingAsLearner(s);
         // Voice details are for people who record (volunteers and the admin).
         $("acc-voice").hidden = !(s?.applied || admin);
         const prof = s?.profile ?? {};
@@ -521,7 +524,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
       // Voice recorders and the admin always see every episode, so they are not offered the option.
       const showGuided = () => {
         box("acc-guided").checked = loadGuided().on;
-        box("acc-guided").closest("label")!.hidden = canRecord(getSession()) || canReview(getSession());
+        box("acc-guided").closest("label")!.hidden = !viewingAsLearner() && (canRecord(getSession()) || canReview(getSession()));
       };
       showGuided();
       box("acc-guided").addEventListener("change", () => setGuided(box("acc-guided").checked));
@@ -589,6 +592,11 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
           });
         })();
       }
+
+      box("acc-learner").addEventListener("change", () => {
+        setViewAsLearner(box("acc-learner").checked);
+        location.reload(); // pages decide what to show when they load
+      });
 
       $("acc-signout").addEventListener("click", () => {
         saveSession(null);
