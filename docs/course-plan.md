@@ -90,16 +90,16 @@ Sounds, stress, spelling and reading. No conversation yet.
 
 *Can do:* ask for and understand directions, shop, handle money and order food.
 
-* [ ] 041 Transportation
-* [ ] 042 Asking for Directions
-* [ ] 043 Giving Directions
-* [ ] 044 At the Market
-* [ ] 045 Shopping
-* [ ] 046 Money
-* [ ] 047 Ordering Food
-* [ ] 048 Restaurants
-* [ ] 049 Hotels
-* [ ] 050 Emergencies
+* [x] 041 Transportation (draft, needs native review)
+* [x] 042 Asking for Directions (draft, needs native review)
+* [x] 043 Giving Directions (draft, needs native review)
+* [x] 044 At the Market (draft, needs native review)
+* [x] 045 Shopping (draft, needs native review)
+* [x] 046 Money (draft, needs native review)
+* [x] 047 Ordering Food (draft, needs native review)
+* [x] 048 Restaurants (draft, needs native review)
+* [x] 049 Hotels (draft, needs native review)
+* [x] 050 Emergencies (draft, needs native review)
 
 ### Unit 6 – Building Sentences
 
