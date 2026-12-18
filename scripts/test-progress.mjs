@@ -86,6 +86,17 @@ ok(rc["dict-two"].box === 0 && !rc["old:two"], "renameCard keeps existing progre
     ok(P.mergeProgress(g1, g2).settings.guided.on === true && P.mergeProgress(g2, g1).settings.guided.on === true, "the newer follow-the-course setting wins in a merge, whichever side it is on");
     ok(P.mergeProgress(base, g2).settings.guided.on === false && P.mergeProgress(base, g2).settings.voice === undefined, "a follow-the-course setting from one side only is kept, without inventing a preference");
     ok(P.migrate({ version: 2, lessons: {}, settings: { guided: { on: true, at: 3 } } }).settings.guided.on === true, "a synced file keeps follow-the-course when read");
+    // exam tries
+    const t1 = { id: "a1", exam: "u1-c1", title: "Check-up", at: 100, c: 8, n: 10, miss: ["x"] };
+    const t2 = { id: "a2", exam: "u1-c1", title: "Check-up", at: 200, c: 9, n: 10 };
+    const t3 = { id: "a3", exam: "u1-m1", title: "Mid exam", at: 150, c: 15, n: 20 };
+    const e1 = { ...base, exams: [t1, t2] };
+    const e2 = { ...base, exams: [t2, t3] };
+    const em = P.mergeProgress(e1, e2).exams;
+    ok(em.length === 3 && em.map((x) => x.id).join() === "a1,a3,a2", "exam tries from two devices are merged once each, oldest first");
+    ok(P.mergeProgress(base, base).exams === undefined, "no exam tries stays no exam tries");
+    ok(P.migrate({ version: 2, lessons: {}, exams: [t1, { bad: true }] }).exams.length === 1, "a synced file keeps valid exam tries and drops broken ones");
+    ok(P.mergeExams(Array.from({ length: 310 }, (_, i) => ({ id: String(i), exam: "x", title: "x", at: i, c: 1, n: 1 })), []).length === 300, "only the newest 300 tries are kept");
 }
 
 process.exit(fails ? 1 : 0);
