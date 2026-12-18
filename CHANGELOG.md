@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Charter and README: optional paid live tutoring is allowed (issue 72): the course stays 100% free, the full price goes to the teacher, no cut, Open Tagalog never holds money (a neutral payment provider may), more data only for people who choose the service
+- Charter and README: Open Tagalog may connect learners with native-speaker teachers who offer live lessons (issue 72). It only connects: no booking, no payment, no money handled, no cut. The course stays 100% free
 
 - The app shows its own version number at the bottom of every page
 
