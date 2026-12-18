@@ -1,8 +1,9 @@
 // Native review in the browser: draft badges turn into "reviewed by a native speaker" where a reviewer marked the exact text
 // correct, and native reviewers (and the admin) get buttons to mark an item correct or to suggest a change.
 import { apiUrl, audioEnabled, authed, canReview, getSession } from "./audio";
+import { whenText } from "../lib/when";
 
-type Mine = Record<string, { ok: string | null; s: { sid: string; h: string; text: string; status: string; note: string | null }[] }>;
+type Mine = Record<string, { ok: string | null; okAt?: number | null; s: { sid: string; h: string; text: string; status: string; note: string | null; at?: number; resolvedAt?: number | null }[] }>;
 
 const KEPT = "opentagalog.reviewed.v1";
 
@@ -77,10 +78,11 @@ export function reviewControls(id: string, h: string, title: string, lines: stri
   const m = mine[id];
   const open = (m?.s ?? []).filter((x) => x.status === "open" && x.h === h);
   const last = (m?.s ?? []).filter((x) => x.h === h).pop();
-  if (open.length) state.textContent = " You suggested a change: waiting for the admin.";
-  else if (last?.status === "applied") state.textContent = ` Your suggestion was used${last.note ? `: ${last.note}` : ""}.`;
-  else if (last?.status === "dismissed") state.textContent = ` Your suggestion was not used${last.note ? `: ${last.note}` : ""}.`;
-  else if (m?.ok === h) state.textContent = " You marked this correct.";
+  const at = (t?: number | null) => (t ? ` (${whenText(t)})` : "");
+  if (open.length) state.textContent = ` You suggested a change${at(open[open.length - 1].at)}: waiting for the admin.`;
+  else if (last?.status === "applied") state.textContent = ` Your suggestion${at(last.at)} was used${at(last.resolvedAt)}${last.note ? `: ${last.note}` : ""}.`;
+  else if (last?.status === "dismissed") state.textContent = ` Your suggestion${at(last.at)} was not used${at(last.resolvedAt)}${last.note ? `: ${last.note}` : ""}.`;
+  else if (m?.ok === h) state.textContent = ` You marked this correct${at(m.okAt)}.`;
   const ok = document.createElement("button");
   ok.type = "button";
   ok.textContent = "Correct";

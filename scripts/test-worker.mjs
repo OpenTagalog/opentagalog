@@ -514,6 +514,28 @@ ok(r.status === 401, "expired session is refused");
     ok(rr.status === 404, "an unknown suggestion is not found");
     rr = await callM("/suggestions/resolve", { method: "POST", token: rev.token, body: JSON.stringify({ id: item, sid: list[0].sid, status: "dismissed" }) });
     ok(rr.status === 403, "a reviewer cannot resolve suggestions");
+    // times (issue 68)
+    ok(typeof mine1[item].okAt === "number" && typeof mine[item].s[0].at === "number", "a reviewer sees the time of their own mark and suggestion");
+    const mineAfter = await (await callM("/review/mine", { token: rev2.token })).json();
+    ok(typeof mineAfter[item].s[0].resolvedAt === "number", "a reviewer sees when their suggestion was answered");
+    rr = await callM("/review/approvals", { token: rev.token });
+    ok(rr.status === 403, "only the admin can list who marked what correct");
+    const approvals = (await (await callM("/review/approvals", { token: adm.token })).json()).approvals;
+    ok(approvals.length === 1 && approvals[0].id === item && approvals[0].email === "rev@example.com" && typeof approvals[0].at === "number", "the admin sees each approval with the reviewer's email and the time");
+    // recordings: the first time survives re-recording
+    const spk = await signIn("timer@example.com");
+    await setRights(adm, "timer@example.com", { record: true, files: true, delete: true, review: false, admin: false });
+    await callM("/consent", { method: "POST", token: spk.token });
+    const t = (k) => callM(`/upload?k=${k}`, { method: "POST", token: spk.token, body: flac() });
+    const realNow2 = Date.now;
+    Date.now = () => 1_800_000_000_000;
+    await t("dict-timing");
+    Date.now = () => 1_800_000_999_000;
+    await t("dict-timing");
+    Date.now = realNow2;
+    const man = await (await callM("/manifest")).json();
+    const entryT = Object.values(man["dict-timing"].voices)[0];
+    ok(entryT.v === 1_800_000_999_000 && entryT.t0 === 1_800_000_000_000, "re-recording keeps the time of the first recording and updates the latest");
 }
 
 process.exit(fails ? 1 : 0);

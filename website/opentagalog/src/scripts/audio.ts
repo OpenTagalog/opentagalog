@@ -5,6 +5,7 @@
 // refreshAudio() fills each spot with the right buttons for the current visitor.
 import { AUDIO_API, GOOGLE_CLIENT_ID, IS_APP } from "../lib/config";
 import { nativeLogin } from "./native-google";
+import { recordedText } from "../lib/when";
 import { assignAuto, chooseVoice, type VoiceInfo } from "../lib/voice-pref";
 import type { Profile } from "../lib/voice-labels";
 import { loadPref, savePref } from "./voice-store";
@@ -23,7 +24,7 @@ export type Session = {
     removal?: { requestedAt: number; deleteAt: number; count: number; clear: number; only: number } | null;
 };
 // One entry per word: v is the version of the first voice (what plays), voices has every voice that recorded it.
-type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string; c?: { v: number; f: string } }> }>;
+type Manifest = Record<string, { v: number; f?: string; voices?: Record<string, { v: number; f: string; t0?: number; c?: { v: number; f: string; t0?: number } }> }>;
 
 export const audioEnabled = (): boolean => AUDIO_API !== "";
 export const apiUrl = (path: string): string => `${AUDIO_API}${path}`;
@@ -494,6 +495,7 @@ export function openRecorder(key: string, label: string, detail: string, state: 
         <p class="muted">Listen to what is already saved in your voice for this word.</p>
         <p><button type="button" data-play-natural class="audio-btn" hidden>Play natural</button>
            <button type="button" data-play-clear class="audio-btn" hidden>Play clear</button></p>
+        <p class="muted" data-saved-times></p>
       </section>
       <section data-record-section hidden>
         <h3>Record</h3>
@@ -550,6 +552,9 @@ export function openRecorder(key: string, label: string, detail: string, state: 
             const clear = q<HTMLButtonElement>("[data-play-clear]");
             natural.hidden = false;
             natural.addEventListener("click", () => void play(key, mine.v, own, false));
+            const lines = [`Natural: ${recordedText(mine.v, mine.t0)}`];
+            if (mine.c) lines.push(`Clear: ${recordedText(mine.c.v, mine.c.t0)}`);
+            q("[data-saved-times]").textContent = lines.join(". ") + ".";
             if (state.word) {
                 clear.hidden = false;
                 clear.disabled = !mine.c;

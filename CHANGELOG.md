@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Dates and times (issue 68): recorders see when each of their recordings was made (and the first time, when they re-recorded), in the list and in the recorder window; reviewers see when they marked an item or made a suggestion and when it was answered; the admin sees the time of every recording of a voice in the Review list, of every suggestion (made and answered) and a new "Marked correct" table with reviewer and time. Times are shown in the viewer's own time zone, for example 18 Dec 2026, 10:27. The audio service now keeps the first recording time (t0) when someone records again
+
 - Android app: the current signing key is now the permanent key (backed up in the owner's private repository), so new versions install over old ones and nobody has to uninstall; the download page, README and release notes no longer warn about an uninstall
 
 - Course: Unit 3 (People and Describing) is complete as drafts: 022 Friends, 023 Occupations, 024 Nationalities, 025 Languages, 027 Shapes, 028 Clothing, 029 The Human Body, 030 Describing People (with the existing Family Members and Colours, whose order moved to 6). The flashcards pick up all new words automatically (564 cards now)

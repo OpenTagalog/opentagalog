@@ -109,11 +109,20 @@ const todo = [
       <p><label><input type="checkbox" id="sg-all" /> Show suggestions that were already answered</label></p>
       <div style="overflow-x:auto">
         <table>
-          <thead><tr><th>Where</th><th>Suggestion</th><th>Reviewer</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Where</th><th>Suggestion</th><th>Reviewer</th><th>Status and times</th><th></th></tr></thead>
           <tbody id="suggestions"></tbody>
         </table>
       </div>
       <p id="sg-msg" role="status" class="muted"></p>
+      <h3>Marked correct</h3>
+      <p id="ap-count" class="muted"></p>
+      <p><label><input type="checkbox" id="ap-all" /> Show all (the latest 20 are shown)</label></p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Item</th><th>Reviewer</th><th>When</th></tr></thead>
+          <tbody id="approvals"></tbody>
+        </table>
+      </div>
 
       <section id="review" hidden class="card">
         <h3 id="review-title" style="margin-top:0"></h3>
@@ -141,6 +150,7 @@ const todo = [
     audioEnabled, authed, canRecord, loadManifest, play, refreshAudio, refreshSession,
     getSession, renderGoogleButton, rightsOf, saveSession, type Session,
   } from "../scripts/audio";
+  import { recordedText, whenText } from "../lib/when";
 
   type Item = { key: string; label: string; detail: string; group: string };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -212,6 +222,13 @@ const todo = [
             const b = el("span", i.detail);
             b.className = "muted";
             main.append(a, slot, b);
+            // The time of one's own recording (issue 68).
+            const own = mine(i.key);
+            if (own) {
+              const when = el("span", ` Your recording: ${recordedText(own.v, own.t0)}${own.c ? `; clear version: ${recordedText(own.c.v, own.c.t0)}` : ""}.`);
+              when.className = "muted";
+              main.append(when);
+            }
             row.append(main);
             return row;
           })),
@@ -247,6 +264,7 @@ const todo = [
     if (s?.role === "admin") {
       void renderPeople();
       void renderSuggestions();
+      void renderApprovals();
     }
   }
 
@@ -408,7 +426,7 @@ const todo = [
   }
 
   // ----- suggestions from native reviewers (admin)
-  type Suggestion = { id: string; page: string; sid: string; h: string; text: string; by: string; email: string; at: number; status: string; note: string | null };
+  type Suggestion = { id: string; page: string; sid: string; h: string; text: string; by: string; email: string; at: number; status: string; note: string | null; resolvedAt?: number | null };
 
   async function renderSuggestions() {
     const res = await authed("/suggestions");
@@ -426,7 +444,7 @@ const todo = [
             a.href = x.page;
             where.append(a);
             const reviewer = el("td", `${x.by} (${x.email})`);
-            const status = el("td", x.status === "open" ? "waiting" : `${x.status}${x.note ? `: ${x.note}` : ""}`);
+            const status = el("td", `${x.status === "open" ? "waiting" : `${x.status}${x.note ? `: ${x.note}` : ""}`}. Made ${whenText(x.at)}${x.resolvedAt ? `, answered ${whenText(x.resolvedAt)}` : ""}.`);
             const actions = el("td");
             const issue = el("button", "Open as GitHub issue");
             issue.type = "button";
@@ -457,6 +475,29 @@ const todo = [
     );
   }
   $("sg-all").addEventListener("change", () => void renderSuggestions());
+
+  // Items marked correct, with who and when (admin).
+  async function renderApprovals() {
+    const res = await authed("/review/approvals");
+    if (!res.ok) return;
+    const all = ((await res.json()) as { approvals: { id: string; page: string; by: string; email: string | null; at: number }[] }).approvals;
+    const rows = $<HTMLInputElement>("ap-all").checked ? all : all.slice(0, 20);
+    $("approvals").replaceChildren(
+      ...(rows.length === 0
+        ? [Object.assign(el("tr"), { innerHTML: '<td colspan="3" class="muted">Nothing marked correct yet.</td>' })]
+        : rows.map((x) => {
+            const tr = el("tr");
+            const where = el("td");
+            const a = el("a", x.id);
+            a.href = x.page;
+            where.append(a);
+            tr.append(where, el("td", `${x.by}${x.email ? ` (${x.email})` : ""}`), el("td", whenText(x.at)));
+            return tr;
+          })),
+    );
+    $("ap-count").textContent = `${all.length} item${all.length === 1 ? "" : "s"} marked correct so far.`;
+  }
+  $("ap-all").addEventListener("change", () => void renderApprovals());
 
   // ----- review one voice (admin): every recording of that voice, with play, download, replace and delete
   const REVIEW_PAGE = 30;
@@ -497,7 +538,7 @@ const todo = [
             const detail = el("span", ` ${r.item?.detail ?? ""}`);
             detail.className = "muted";
             row.append(name, detail);
-            const line = (style: "natural" | "clear", version: number) => {
+            const line = (style: "natural" | "clear", version: number, first?: number) => {
               const p = el("p");
               p.style.margin = "0.25rem 0";
               p.append(el("span", style === "clear" ? "Clear: " : "Natural: "));
@@ -518,11 +559,13 @@ const todo = [
               const del = el("button", "Delete");
               del.type = "button";
               del.addEventListener("click", () => void reviewDelete(r.key, style, r.item?.label ?? r.key));
-              p.append(playB, " ", dl, " ", rep, " ", del, file);
+              const when = el("span", ` ${recordedText(version, first)}`);
+              when.className = "muted";
+              p.append(playB, " ", dl, " ", rep, " ", del, file, when);
               return p;
             };
-            row.append(line("natural", r.mine.v));
-            if (r.mine.c) row.append(line("clear", r.mine.c.v));
+            row.append(line("natural", r.mine.v, r.mine.t0));
+            if (r.mine.c) row.append(line("clear", r.mine.c.v, r.mine.c.t0));
             return row;
           })),
     );
