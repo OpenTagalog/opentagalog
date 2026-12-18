@@ -105,16 +105,16 @@ Sounds, stress, spelling and reading. No conversation yet.
 
 *Can do:* make simple sentences, ask questions and say no.
 
-* [ ] 051 Personal Pronouns
-* [ ] 052 Demonstratives (this, that)
-* [ ] 053 Possession
-* [ ] 054 Basic Sentence Structure
-* [ ] 055 Asking Questions
-* [ ] 056 Simple Commands
-* [ ] 057 Negation
-* [ ] 058 Common Everyday Expressions
-* [ ] 059 Beginner Conversation Practice
-* [ ] 060 Beginner Review
+* [x] 051 Personal Pronouns (draft, needs native review)
+* [x] 052 Demonstratives (this, that) (draft, needs native review)
+* [x] 053 Possession (draft, needs native review)
+* [x] 054 Basic Sentence Structure (draft, needs native review)
+* [x] 055 Asking Questions (draft, needs native review)
+* [x] 056 Simple Commands (draft, needs native review)
+* [x] 057 Negation (draft, needs native review)
+* [x] 058 Common Everyday Expressions (draft, needs native review)
+* [x] 059 Beginner Conversation Practice (draft, needs native review)
+* [x] 060 Beginner Review (draft, needs native review)
 
 ### Unit 7 – First Verbs
 
@@ -122,12 +122,12 @@ Sounds, stress, spelling and reading. No conversation yet.
 
 *Moved up from the old Unit 8: Tagalog verbs and aspect are needed from the start of real conversation. Needs native review before writing.*
 
-* [ ] 071 Introduction to Tagalog Verbs
-* [ ] 072 Actor Focus
-* [ ] 077 Verb Aspects
-* [ ] 078 Completed Aspect
-* [ ] 079 Progressive Aspect
-* [ ] 080 Contemplated Aspect
+* [x] 071 Introduction to Tagalog Verbs (draft, needs native review)
+* [x] 072 Actor Focus (draft, needs native review)
+* [x] 077 Verb Aspects (draft, needs native review)
+* [x] 078 Completed Aspect (draft, needs native review)
+* [x] 079 Progressive Aspect (draft, needs native review)
+* [x] 080 Contemplated Aspect (draft, needs native review)
 
 ---
 
