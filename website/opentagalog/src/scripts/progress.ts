@@ -28,12 +28,17 @@ export type LessonProgress = {
     exercises: Record<string, ExerciseStat>;
 };
 export type CardStat = { tally: Record<string, Tally>; box: number; due: number; at: number };
+/** One try at an exam: when, how many right out of how many, and which items were missed. */
+export type ExamAttempt = { id: string; exam: string; title: string; at: number; c: number; n: number; miss?: string[] };
+export const MAX_ATTEMPTS = 300;
+
 export type Progress = {
     version: 2;
     lessons: Record<string, LessonProgress>;
     cards: Record<string, CardStat>;
     activity: Record<string, Record<string, number>>; // local date -> device -> answers
     settings?: { voice?: Pref; guided?: Guided }; // listening preference and "follow the course", carried in the synced file; the newest change wins
+    exams?: ExamAttempt[]; // every try at an exam, newest last
 };
 
 const empty = (): Progress => ({ version: 2, lessons: {}, cards: {}, activity: {} });
@@ -69,6 +74,7 @@ export function migrate(raw: any): Progress | null {
     if (!raw || typeof raw !== "object" || typeof raw.lessons !== "object") return null;
     if (raw.version === 2) {
         const p: Progress = { version: 2, lessons: raw.lessons ?? {}, cards: raw.cards ?? {}, activity: raw.activity ?? {} };
+        if (Array.isArray(raw.exams)) p.exams = raw.exams.filter((a: any) => a && typeof a.id === "string" && typeof a.exam === "string" && Number.isFinite(a.at) && Number.isFinite(a.c) && Number.isFinite(a.n));
         if (raw.settings && typeof raw.settings === "object") {
             p.settings = { voice: raw.settings.voice };
             if (raw.settings.guided) p.settings.guided = cleanGuided(raw.settings.guided);
@@ -199,6 +205,13 @@ export function resetCards(): void {
     save(p);
 }
 
+/** Keeps the result of one exam try with the progress (it is merged, synced and backed up like the rest). */
+export function recordExam(attempt: ExamAttempt): void {
+    const p = load();
+    p.exams = mergeExams(p.exams, [attempt]);
+    save(p);
+}
+
 export function reset(): void {
     save(empty());
 }
@@ -227,6 +240,13 @@ function mergeExercise(a?: ExerciseStat, b?: ExerciseStat): ExerciseStat {
         at: newer.at,
         ...(first ? { solvedAfter: first.solvedAfter, solvedAt: first.solvedAt } : {}),
     };
+}
+
+/** All tries from both sides, once each, oldest first; only the newest MAX_ATTEMPTS are kept. */
+export function mergeExams(a: ExamAttempt[] = [], b: ExamAttempt[] = []): ExamAttempt[] {
+    const byId = new Map<string, ExamAttempt>();
+    for (const x of [...a, ...b]) byId.set(x.id, x);
+    return [...byId.values()].sort((x, y) => x.at - y.at).slice(-MAX_ATTEMPTS);
 }
 
 /** Merges two progress records. Counters never go down, and the newest state wins for the rest. */
@@ -261,6 +281,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
         }
         out.activity[day] = merged;
     }
+    const exams = mergeExams(a.exams, b.exams);
+    if (exams.length) out.exams = exams;
     const voice = a.settings?.voice || b.settings?.voice ? mergePref(a.settings?.voice, b.settings?.voice) : undefined;
     const guided = a.settings?.guided || b.settings?.guided ? mergeGuided(a.settings?.guided, b.settings?.guided) : undefined;
     if (voice || guided) out.settings = { ...(voice ? { voice } : {}), ...(guided ? { guided } : {}) };

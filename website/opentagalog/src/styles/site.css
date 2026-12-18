@@ -108,3 +108,13 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 @media (prefers-color-scheme: dark) { .badge.ok { background: #14391f; color: #b9f0c6; } }
 .review-controls button { min-height: 1.8rem; padding: 0.1rem 0.5rem; font-size: 0.85rem; }
 .review-key { margin: 0.25rem 0; padding: 0.25rem 0.5rem; border-left: 4px solid #2e7d32; background: var(--bg); font-size: 0.9rem; }
+
+/* Exams: green for right, red for wrong (never colour alone: the text says it too). */
+.ex-ok { background: #d9f2dd; border-color: #2e7d32; color: #14532d; }
+.ex-bad { background: #fde2e2; border-color: #c0392b; color: #7a1f1f; }
+.ex-pick { outline: 3px solid var(--accent); }
+.ex-ok-text { color: #1b7a34; font-weight: 600; }
+.ex-wrong { color: #c0392b; font-weight: 700; text-decoration: underline wavy; }
+.ex-good { color: #1b7a34; font-weight: 600; }
+.ex-miss { color: #c0392b; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .ex-ok { background: #14391f; color: #b9f0c6; } .ex-bad { background: #4a1a1a; color: #ffd0d0; } .ex-ok-text, .ex-good { color: #7fe39a; } .ex-wrong, .ex-miss { color: #ff8f8f; } }

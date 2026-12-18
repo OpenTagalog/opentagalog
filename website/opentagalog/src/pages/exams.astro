@@ -1,0 +1,511 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import { url } from "../lib/url";
+---
+<MainLayout title="Exams" description="Optional check-ups and exams to practise as often as you like. Your scores are kept so you can see yourself improve.">
+  <h1>Exams</h1>
+  <p>
+    Optional practice, as often as you like and with no pressure. Every time you start, the questions are drawn at random from the words and phrases of the lessons, so the same exam is never the same twice. You see at once what was right (green) and what was wrong (red), and your scores are kept so you can watch your progress. A score of 80% or more earns a star.
+  </p>
+  <p class="muted">
+    A <strong>check-up</strong> covers three lessons, an <strong>exam</strong> five lessons and a <strong>unit test</strong> a whole unit. All of them also bring back words from earlier lessons. Reading and writing only for now: there is no listening or speaking, because those need native speakers. The questions come from lessons that are still drafts, so please tell us if you find a mistake.
+  </p>
+
+  <div id="exam-app" data-url={url("/exam-items.json")}>
+    <p id="exam-loading" class="muted" role="status">Loading the exams...</p>
+
+    <section id="exam-home" hidden>
+      <div class="card">
+        <h2 style="margin-top:0">Free practice</h2>
+        <p>
+          <label for="pr-scope">Practise</label>
+          <select id="pr-scope" style="min-height:2.5rem"></select>
+        </p>
+        <p>
+          <label for="pr-n">Questions</label>
+          <select id="pr-n" style="min-height:2.5rem">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+          </select>
+          <button type="button" id="pr-start">Start</button>
+        </p>
+        <p id="pr-note" class="muted" role="status"></p>
+      </div>
+
+      <p id="exam-hidden-note" class="muted" role="status"></p>
+      <div id="exam-list"></div>
+
+      <h2>Your latest scores</h2>
+      <div id="exam-history"></div>
+    </section>
+
+    <section id="exam-run" hidden aria-live="polite">
+      <p class="muted" id="run-title"></p>
+      <p><progress id="run-progress" value="0" max="1" style="width:100%"></progress></p>
+      <p id="run-count" class="muted"></p>
+      <div id="run-question" class="card"></div>
+      <p id="run-feedback" role="status"></p>
+      <p><button type="button" id="run-next" hidden>Next</button> <button type="button" id="run-quit" class="linklike">Stop and go back</button></p>
+    </section>
+
+    <section id="exam-done" hidden>
+      <h2 id="done-title" style="margin-top:0"></h2>
+      <p id="done-score" style="font-size:1.4rem"></p>
+      <p id="done-msg" class="muted"></p>
+      <div id="done-mistakes"></div>
+      <p>
+        <button type="button" id="done-again">Try again with new questions</button>
+        <button type="button" id="done-cards" hidden>Add the missed words to my flashcards</button>
+        <button type="button" id="done-back">Back to all exams</button>
+      </p>
+      <p id="done-cards-note" class="muted" role="status"></p>
+    </section>
+  </div>
+</MainLayout>
+
+<script>
+  import { load, recordCard, recordExam, type ExamAttempt } from "../scripts/progress";
+  import { buildExam, diffMarks, earnsStar, isCorrectTyped, itemsOf, norm, percent, STAR_AT, type Item, type Question } from "../lib/exam-engine";
+  import { followingCourse } from "../scripts/episode-guide";
+  import { whenText } from "../lib/when";
+
+  type Def = { id: string; kind: "checkup" | "mid" | "unit"; title: string; unit: number; level: string; n: number; target: string[]; first: number };
+  type Lesson = { id: string; title: string; unit: number; level: string; order: number };
+  type Catalog = { lessons: Lesson[]; items: Item[]; exams: Def[] };
+  type Run = { def: { id: string; title: string; n: number; target: Item[]; earlier: Item[]; stage: number }; questions: Question[]; index: number; right: number; missed: Item[]; wrong: { q: Question; shown: string }[] };
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const el = (tag: string, text?: string, cls?: string) => {
+    const n = document.createElement(tag);
+    if (text !== undefined) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+
+  let cat: Catalog;
+  let run: Run | null = null;
+  let last: { id: string; title: string; n: number; target: Item[]; earlier: Item[]; stage: number } | null = null;
+
+  const completed = (): Set<string> => new Set(Object.entries(load().lessons).filter(([, l]) => l.completed).map(([id]) => id));
+  const attempts = (): ExamAttempt[] => load().exams ?? [];
+  const missedCounts = (): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const a of attempts().slice(-60)) for (const id of a.miss ?? []) out[id] = (out[id] ?? 0) + 1;
+    return out;
+  };
+
+  // ---------------------------------------------------------------- the home page
+
+  function itemsIn(lessonIds: Set<string>): Item[] {
+    return cat.items.filter((i) => lessonIds.has(i.l));
+  }
+  function defRun(d: Def) {
+    const target = new Set(d.target);
+    const earlierLessons = new Set(cat.lessons.slice(0, d.first).map((l) => l.id));
+    return { id: d.id, title: d.title, n: d.n, target: itemsIn(target), earlier: itemsIn(earlierLessons), stage: d.unit };
+  }
+
+  function renderHome() {
+    const done = completed();
+    const tries = attempts();
+    const guided = followingCourse();
+    let hidden = 0;
+    const list = $("exam-list");
+    list.replaceChildren();
+    const byUnit = new Map<number, Def[]>();
+    for (const d of cat.exams) byUnit.set(d.unit, [...(byUnit.get(d.unit) ?? []), d]);
+    for (const [unit, defs] of byUnit) {
+      const shown: HTMLElement[] = [];
+      for (const d of defs) {
+        const missing = d.target.filter((id) => !done.has(id));
+        if (guided && missing.length > 0) {
+          hidden++;
+          continue;
+        }
+        const card = el("article", undefined, "card");
+        const h = el("h3", d.title);
+        h.style.marginTop = "0";
+        card.append(h);
+        const mine = tries.filter((a) => a.exam === d.id);
+        const best = mine.reduce((m, a) => Math.max(m, percent(a.c, a.n)), -1);
+        const status = el("p", undefined, "muted");
+        if (missing.length === 0) status.textContent = "Ready for you: you have completed these lessons.";
+        else {
+          const names = missing.slice(0, 3).map((id) => cat.lessons.find((l) => l.id === id)?.title ?? id);
+          status.textContent = `Better after you complete: ${names.join(", ")}${missing.length > 3 ? ` and ${missing.length - 3} more` : ""}. You can still try it.`;
+        }
+        card.append(status);
+        const stats = el("p");
+        if (mine.length) {
+          const star = earnsStar(Math.round(best), 100) ? " \u2605" : "";
+          stats.textContent = `Best score ${best}%${star}. Tries: ${mine.length}. Latest scores: ${mine.slice(-5).map((a) => `${percent(a.c, a.n)}%`).join(", ")}.`;
+        } else stats.textContent = `${d.n} questions. Not tried yet.`;
+        card.append(stats);
+        const b = el("button", mine.length ? "Try again" : "Start");
+        b.type = "button";
+        b.addEventListener("click", () => start(defRun(d)));
+        card.append(b);
+        shown.push(card);
+      }
+      if (shown.length) {
+        const first = cat.lessons.find((l) => l.unit === unit);
+        list.append(el("h2", `${first?.level ?? ""} Unit ${unit}`), ...shown);
+      }
+    }
+    $("exam-hidden-note").textContent = hidden
+      ? `${hidden} exam${hidden === 1 ? " is" : "s are"} hidden until you complete the lessons ${hidden === 1 ? "it covers" : "they cover"} ("Follow the course" is on in Account & settings).`
+      : "";
+
+    const hist = $("exam-history");
+    hist.replaceChildren();
+    if (tries.length === 0) hist.append(el("p", "No exam tried yet.", "muted"));
+    else {
+      const table = el("table");
+      table.innerHTML = "<thead><tr><th>When</th><th>Exam</th><th>Score</th></tr></thead>";
+      const body = el("tbody");
+      for (const a of tries.slice(-15).reverse()) {
+        const tr = el("tr");
+        tr.append(el("td", whenText(a.at)), el("td", a.title), el("td", `${a.c} of ${a.n} (${percent(a.c, a.n)}%)${earnsStar(a.c, a.n) ? " \u2605" : ""}`));
+        body.append(tr);
+      }
+      table.append(body);
+      hist.append(table);
+    }
+  }
+
+  function setupPractice() {
+    const scope = $<HTMLSelectElement>("pr-scope");
+    scope.replaceChildren(new Option("Everything I have completed", "done"), new Option("Everything", "all"));
+    const units = [...new Set(cat.lessons.map((l) => l.unit))];
+    for (const u of units) scope.append(new Option(`Unit ${u}`, `u${u}`));
+    $("pr-start").addEventListener("click", () => {
+      const done = completed();
+      const v = scope.value;
+      const lessonIds = new Set(cat.lessons.filter((l) => (v === "all" ? true : v === "done" ? done.has(l.id) : `u${l.unit}` === v)).map((l) => l.id));
+      const target = itemsIn(lessonIds);
+      if (target.length < 4) {
+        $("pr-note").textContent = "There is nothing to practise there yet. Complete a lesson first, or choose Everything.";
+        return;
+      }
+      $("pr-note").textContent = "";
+      const stage = Math.max(1, ...cat.lessons.filter((l) => lessonIds.has(l.id)).map((l) => l.unit));
+      start({ id: `practice-${v}`, title: `Free practice: ${scope.selectedOptions[0].text}`, n: Number($<HTMLSelectElement>("pr-n").value), target, earlier: [], stage });
+    });
+  }
+
+  // ---------------------------------------------------------------- taking an exam
+
+  function start(def: Run["def"]) {
+    last = def;
+    const questions = buildExam({ target: def.target, earlier: def.earlier, n: def.n, missed: missedCounts(), stage: def.stage });
+    if (questions.length === 0) {
+      $("pr-note").textContent = "Not enough items for this exam yet.";
+      return;
+    }
+    run = { def, questions, index: 0, right: 0, missed: [], wrong: [] };
+    $("exam-home").hidden = true;
+    $("exam-done").hidden = true;
+    $("exam-run").hidden = false;
+    $("run-title").textContent = def.title;
+    window.scrollTo({ top: 0 });
+    showQuestion();
+  }
+
+  function showQuestion() {
+    if (!run) return;
+    const q = run.questions[run.index];
+    $("run-progress").setAttribute("max", String(run.questions.length));
+    $<HTMLProgressElement>("run-progress").value = run.index;
+    $("run-count").textContent = `Question ${run.index + 1} of ${run.questions.length}`;
+    $("run-feedback").textContent = "";
+    $("run-feedback").className = "";
+    $("run-next").hidden = true;
+    const box = $("run-question");
+    box.replaceChildren();
+    if (q.type === "t2e" || q.type === "e2t") renderChoice(q, box);
+    else if (q.type === "type") renderTyping(q, box);
+    else if (q.type === "tiles") renderTiles(q, box);
+    else renderMatch(q, box);
+  }
+
+  function answered(correct: boolean, q: Question, shown: string, message: string) {
+    if (!run) return;
+    if (correct) run.right++;
+    else {
+      run.missed.push(...itemsOf(q));
+      run.wrong.push({ q, shown });
+    }
+    const f = $("run-feedback");
+    f.textContent = message;
+    f.className = correct ? "ex-good" : "ex-miss";
+    $("run-next").textContent = run.index + 1 >= run.questions.length ? "Finish" : "Next";
+    $("run-next").hidden = false;
+    $("run-next").focus();
+  }
+
+  const prompt = (text: string, sub?: string) => {
+    const p = el("p", text);
+    p.style.fontSize = "1.3rem";
+    p.style.margin = "0 0 0.75rem";
+    if (sub) {
+      const s = el("span", ` ${sub}`, "muted");
+      s.style.fontSize = "0.9rem";
+      p.append(s);
+    }
+    return p;
+  };
+
+  function renderChoice(q: Extract<Question, { type: "t2e" | "e2t" }>, box: HTMLElement) {
+    const toEnglish = q.type === "t2e";
+    box.append(prompt(toEnglish ? q.item.tg : q.item.en, toEnglish ? "What does this mean?" : "How do you say this in Tagalog?"));
+    const group = el("div");
+    group.setAttribute("role", "group");
+    const buttons = q.options.map((o) => {
+      const b = el("button", o);
+      b.type = "button";
+      b.style.display = "block";
+      b.style.margin = "0.3rem 0";
+      b.addEventListener("click", () => {
+        const right = norm(o) === norm(q.answer);
+        buttons.forEach((x) => (x.disabled = true));
+        b.classList.add(right ? "ex-ok" : "ex-bad");
+        if (!right) buttons.find((x) => norm(x.textContent ?? "") === norm(q.answer))?.classList.add("ex-ok");
+        answered(right, q, o, right ? "Correct!" : `Not quite. The answer is: ${q.answer}`);
+      });
+      group.append(b);
+      return b;
+    });
+    box.append(group);
+  }
+
+  function renderTyping(q: Extract<Question, { type: "type" }>, box: HTMLElement) {
+    box.append(prompt(q.item.en, "Write it in Tagalog."));
+    const form = el("form");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.autocomplete = "off";
+    input.autocapitalize = "none";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", "Your answer in Tagalog");
+    input.style.cssText = "min-height:2.5rem;width:100%;max-width:24rem;padding:0 0.6rem;font-size:1.1rem";
+    const check = el("button", "Check");
+    check.type = "submit";
+    form.append(input, " ", check);
+    box.append(form);
+    input.focus();
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (input.disabled) return;
+      const typed = input.value;
+      const right = isCorrectTyped(typed, q.accept);
+      input.disabled = true;
+      check.disabled = true;
+      const shown = el("p");
+      shown.style.fontSize = "1.2rem";
+      if (right) {
+        shown.append(el("span", typed.trim(), "ex-ok-text"));
+      } else {
+        shown.append("Your answer: ");
+        if (typed.trim() === "") shown.append(el("span", "(nothing)", "muted"));
+        for (const s of diffMarks(typed, q.accept)) shown.append(el("span", s.text, s.ok ? "ex-ok-text" : "ex-wrong"));
+        const c = el("p");
+        c.append("Correct: ", el("span", q.accept[0] === q.item.tg ? q.item.tg : q.item.tg, "ex-ok-text"));
+        shown.append(c);
+      }
+      box.append(shown);
+      answered(right, q, typed, right ? "Correct!" : "Not quite. The letters in red are wrong.");
+    });
+  }
+
+  function renderTiles(q: Extract<Question, { type: "tiles" }>, box: HTMLElement) {
+    box.append(prompt(q.item.en, "Build it in Tagalog."));
+    const built: string[] = [];
+    const answerLine = el("p");
+    answerLine.style.cssText = "min-height:2.6rem;border-bottom:2px solid var(--border);font-size:1.2rem";
+    const tileBox = el("p");
+    const check = el("button", "Check");
+    check.type = "button";
+    let locked = false;
+    const tileButtons: HTMLButtonElement[] = [];
+    const redraw = () => {
+      answerLine.replaceChildren(
+        ...built.map((w, i) => {
+          const b = el("button", w) as HTMLButtonElement;
+          b.type = "button";
+          b.title = "Click to take it back";
+          b.addEventListener("click", () => {
+            if (locked) return;
+            const t = tileButtons.find((x) => x.dataset.word === w && x.disabled);
+            if (t) t.disabled = false;
+            built.splice(i, 1);
+            redraw();
+          });
+          return b;
+        }),
+      );
+    };
+    q.tiles.forEach((w) => {
+      const b = el("button", w) as HTMLButtonElement;
+      b.type = "button";
+      b.dataset.word = w;
+      b.addEventListener("click", () => {
+        if (locked) return;
+        b.disabled = true;
+        built.push(w);
+        redraw();
+      });
+      tileButtons.push(b);
+      tileBox.append(b, " ");
+    });
+    check.addEventListener("click", () => {
+      if (locked) return;
+      locked = true;
+      tileButtons.forEach((b) => (b.disabled = true));
+      check.disabled = true;
+      const right = norm(built.join(" ")) === norm(q.answer.join(" "));
+      answerLine.replaceChildren(...built.map((w, i) => el("span", `${w} `, norm(w) === norm(q.answer[i] ?? "") ? "ex-ok-text" : "ex-wrong")));
+      if (!right) {
+        const c = el("p");
+        c.append("Correct: ", el("span", q.answer.join(" "), "ex-ok-text"));
+        box.append(c);
+      }
+      answered(right, q, built.join(" "), right ? "Correct!" : "Not quite. The words in red are in the wrong place.");
+    });
+    box.append(answerLine, tileBox, check);
+  }
+
+  function renderMatch(q: Extract<Question, { type: "match" }>, box: HTMLElement) {
+    box.append(prompt("Match each Tagalog word with its meaning.", ""));
+    const grid = el("div");
+    grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:0.5rem";
+    const leftCol = el("div");
+    const rightCol = el("div");
+    grid.append(leftCol, rightCol);
+    let selected: HTMLButtonElement | null = null;
+    let mistakes = 0;
+    let matched = 0;
+    const lefts: HTMLButtonElement[] = [];
+    q.items.forEach((it) => {
+      const b = el("button", it.tg) as HTMLButtonElement;
+      b.type = "button";
+      b.style.cssText = "display:block;width:100%;margin:0.25rem 0";
+      b.addEventListener("click", () => {
+        if (b.disabled) return;
+        selected?.classList.remove("ex-pick");
+        selected = b;
+        b.classList.add("ex-pick");
+      });
+      lefts.push(b);
+      leftCol.append(b);
+    });
+    q.right.forEach((en) => {
+      const b = el("button", en) as HTMLButtonElement;
+      b.type = "button";
+      b.style.cssText = "display:block;width:100%;margin:0.25rem 0";
+      b.addEventListener("click", () => {
+        if (b.disabled || !selected) return;
+        const idx = lefts.indexOf(selected);
+        const right = norm(q.items[idx].en) === norm(en);
+        if (right) {
+          selected.disabled = true;
+          b.disabled = true;
+          selected.classList.remove("ex-pick");
+          selected.classList.add("ex-ok");
+          b.classList.add("ex-ok");
+          selected = null;
+          matched++;
+          if (matched === q.items.length) {
+            answered(mistakes === 0, q, "", mistakes === 0 ? "Correct!" : "All matched, but with mistakes on the way.");
+          }
+        } else {
+          mistakes++;
+          b.classList.add("ex-bad");
+          setTimeout(() => b.classList.remove("ex-bad"), 600);
+        }
+      });
+      rightCol.append(b);
+    });
+    box.append(grid);
+  }
+
+  $("run-next").addEventListener("click", () => {
+    if (!run) return;
+    run.index++;
+    if (run.index >= run.questions.length) finish();
+    else showQuestion();
+  });
+  $("run-quit").addEventListener("click", () => {
+    run = null;
+    $("exam-run").hidden = true;
+    $("exam-home").hidden = false;
+    renderHome();
+  });
+
+  // ---------------------------------------------------------------- the end
+
+  function finish() {
+    if (!run) return;
+    const r = run;
+    const n = r.questions.length;
+    const missedIds = [...new Set(r.missed.map((i) => i.id))];
+    recordExam({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, exam: r.def.id, title: r.def.title, at: Date.now(), c: r.right, n, miss: missedIds });
+    $("exam-run").hidden = true;
+    $("exam-done").hidden = false;
+    $("done-title").textContent = r.def.title;
+    $("done-score").textContent = `${r.right} of ${n} right: ${percent(r.right, n)}%${earnsStar(r.right, n) ? " \u2605" : ""}`;
+    $("done-msg").textContent = earnsStar(r.right, n)
+      ? `A star: ${STAR_AT}% or more. You can try again any time with new questions.`
+      : `A star needs ${STAR_AT}%. There is no pressure: try again whenever you like, the questions will be different.`;
+    const list = $("done-mistakes");
+    list.replaceChildren();
+    if (r.wrong.length) {
+      list.append(el("h3", "What to look at again"));
+      const ul = el("ul");
+      for (const w of r.wrong) {
+        const li = el("li");
+        for (const it of itemsOf(w.q)) {
+          li.append(el("strong", it.tg), ` = ${it.en}`);
+          li.append(el("br"));
+        }
+        ul.append(li);
+      }
+      list.append(ul);
+    }
+    $("done-cards").hidden = !r.missed.some((i) => i.c);
+    $("done-cards-note").textContent = "";
+  }
+
+  $("done-again").addEventListener("click", () => last && start(last));
+  $("done-back").addEventListener("click", () => {
+    run = null;
+    $("exam-done").hidden = true;
+    $("exam-home").hidden = false;
+    renderHome();
+  });
+  $("done-cards").addEventListener("click", () => {
+    if (!run) return;
+    const cards = [...new Set(run.missed.map((i) => i.c).filter((c): c is string => !!c))];
+    cards.forEach((c) => recordCard(c, false));
+    $("done-cards-note").textContent = `${cards.length} word${cards.length === 1 ? "" : "s"} added: they come back soon in the flashcards.`;
+    $("done-cards").hidden = true;
+  });
+
+  // ---------------------------------------------------------------- go
+
+  async function init() {
+    try {
+      cat = (await (await fetch($("exam-app").dataset.url!)).json()) as Catalog;
+    } catch {
+      $("exam-loading").textContent = "The exams could not be loaded. Check your connection and reload.";
+      return;
+    }
+    $("exam-loading").hidden = true;
+    $("exam-home").hidden = false;
+    setupPractice();
+    renderHome();
+    window.addEventListener("opentagalog:guided", () => !$("exam-home").hidden && renderHome());
+  }
+  void init();
+</script>
