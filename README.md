@@ -90,7 +90,9 @@ Open Tagalog is currently under active development.
 
 The live course is at [opentagalog.github.io/opentagalog](https://opentagalog.github.io/opentagalog/). It is rebuilt from this repository every time `main` changes.
 
-The foundational project architecture, educational standards, and governance documents are being established before large-scale content production begins.
+**What exists (December 2026):** the whole of A1 (Units 1 to 7) plus a unit on sounds and spelling, as AI-written drafts that still need review by native speakers; 14 listening episodes; a dictionary; flashcards; optional check-ups, exams and unit tests with scores; native-speaker recordings and a review workflow for native speakers; optional Google Drive sync and progress backup; an installable web app and an Android app (APK on [GitHub Releases](https://github.com/OpenTagalog/opentagalog/releases/latest)).
+
+**Where things stand and what comes next:** [docs/status.md](docs/status.md). Native speakers who want to help can read the Help page of the site ("For native reviewers") and contact the project.
 
 ---
 
