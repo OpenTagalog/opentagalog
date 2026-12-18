@@ -1,7 +1,7 @@
 ---
 import "../styles/site.css";
 import { url } from "../lib/url";
-import { IS_APP } from "../lib/config";
+import { IS_APP, APP_VERSION } from "../lib/config";
 import { APK_URL } from "../lib/app-update";
 
 interface Props {
@@ -149,7 +149,7 @@ const { title, description = "Learn Tagalog step by step. Free and open." } = As
     </main>
     <footer class="site-footer">
       <p>Content CC BY-SA 4.0 &middot; Code MIT &middot; <a href={url("/privacy/")}>Privacy</a> &middot; <a href={url("/record/")}>Recorders</a> &middot; {!IS_APP && <><a href={url("/offline/")} data-install>Install the app</a> &middot; </>}<button type="button" id="fb-open" class="linklike" hidden>Feedback</button></p>
-      <p class="muted">In development: errors may exist, especially in anything marked draft.</p>
+      <p class="muted">In development: errors may exist, especially in anything marked draft.{IS_APP && APP_VERSION && <> App version {APP_VERSION}.</>}</p>
     </footer>
     <script>
       import { canRecord, canReview, viewingAsLearner, setViewAsLearner, cancelRemoval, requestRemoval, loadManifest, play, voiceInfos, apiUrl, getSession, refreshAudio, refreshSession, renderGoogleButton, rightsOf, saveSession, setRecorder, setProfile, audioEnabled } from "../scripts/audio";
