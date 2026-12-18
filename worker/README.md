@@ -25,8 +25,10 @@ A small Cloudflare Worker that stores native speaker recordings and checks who m
 | `a:<key>\|<voice>` | one recording per word per voice |
 | `manifest` entries | per voice: `v` time of the latest recording (also the address version), `t0` time of the first one (older recordings have no `t0`); the same for the clear version under `c` |
 | `reviews` | native review of course texts: per item id, the hash of the text a reviewer marked correct, and reviewers' suggestions (text, pseudonymous reviewer code, the reviewer's email for the notification, status, admin note). `rv:day:*` counts a reviewer's actions per day |
+| `teachers` | people who applied to be listed as a teacher: email, name, introduction, lesson details, optional mother tongue and region, a random public id, approval (date the admin confirmed 18+), paused flag. The public list (`GET /teachers`) never contains an email |
+| `tc:...`, `tr:...` | daily counters for contact messages and reports: a one-way code of the learner (and teacher), deleted after two days. Messages themselves are never stored |
 
-Learners are never registered or logged here.
+Learners are never registered or logged here. A learner who writes to a teacher signs in with Google only to prove who they are; the message is emailed to the teacher (smtp2go, Reply-To the learner) and not kept.
 
 ## Current deployment
 

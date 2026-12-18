@@ -142,6 +142,13 @@ const todo = [
       </form>
       <p id="admin-msg" role="status" class="muted"></p>
     </section>
+
+    <section id="admin-teachers" hidden>
+      <h2>Teachers</h2>
+      <p class="muted">People who applied to be listed on the <a href="../teachers/">Teachers page</a>. Talk to the applicant first (for example a short video call) and <strong>approve only when you have confirmed that they are 18 or older</strong>: the page tells learners that every teacher has been checked. Do not keep a copy of any ID. Approval, taking someone off the list and deleting an application apply at once.</p>
+      <div id="teachers-admin"></div>
+      <p id="teachers-msg" role="status" class="muted"></p>
+    </section>
   </div>
 </MainLayout>
 
@@ -261,11 +268,62 @@ const todo = [
             : `Signed in as ${s.email}. You can: ${rightsText(s)}.`;
     }
     if (canRecord(s)) void renderList();
+    $("admin-teachers").hidden = s?.role !== "admin";
     if (s?.role === "admin") {
+      void renderTeachersAdmin();
       void renderPeople();
       void renderSuggestions();
       void renderApprovals();
     }
+  }
+
+  type TeacherRow = { email: string; id: string; name: string; intro: string; lessons: string; tongue: string | null; region: string | null; paused: boolean; approved: boolean; appliedAt: number; approvedAt: number | null };
+  async function renderTeachersAdmin() {
+    const res = await authed("/teachers/all");
+    if (!res.ok) return;
+    const { teachers } = (await res.json()) as { teachers: TeacherRow[] };
+    const msg = $("teachers-msg");
+    const act = async (path: string, init: RequestInit, done: string) => {
+      const r = await authed(path, init);
+      msg.textContent = r.ok ? done : "That did not work.";
+      void renderTeachersAdmin();
+    };
+    $("teachers-admin").replaceChildren(
+      ...(teachers.length === 0
+        ? [el("p", "No applications yet.")]
+        : teachers.map((t) => {
+            const card = el("div");
+            card.className = "card";
+            const head = el("p", `${t.name} (${t.email}) `);
+            head.append(el("strong", t.approved ? (t.paused ? "approved, paused" : "approved") : "waiting for approval"));
+            const intro = el("p", t.intro);
+            intro.style.whiteSpace = "pre-line";
+            const lessons = el("p", t.lessons ? `Lessons: ${t.lessons}` : "");
+            const meta = el("p", `Applied ${whenText(t.appliedAt)}${t.approvedAt ? `; approved ${whenText(t.approvedAt)} (18+ confirmed)` : ""}.`);
+            meta.className = "muted";
+            const row = el("p");
+            const post = (body: object) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: t.email, ...body }) });
+            if (!t.approved) {
+              const ok = el("button", "Approve (I confirmed 18 or older)");
+              ok.addEventListener("click", () => {
+                if (confirm(`Have you spoken to ${t.name} and confirmed that they are 18 or older?`)) void act("/teachers/approve", post({ approved: true, adult: true }), `Approved ${t.email}. They were told by email.`);
+              });
+              row.append(ok);
+            } else {
+              const off = el("button", "Take off the list");
+              off.addEventListener("click", () => void act("/teachers/approve", post({ approved: false }), `${t.email} is no longer listed.`));
+              row.append(off);
+            }
+            const del = el("button", "Delete");
+            del.style.marginLeft = "0.5rem";
+            del.addEventListener("click", () => {
+              if (confirm(`Delete the profile of ${t.email}?`)) void act(`/teachers?email=${encodeURIComponent(t.email)}`, { method: "DELETE" }, `Deleted ${t.email}.`);
+            });
+            row.append(del);
+            card.append(head, intro, lessons, meta, row);
+            return card;
+          })),
+    );
   }
 
   type Profile = { pitch?: string; gender?: string; tongue?: string; region?: string };

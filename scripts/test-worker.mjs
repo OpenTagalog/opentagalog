@@ -538,4 +538,75 @@ ok(r.status === 401, "expired session is refused");
     ok(entryT.v === 1_800_000_999_000 && entryT.t0 === 1_800_000_000_000, "re-recording keeps the time of the first recording and updates the latest");
 }
 
+// ----- teachers: apply, admin approves (18+ confirmed), learners write by email, nothing is stored or leaked
+{
+    const callT = (path, o = {}) => worker.fetch(new Request(`https://audio.test${path}`, { method: o.method ?? "GET", headers: { Origin: "https://opentagalog.github.io", ...(o.token ? { Authorization: `Bearer ${o.token}` } : {}) }, body: o.body ? JSON.stringify(o.body) : undefined }), envM);
+    const admT = await (await worker.fetch(new Request("https://audio.test/session", { method: "POST", headers: { Origin: "https://opentagalog.github.io" }, body: JSON.stringify({ idToken: "good:admin@example.com" }) }), envM)).json();
+    const tch = await signIn("teacher1@example.com");
+    const lrn = await signIn("learner1@example.com");
+    const profile = { name: "Ana", intro: "I grew up in Batangas and love teaching.", lessons: "Video calls, 60 minutes, evenings in Manila time.", tongue: "batangas", region: "luzon", adult: true };
+
+    let x = await callT("/teachers/all", { token: tch.token });
+    ok(x.status === 403, "only the admin can list teacher applications");
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: { ...profile, adult: false } });
+    ok(x.status === 400, "an application needs the 18+ confirmation");
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: { ...profile, intro: "short" } });
+    ok(x.status === 400, "an application needs a real introduction");
+    const mailsT = mails.length;
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: profile });
+    const own = await x.json();
+    ok(x.status === 200 && own.teacher.approved === false && /^t[a-z0-9]+$/.test(own.teacher.id), "applying creates a pending profile with a random code");
+    ok(mails.length === mailsT + 1 && mails.at(-1).body.to[0] === "owner@example.com", "the admin is emailed about a new application");
+    ok(JSON.stringify(await (await callT("/teachers")).json()) === '{"teachers":[]}', "a pending teacher is not listed");
+
+    x = await callT("/teachers/approve", { method: "POST", token: admT.token, body: { email: "teacher1@example.com", approved: true } });
+    ok(x.status === 400, "approval without confirming 18+ is refused");
+    x = await callT("/teachers/approve", { method: "POST", token: admT.token, body: { email: "teacher1@example.com", approved: true, adult: true } });
+    ok(x.status === 200 && mails.at(-1).body.to[0] === "teacher1@example.com", "the admin approves after confirming 18+, and the teacher is told");
+    const all = (await (await callT("/teachers/all", { token: admT.token })).json()).teachers;
+    ok(all[0].approved && typeof all[0].adultCheckedAt === "number" && all[0].email === "teacher1@example.com", "the admin sees the approval date and the email");
+
+    const pub = await (await callT("/teachers")).json();
+    ok(pub.teachers.length === 1 && pub.teachers[0].name === "Ana" && pub.teachers[0].id === own.teacher.id, "an approved teacher is listed");
+    ok(!JSON.stringify(pub).includes("teacher1@example.com") && !JSON.stringify(pub).includes("adultCheckedAt"), "the public list has no email address");
+
+    // contact
+    x = await callT("/teachers/contact", { method: "POST", body: { id: own.teacher.id, message: "Hello, I would like lessons", adult: true, understood: true } });
+    ok(x.status === 401, "contacting a teacher needs a sign-in");
+    x = await callT("/teachers/contact", { method: "POST", token: lrn.token, body: { id: own.teacher.id, message: "Hello, I would like lessons", adult: true } });
+    ok(x.status === 400, "both boxes must be ticked before writing");
+    x = await callT("/teachers/contact", { method: "POST", token: tch.token, body: { id: own.teacher.id, message: "Hello myself, test test", adult: true, understood: true } });
+    ok(x.status === 400, "a teacher cannot write to themselves");
+    const mailsC = mails.length;
+    x = await callT("/teachers/contact", { method: "POST", token: lrn.token, body: { id: own.teacher.id, message: "Hello, I would like lessons on Tuesday evenings.", adult: true, understood: true } });
+    const m = mails.at(-1);
+    ok(x.status === 200 && mails.length === mailsC + 1, "a learner's message is sent");
+    ok(m.body.to[0] === "teacher1@example.com" && m.body.custom_headers.some((h) => h.header === "Reply-To" && h.value === "learner1@example.com"), "it goes to the teacher with the learner as Reply-To");
+    ok(m.body.text_body.includes("Tuesday evenings") && !m.body.subject.includes("Tuesday"), "the message is in the body, not the subject");
+    ok(![...store.keys()].some((k) => k.startsWith("tc:") && store.get(k).includes("Tuesday")) && !JSON.stringify([...store.values()].filter((v) => typeof v === "string")).includes("Tuesday evenings"), "the message is not stored");
+    x = await callT("/teachers/contact", { method: "POST", token: lrn.token, body: { id: own.teacher.id, message: "A second message to the same teacher", adult: true, understood: true } });
+    ok(x.status === 200, "a second message the same day is allowed");
+    x = await callT("/teachers/contact", { method: "POST", token: lrn.token, body: { id: own.teacher.id, message: "A third message to the same teacher", adult: true, understood: true } });
+    ok(x.status === 429, "a third message to the same teacher the same day is refused");
+
+    // report
+    x = await callT("/teachers/report", { method: "POST", token: lrn.token, body: { id: own.teacher.id, reason: "Asked me for money outside the site" } });
+    ok(x.status === 200 && mails.at(-1).body.to[0] === "owner@example.com" && mails.at(-1).body.text_body.includes("teacher1@example.com"), "a report goes to the admin with the teacher's email");
+
+    // pause, edit, withdraw
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: { ...profile, paused: true } });
+    ok((await (await callT("/teachers")).json()).teachers.length === 0, "a paused teacher is not listed");
+    x = await callT("/teachers/contact", { method: "POST", token: signIn ? (await signIn("learner2@example.com")).token : "", body: { id: own.teacher.id, message: "Can I write to a paused teacher?", adult: true, understood: true } });
+    ok(x.status === 404, "a paused teacher cannot be contacted");
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: { ...profile, name: "Ana B." } });
+    ok((await (await callT("/teachers")).json()).teachers[0]?.name === "Ana B.", "editing keeps the approval and un-pauses when sent without paused");
+    x = await callT("/teachers/approve", { method: "POST", token: admT.token, body: { email: "teacher1@example.com", approved: false } });
+    ok((await (await callT("/teachers")).json()).teachers.length === 0, "the admin can take a teacher off the list");
+    x = await callT("/teachers?email=teacher1@example.com", { method: "DELETE", token: admT.token });
+    ok(((await (await callT("/teacher", { token: tch.token })).json()).teacher) === null, "the admin can delete an application");
+    x = await callT("/teacher", { method: "POST", token: tch.token, body: profile });
+    x = await callT("/teacher", { method: "DELETE", token: tch.token });
+    ok(((await (await callT("/teacher", { token: tch.token })).json()).teacher) === null, "a teacher can withdraw");
+}
+
 process.exit(fails ? 1 : 0);

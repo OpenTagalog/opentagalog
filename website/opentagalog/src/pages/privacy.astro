@@ -4,7 +4,7 @@ import { url } from "../lib/url";
 ---
 <MainLayout title="Privacy" description="What Open Tagalog stores, and what it does not.">
   <h1>Privacy policy</h1>
-  <p class="muted">Last updated: 11 December 2026</p>
+  <p class="muted">Last updated: 18 December 2026</p>
 
   <p>
     Open Tagalog is a free educational project. You do not need an account, and we collect as little as possible.
@@ -56,6 +56,16 @@ import { url } from "../lib/url";
   <p>
     Appointed native speakers can check the course texts. When a reviewer marks an item correct, we store which item, the exact text that was checked, a time and a pseudonymous reviewer code. When a reviewer suggests a change, we also store the suggestion text and the reviewer's email address. Only the admin can see the email; it is used only to tell the reviewer what became of their own suggestion. The public site only learns which items count as reviewed, never who reviewed them. If the admin turns a suggestion into a GitHub issue, the issue shows the reviewer code, never the email.
   </p>
+
+  <h2>Teachers</h2>
+  <p>
+    On the <a href={url("/teachers/")}>Teachers</a> page, learners can write to native-speaker teachers who offer live lessons. Open Tagalog only connects them: it does not arrange lessons, handle payment or take any cut.
+  </p>
+  <ul>
+    <li><strong>Teachers</strong> who apply are stored with their Google email address, the name, introduction and lesson details they chose to show, an optional mother tongue and region, and the date the admin approved them after confirming they are 18 or older. No copy of any identity document is made or kept. Only the name, introduction, lesson details, mother tongue and region are shown to the public, never the email address. A teacher can pause or remove their profile at any time.</li>
+    <li><strong>Learners</strong> sign in with Google to write to a teacher. The message is sent to the teacher by email with your Google email address as the reply address, so the teacher sees it. <strong>The message is not stored by Open Tagalog.</strong> To limit abuse, the service counts how many messages an address sent today, using a one-way code that is deleted after two days.</li>
+    <li><strong>Reports</strong> about a teacher are emailed to the admin with the reporter's address and are not kept in the service.</li>
+  </ul>
 
   <h2>Native speaker recordings</h2>
   <p>

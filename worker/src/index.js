@@ -24,6 +24,12 @@
 //   delete  remove a recording
 //   admin   manage this list and everyone's rights (implies all the others)
 // The admin set on the server always has every right and cannot be edited.
+//
+// Teachers (optional, GET/POST/DELETE /teacher, GET /teachers, POST /teachers/contact, POST /teachers/report, admin: /teachers/all
+// and /teachers/approve): native speakers who offer live lessons apply with a short profile; the admin approves them after
+// confirming they are 18 or older (no copy of any ID is kept, only the date of the approval). A signed-in learner can send a
+// message to an approved teacher; it is relayed by email with the learner's address as Reply-To and is not stored. Open
+// Tagalog does not arrange lessons or payment and never handles money.
 
 const MAX_BYTES = 8 * 1024 * 1024; // a spoken word or sentence as lossless FLAC is far smaller
 const SESSION_DAYS = 30;
@@ -42,6 +48,11 @@ const TONGUES = [
     "bikol", "cebuano", "hiligaynon", "waray", "ilocano", "kapampangan", "caviteno-chavacano", "zamboangueno-chavacano", "other",
 ];
 const VOICE_PATTERN = /^v[a-z0-9]{3,12}$/;
+const MAX_TEACHERS = 100;
+const TEACHER_PATTERN = /^t[a-z0-9]{4,12}$/;
+const CONTACT_DAY_LIMIT = 100; // contact messages, all learners together, per day
+const CONTACT_LEARNER_LIMIT = 5; // per learner, per day
+const CONTACT_PAIR_LIMIT = 2; // per learner and teacher, per day
 const FEEDBACK_CATEGORIES = ["mistake", "recording", "idea", "other"];
 const FEEDBACK_DAY_LIMIT = 40; // all visitors together, per day
 const FEEDBACK_IP_LIMIT = 5; // per visitor, per day
@@ -126,6 +137,9 @@ const putManifest = (env, manifest) => env.AUDIO.put("manifest", JSON.stringify(
 // voice code -> optional public details (pitch, gender, tongue, region). Never contains an email.
 const getVoices = async (env) => (await env.AUDIO.get("voices", "json")) ?? {};
 const putVoices = (env, voices) => env.AUDIO.put("voices", JSON.stringify(voices));
+// email -> teacher profile and approval (see "teachers" below). The public list never contains an email address.
+const getTeachers = async (env) => (await env.AUDIO.get("teachers", "json")) ?? {};
+const putTeachers = (env, teachers) => env.AUDIO.put("teachers", JSON.stringify(teachers));
 
 // A voice has one natural recording of a word and, for single words, an optional clear one (slow, careful speech).
 const STYLES = ["natural", "clear"];
@@ -378,6 +392,38 @@ async function summaryFor(env, me) {
     };
 }
 
+// ------------------------------------------------------------------ teachers
+
+/** Text with control characters removed (line breaks kept when `lines` is true), trimmed and cut to a length. */
+const cleanText = (t, max, lines = false) =>
+    String(t ?? "").replace(lines ? /[\u0000-\u0009\u000b-\u001f\u007f]+/g : /[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max);
+
+/** The profile fields a teacher may set. Anything else is dropped. */
+function cleanTeacher(input) {
+    const out = {
+        name: cleanText(input?.name, 60),
+        intro: cleanText(input?.intro, 600, true),
+        lessons: cleanText(input?.lessons, 400, true),
+        paused: input?.paused === true,
+    };
+    if (TONGUES.includes(input?.tongue)) out.tongue = input.tongue;
+    if (REGIONS.includes(input?.region)) out.region = input.region;
+    return out;
+}
+
+const newTeacherId = () => "t" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+/** What everyone may see of a teacher: never the email. */
+const publicTeacher = (t) => ({ id: t.id, name: t.name, intro: t.intro, lessons: t.lessons, tongue: t.tongue ?? null, region: t.region ?? null });
+const ownTeacher = (t) => ({ ...publicTeacher(t), paused: !!t.paused, approved: !!t.approved, appliedAt: t.appliedAt, approvedAt: t.approvedAt ?? null });
+
+/** Counts one use of a daily limit. Returns false when the limit is reached. */
+async function underLimit(env, key, max) {
+    const used = Number(await env.AUDIO.get(key)) || 0;
+    if (used >= max) return false;
+    await env.AUDIO.put(key, String(used + 1), { expirationTtl: 172800 });
+    return true;
+}
+
 // ------------------------------------------------------------------ CORS
 
 function corsFor(request, env) {
@@ -497,6 +543,11 @@ async function route(request, env) {
     }
     if (path === "/voices" && method === "GET") {
         return json(await getVoices(env), 200, { "Cache-Control": "public, max-age=30" });
+    }
+    // ----- public: approved teachers (no email addresses)
+    if (path === "/teachers" && method === "GET") {
+        const teachers = Object.values(await getTeachers(env)).filter((x) => x.approved && !x.paused).map(publicTeacher);
+        return json({ teachers }, 200, { "Cache-Control": "public, max-age=30" });
     }
     if (path === "/audio" && method === "GET") {
         if (badKey || badVoice || badStyle) return json({ error: "Bad key" }, 400);
@@ -624,6 +675,85 @@ async function route(request, env) {
         const vid = me.people[me.email]?.voice;
         const restored = vid ? await restoreRemoval(env, vid) : false;
         return restored ? json({ ok: true }) : json({ error: "No removal is pending" }, 404);
+    }
+
+    // ----- teachers: apply and edit one's own profile, withdraw
+    if (path === "/teacher" && method === "GET") {
+        const mine = (await getTeachers(env))[me.email];
+        return json({ teacher: mine ? ownTeacher(mine) : null });
+    }
+    if (path === "/teacher" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const clean = cleanTeacher(body);
+        if (clean.name.length < 2) return json({ error: "Please give a name to show (at least 2 letters)" }, 400);
+        if (clean.intro.length < 20) return json({ error: "Please write a short introduction (at least 20 characters)" }, 400);
+        if (body.adult !== true) return json({ error: "Please confirm that you are 18 or older" }, 400);
+        const teachers = await getTeachers(env);
+        const existing = teachers[me.email];
+        if (!existing && Object.keys(teachers).length >= MAX_TEACHERS) return json({ error: "The list of teachers is full" }, 400);
+        teachers[me.email] = existing
+            ? { ...existing, ...clean, updatedAt: Date.now() }
+            : { ...clean, id: newTeacherId(), approved: false, appliedAt: Date.now(), updatedAt: Date.now() };
+        await putTeachers(env, teachers);
+        if (!existing) {
+            await sendMail(env, { subject: "[Open Tagalog] New teacher application", text: `${me.email} applied to be listed as a teacher (${clean.name}).\n\nTalk to them, confirm they are 18 or older, then approve them on ${RECORDERS_URL} (Teachers).` });
+        }
+        return json({ ok: true, teacher: ownTeacher(teachers[me.email]) });
+    }
+    if (path === "/teacher" && method === "DELETE") {
+        const teachers = await getTeachers(env);
+        delete teachers[me.email];
+        await putTeachers(env, teachers);
+        return json({ ok: true });
+    }
+
+    // ----- a learner writes to a teacher: relayed by email (Reply-To is the learner), never stored
+    if (path === "/teachers/contact" && method === "POST") {
+        if (!feedbackOn(env)) return json({ error: "Messages are not switched on yet." }, 503);
+        const body = await request.json().catch(() => ({}));
+        const id = String(body.id ?? "");
+        if (!TEACHER_PATTERN.test(id)) return json({ error: "Bad teacher" }, 400);
+        const found = Object.entries(await getTeachers(env)).find(([, x]) => x.id === id);
+        if (!found || !found[1].approved || found[1].paused) return json({ error: "This teacher is not available" }, 404);
+        const [teacherEmail, teacher] = found;
+        if (teacherEmail === me.email) return json({ error: "That is you" }, 400);
+        if (body.adult !== true || body.understood !== true) return json({ error: "Please tick both boxes first" }, 400);
+        const message = cleanText(body.message, 1500, true);
+        if (message.length < 10) return json({ error: "Please write a little more." }, 400);
+        const day = new Date().toISOString().slice(0, 10);
+        const learner = (await sha256Hex(`${env.SESSION_SECRET}|tc|${me.email}`)).slice(0, 20);
+        const pair = (await sha256Hex(`${env.SESSION_SECRET}|tc|${me.email}|${id}`)).slice(0, 20);
+        if (!(await underLimit(env, `tc:day:${day}`, CONTACT_DAY_LIMIT)) || !(await underLimit(env, `tc:u:${learner}:${day}`, CONTACT_LEARNER_LIMIT)) || !(await underLimit(env, `tc:p:${pair}:${day}`, CONTACT_PAIR_LIMIT))) {
+            return json({ error: "Too many messages today. Please try again tomorrow." }, 429);
+        }
+        const text = [
+            `Hello ${teacher.name},`,
+            "",
+            `A learner who signed in with Google (${me.email}) would like to contact you through Open Tagalog. They confirmed they are 18 or older. Press Reply to answer them directly. Open Tagalog does not arrange lessons or payment and does not keep this message.`,
+            "",
+            "----",
+            message,
+            "----",
+            "",
+            "You do not have to answer. If the message is rude or asks for something inappropriate, report it from the Teachers page or write to the admin.",
+        ].join("\n");
+        const sent = await sendMail(env, { to: teacherEmail, replyTo: me.email, subject: "[Open Tagalog] A learner would like to contact you", text });
+        if (!sent) return json({ error: "The message could not be sent. Please try again later." }, 502);
+        return json({ ok: true });
+    }
+    if (path === "/teachers/report" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const id = String(body.id ?? "");
+        const reason = cleanText(body.reason, 1000, true);
+        if (!TEACHER_PATTERN.test(id) || reason.length < 5) return json({ error: "Please say what the problem is." }, 400);
+        const found = Object.entries(await getTeachers(env)).find(([, x]) => x.id === id);
+        if (!found) return json({ error: "Not found" }, 404);
+        const day = new Date().toISOString().slice(0, 10);
+        const reporter = (await sha256Hex(`${env.SESSION_SECRET}|tr|${me.email}`)).slice(0, 20);
+        if (!(await underLimit(env, `tr:u:${reporter}:${day}`, 5))) return json({ error: "Too many reports today." }, 429);
+        const sent = await sendMail(env, { subject: `[Open Tagalog] Report about teacher ${found[1].name}`, replyTo: me.email, text: `Reported by ${me.email}\nTeacher: ${found[1].name} (${found[0]}, ${id})\n\n${reason}` });
+        if (!sent) return json({ error: "The report could not be sent. Please try again later." }, 502);
+        return json({ ok: true });
     }
 
     if (path === "/consent" && method === "POST") {
@@ -769,6 +899,38 @@ async function route(request, env) {
             });
         }
         return json({ ok: true, mailed });
+    }
+
+    // ----- admin: teacher applications and approval
+    if (path === "/teachers/all" && method === "GET") {
+        const list = Object.entries(await getTeachers(env)).map(([email, x]) => ({ email, ...ownTeacher(x), adultCheckedAt: x.adultCheckedAt ?? null }));
+        list.sort((a, b) => Number(a.approved) - Number(b.approved) || b.appliedAt - a.appliedAt);
+        return json({ teachers: list });
+    }
+    if (path === "/teachers/approve" && method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const email = normEmail(body.email);
+        const teachers = await getTeachers(env);
+        if (!teachers[email]) return json({ error: "No such application" }, 404);
+        if (body.approved === true) {
+            // The page tells learners that every teacher is 18 or older, so approval needs the admin's explicit confirmation.
+            if (body.adult !== true) return json({ error: "Confirm that you checked this person is 18 or older" }, 400);
+            teachers[email] = { ...teachers[email], approved: true, approvedAt: Date.now(), adultCheckedAt: Date.now() };
+        } else {
+            teachers[email] = { ...teachers[email], approved: false };
+            delete teachers[email].adultCheckedAt;
+        }
+        await putTeachers(env, teachers);
+        let mailed = false;
+        if (body.approved === true) mailed = await sendMail(env, { to: email, subject: "[Open Tagalog] You are listed as a teacher", text: `Hello ${teachers[email].name},\n\nYour teacher profile is approved and now shown on the Teachers page of Open Tagalog. Learners write to you through the site; the message arrives in this mailbox and you answer them directly. You agree the lessons, the price and the video tool with each learner yourselves: Open Tagalog does not arrange lessons or payment.\n\nYou can pause or change your profile in the Account menu, or on the Teachers page.` });
+        return json({ ok: true, mailed });
+    }
+    if (path === "/teachers" && method === "DELETE") {
+        const email = normEmail(url.searchParams.get("email"));
+        const teachers = await getTeachers(env);
+        delete teachers[email];
+        await putTeachers(env, teachers);
+        return json({ ok: true });
     }
 
     if (path === "/people" && method === "GET") {
