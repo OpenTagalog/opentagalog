@@ -2,36 +2,74 @@
 import { getCollection } from "astro:content";
 import MainLayout from "../../layouts/MainLayout.astro";
 import { url } from "../../lib/url";
-import ReviewBadge from "../../components/course/ReviewBadge.astro";
+import { lessonItems } from "../../lib/review-items";
+import { loadDictionary } from "../../lib/dictionary";
+import { addUp, fullyReviewed, lessonProgress, progressLine, type LessonInfo } from "../../lib/course-progress";
 
 const all = (await getCollection("course")).sort(
   (a, b) => a.data.level.localeCompare(b.data.level) || a.data.unit - b.data.unit || a.data.order - b.data.order,
 );
+
+// Per lesson: the review items still draft in the files, and the recording keys of its words and dialogue lines
+// (the same keys the lesson page uses: dictionary entry ids for words, line/<lesson>#<dialogue>-<n> for dialogue lines).
+const cardToEntry = new Map((await loadDictionary()).entries.flatMap((e) => e.legacyCardIds.map((id) => [id, e.id] as const)));
+const info: Record<string, LessonInfo> = {};
+for (const l of all) {
+  const items = lessonItems(l);
+  // Same order as lessonItems(): page text, vocabulary, dialogues, exercises.
+  const status = [l.data.review, ...l.data.vocabulary.map((v) => v.review), ...l.data.dialogues.map((d) => d.review), ...l.data.exercises.map((x) => x.review)];
+  const draft = items.filter((_, i) => status[i] !== "reviewed");
+  const keys = [
+    ...l.data.vocabulary.map((v) => cardToEntry.get(`${l.id}:${v.id}`)).filter((k): k is string => !!k),
+    ...l.data.dialogues.flatMap((d) => d.lines.map((_, i) => `line/${l.id}#${d.id}-${i}`)),
+  ];
+  info[l.id] = { t: items.length, d: items.length - draft.length, r: draft.map((x) => [x.id.slice(l.id.length + 1), x.h]), k: [...new Set(keys)] };
+}
+// What the page shows before (or without) the live check: only what the files say.
+const atBuild = (id: string) => lessonProgress(id, info[id], {}, {});
+const units = [...new Set(all.map((l) => `${l.data.level}|${l.data.unit}`))];
+const summaryText = (ids: string[]) => {
+  const s = addUp(ids.map(atBuild));
+  return `${progressLine(s)}; ${s.lessonsReviewed} of ${s.lessons} lessons fully reviewed by a native speaker.`;
+};
 ---
 <MainLayout title="Course">
   <h1>Tagalog course</h1>
-  <p id="progress-summary" class="muted"></p>
+  <p id="progress-summary" class="muted"><span data-completed></span> <span data-progress-total>Native review and recordings, whole course: {summaryText(all.map((l) => l.id))}</span></p>
   <p class="muted">From absolute beginner (A0) to independent user (B2). Early draft.</p>
-  {[...new Set(all.map((l) => `${l.data.level}|${l.data.unit}`))].map((g) => {
+  {units.map((g) => {
     const [level, unit] = g.split("|");
+    const lessons = all.filter((l) => l.data.level === level && String(l.data.unit) === unit);
     return (
       <section>
         <h2>{level}, Unit {unit}</h2>
-        <div data-offline-id={`unit:${level}-${unit}`} data-offline-label={`${level}, Unit ${unit}`} data-offline-pages={all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => url(`/course/${l.id}/`)).join(",")}></div>
-        {all.filter((l) => l.data.level === level && String(l.data.unit) === unit).map((l) => (
-          <article class="card" data-lesson={l.id}>
-            <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> <ReviewBadge status={l.data.review} /> <span class="done" hidden>&#10003; completed</span></h3>
-            <p>{l.data.description}</p>
-          </article>
-        ))}
+        <p class="muted" data-progress-unit={lessons.map((l) => l.id).join(",")}>{summaryText(lessons.map((l) => l.id))}</p>
+        <div data-offline-id={`unit:${level}-${unit}`} data-offline-label={`${level}, Unit ${unit}`} data-offline-pages={lessons.map((l) => url(`/course/${l.id}/`)).join(",")}></div>
+        {lessons.map((l) => {
+          const p = atBuild(l.id);
+          return (
+            <article class="card" data-lesson={l.id}>
+              <h3><a href={url(`/course/${l.id}/`)}>{l.data.order}. {l.data.title}</a> {fullyReviewed(p)
+                ? <span class="badge ok" title="Checked by a native speaker">reviewed by a native speaker</span>
+                : <span class="badge" data-lesson-badge title="Written by AI. Not every part is checked by a native speaker yet.">draft, needs native review</span>} <span class="done" hidden>&#10003; completed</span></h3>
+              <p>{l.data.description}</p>
+              <p class="muted" data-lesson-progress title="Parts checked by a native speaker (page text, words, dialogues, exercises) and words or dialogue lines with a native recording">{progressLine(p)}</p>
+            </article>
+          );
+        })}
       </section>
     );
   })}
+  <script type="application/json" id="course-progress" set:html={JSON.stringify(info).replace(/</g, "\\u003c")}></script>
 </MainLayout>
 
 <script>
   import { load } from "../../scripts/progress";
   import { savedWhere } from "../../scripts/sync";
+  import { loadReviewed } from "../../scripts/review";
+  import { loadManifest } from "../../scripts/audio";
+  import { addUp, fullyReviewed, lessonProgress, progressLine, type LessonInfo, type Progress } from "../../lib/course-progress";
+
   const p = load();
   const cards = document.querySelectorAll<HTMLElement>("article[data-lesson]");
   let done = 0;
@@ -41,6 +79,33 @@ const all = (await getCollection("course")).sort(
       done++;
     }
   });
-  document.getElementById("progress-summary")!.textContent =
+  document.querySelector<HTMLElement>("#progress-summary [data-completed]")!.textContent =
     `${done} of ${cards.length} lessons completed (saved ${savedWhere()}).`;
+
+  // Live review and recording progress. Both lists are kept on the device, so this also works offline and in the app.
+  async function showLive(): Promise<void> {
+    const info = JSON.parse(document.getElementById("course-progress")?.textContent ?? "{}") as Record<string, LessonInfo>;
+    const [reviewed, manifest] = await Promise.all([loadReviewed(), loadManifest()]);
+    const byLesson: Record<string, Progress> = {};
+    cards.forEach((c) => {
+      const id = c.dataset.lesson!;
+      if (!info[id]) return;
+      const lp = (byLesson[id] = lessonProgress(id, info[id], reviewed, manifest));
+      c.querySelector<HTMLElement>("[data-lesson-progress]")!.textContent = progressLine(lp);
+      const badge = c.querySelector<HTMLElement>("[data-lesson-badge]");
+      if (badge && fullyReviewed(lp)) {
+        badge.textContent = "reviewed by a native speaker";
+        badge.classList.add("ok");
+        badge.title = "Checked by a native speaker";
+      }
+    });
+    const summary = (ids: string[]) => {
+      const s = addUp(ids.filter((id) => byLesson[id]).map((id) => byLesson[id]));
+      return `${progressLine(s)}; ${s.lessonsReviewed} of ${s.lessons} lessons fully reviewed by a native speaker.`;
+    };
+    document.querySelectorAll<HTMLElement>("[data-progress-unit]").forEach((u) => (u.textContent = summary(u.dataset.progressUnit!.split(","))));
+    const total = document.querySelector<HTMLElement>("[data-progress-total]");
+    if (total) total.textContent = `Native review and recordings, whole course: ${summary(Object.keys(byLesson))}`;
+  }
+  void showLive();
 </script>
