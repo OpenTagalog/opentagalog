@@ -1,6 +1,6 @@
 # Where the project stands (handoff)
 
-Written 2026-12-19 so that a new person or a new Claude session can continue without the earlier conversation. Read this first, then [CLAUDE.md](../CLAUDE.md), then [decisions.md](decisions.md) for the why behind things. Keep this file current: update it whenever a big piece lands.
+Written 2026-12-19 (last updated 2026-12-21) so that a new person or a new Claude session can continue without the earlier conversation. Read this first, then [CLAUDE.md](../CLAUDE.md), then [decisions.md](decisions.md) for the why behind things. Keep this file current: update it whenever a big piece lands.
 
 ## In one paragraph
 
@@ -15,7 +15,7 @@ Open Tagalog is a free, open Tagalog course (A0 to B2 planned) with a static web
 | Dictionary and flashcards | Dictionary entries in YAML, lesson vocabulary merged in at build; 564+ flashcards (spaced repetition) | `content/dictionary/entries.yaml`, `src/lib/dictionary.ts` |
 | Exams | Generated check-ups (10 questions, every 3 lessons), exams (20, every 5), unit tests (30), free practice; choice, typing with red wrong letters, sentence tiles, matching; 80% star; scores stored with progress | `src/lib/exam-engine.ts`, `exam-catalog.ts`, `src/pages/exams.astro` |
 | Native recordings | Per voice, natural and clear versions of single words; 17 natural recordings by one voice so far; voice selector shows when two voices exist | `worker/`, `src/scripts/audio.ts` |
-| Native review | "Review" right, Review page, reviewer buttons on draft labels, admin suggestions list, GitHub issue link, emails | `src/scripts/review.ts`, `src/pages/review.astro`, Worker |
+| Native review | "Review" right, Review page, reviewer buttons on draft labels, admin suggestions list, GitHub issue link, emails. The Course overview shows live progress per lesson, unit and course ("9/14 reviewed · 6/20 recorded") and turns a lesson's label to "reviewed by a native speaker" once every part matches, from the stored reviews and recordings list (kept offline) | `src/scripts/review.ts`, `src/pages/review.astro`, `src/pages/course/index.astro`, `src/lib/course-progress.ts`, Worker |
 | Progress | Stored in the browser or app; optional Drive sync; backup file (export/import); "Follow the course" setting (episodes and exams appear as lessons are completed) | `src/scripts/progress.ts`, `sync.ts` |
 | Android app | Version 0.5.1 on GitHub Releases, signed with the permanent key; offline; Drive sync and recorder sign-in through the phone's account picker | `app/` |
 | Worker (audio service) | Cloudflare Worker + KV: recordings, people and rights, voices, removals, feedback mail, reviews | `worker/` |
@@ -34,7 +34,7 @@ Live: https://opentagalog.github.io/opentagalog/ . Audio service: https://openta
 
 ## How to work
 
-From `website/opentagalog/`: `npm run dev`, `npm run validate` (content checks), `npm test` (about 258 checks: progress and merge logic, Worker 162, voices, service worker, exam engine), `npm run build` (must pass before every commit; it also builds `sw.js` with `scripts/make-sw.mjs`).
+From `website/opentagalog/`: `npm run dev`, `npm run validate` (content checks), `npm test` (about 309 checks: progress and merge logic, Worker, voices, service worker, exam engine, app update, Course page progress), `npm run build` (must pass before every commit; it also builds `sw.js` with `scripts/make-sw.mjs`).
 
 Flow for any change: branch, small commits, `npm test` + `validate` + `build`, push, open a PR, merge, wait for the GitHub Pages deploy, check the live page. **If the Worker changed, deploy it first** (`cd worker && npx wrangler deploy`), then merge. Update `CHANGELOG.md` and `docs/decisions.md` for non-obvious decisions.
 
