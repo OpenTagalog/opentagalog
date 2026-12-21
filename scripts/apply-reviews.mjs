@@ -62,9 +62,10 @@ for (const [dir, kind] of [["content/course", "lesson"], ["content/episodes", "e
         block(data.dialogues, "d", H.hashDialogue);
         block(data.exercises, "x", H.hashExercise);
 
-        // the lesson or episode text itself is the top-level review field
+        // the lesson or episode text itself is the top-level review field. Astro hands the site the body trimmed
+        // (no leading or trailing newlines), and that is the text the reviewer's hash was made from.
         const textId = `${prefix}#text`;
-        if (data.review === "draft" && reviewed[textId] === H.hashText(body) && /^review: draft\s*$/m.test(front)) {
+        if (data.review === "draft" && reviewed[textId] === H.hashText(body.trim()) && /^review: draft\s*$/m.test(front)) {
             front = front.replace(/^review: draft\s*$/m, "review: reviewed");
             n++;
         }
