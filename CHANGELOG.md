@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app: the phone's back button now goes back to the previous page, like in a browser, and only leaves the app on the first page. Before, it closed the app from any page
+
 - Native reviews written into the content files: 87 items in 17 lessons now carry `review: reviewed` (A0 lessons 000 to 002, most of A1 lesson 003, and the page text of A1 lessons 004 to 010). `scripts/apply-reviews.mjs` fixed: it never matched page-text reviews, because it hashed the lesson or episode text with its leading newline while the site hashes it trimmed
 
 - Course overview: live native review and recording progress. Each lesson shows a line such as "9/14 reviewed · 6/20 recorded" (parts checked by a native speaker: page text, words, dialogues, exercises; words and dialogue lines with a native recording), each unit and the whole course get a total, and a lesson's "draft, needs native review" label turns into "reviewed by a native speaker" once every part matches the stored reviews (a partly reviewed lesson keeps the draft label and shows the count). The build embeds each lesson's review items (ids and text hashes) and recording keys; the page compares them with the stored reviews and the recordings list, which are both kept on the device, so it also works offline and in the app. A word taught in several lessons counts once in the totals. Before, the overview showed every lesson as draft and nothing about recordings
