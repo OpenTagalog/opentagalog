@@ -64,8 +64,13 @@ for (const [dir, kind] of [["content/course", "lesson"], ["content/episodes", "e
 
         // the lesson or episode text itself is the top-level review field. Astro hands the site the body trimmed
         // (no leading or trailing newlines), and that is the text the reviewer's hash was made from.
+        // As on the site, the page as a whole counts only after every item on it is reviewed.
+        const open = (list, letter, hash) => (list ?? []).some((v) => v.review !== "reviewed" && reviewed[`${prefix}#${letter}:${v.id}`] !== hash(v));
+        const pending =
+            open(data.vocabulary, "v", H.hashVocabulary) || open(data.keyPhrases, "v", H.hashVocabulary) || open(data.dialogues, "d", H.hashDialogue) || open(data.exercises, "x", H.hashExercise) ||
+            (!!data.transcript && data.review !== "reviewed" && reviewed[`${prefix}#transcript`] !== H.hashTranscript(data.transcript));
         const textId = `${prefix}#text`;
-        if (data.review === "draft" && reviewed[textId] === H.hashText(body.trim()) && /^review: draft\s*$/m.test(front)) {
+        if (!pending && data.review === "draft" && reviewed[textId] === H.hashText(body.trim()) && /^review: draft\s*$/m.test(front)) {
             front = front.replace(/^review: draft\s*$/m, "review: reviewed");
             n++;
         }
