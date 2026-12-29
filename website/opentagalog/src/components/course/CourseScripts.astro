@@ -13,7 +13,9 @@
     const explanation = box.querySelector<HTMLElement>(".explanation")!;
 
     const before = progress.lessons[lessonId]?.exercises[exId];
-    if (before) {
+    // Matching exercises used to be saved as correct when only the explanation was opened: ignore those (nothing was answered).
+    const answered = before && Object.values(before.tally).some((t) => t.right + t.wrong > 0);
+    if (before && (box.dataset.type !== "match" || answered)) {
       const wrong = Object.values(before.tally).reduce((n, t) => n + t.wrong, 0);
       const right = Object.values(before.tally).reduce((n, t) => n + t.right, 0);
       previous.hidden = false;
@@ -31,15 +33,31 @@
     box.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) =>
       b.addEventListener("click", () => finish(Number(b.dataset.choice) === key.answer)),
     );
-    box.querySelector("form")?.addEventListener("submit", (e) => {
+    box.querySelector("form:not(.match)")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const v = box.querySelector("input")!.value.trim().toLowerCase();
       finish(key.answers.some((a: string) => a.toLowerCase() === v));
     });
-    box.querySelector("[data-reveal]")?.addEventListener("click", () => {
-      explanation.hidden = false;
-      recordExercise(lessonId, exId, true, false); // matching has no wrong answer, so it is not scored
+    box.querySelector("form.match")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let ok = true;
+      box.querySelectorAll<HTMLElement>(".match-row").forEach((row, i) => {
+        const right = row.querySelector("select")!.value === key.pairs[i].right;
+        row.querySelector(".mark")!.textContent = right ? " ✓ right" : " ✗ not this one";
+        row.classList.toggle("ex-good", right);
+        row.classList.toggle("ex-miss", !right);
+        ok &&= right;
+      });
+      finish(ok);
     });
+    // A changed choice clears its old mark, so the marks always belong to what is shown.
+    box.querySelectorAll(".match-row select").forEach((s) =>
+      s.addEventListener("change", () => {
+        const row = s.closest(".match-row")!;
+        row.classList.remove("ex-good", "ex-miss");
+        row.querySelector(".mark")!.textContent = "";
+      }),
+    );
   });
 
   const complete = document.getElementById("complete");
