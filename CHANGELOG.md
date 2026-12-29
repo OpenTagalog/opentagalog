@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app 0.6.0 released: includes the Teachers page, answerable matching exercises, live review and recording progress in the course overview
+
 - Matching exercises in lessons and episodes can now be answered: choose a meaning for each row and press Check; each row is marked right or wrong and the answer is scored. Before, they listed the finished pairs and were saved as correct when the explanation was opened (those old entries are no longer shown as "correct")
 
 - Native reviews written into the content files: 87 items in 17 lessons now carry `review: reviewed` (A0 lessons 000 to 002, most of A1 lesson 003, and the page text of A1 lessons 004 to 010). `scripts/apply-reviews.mjs` fixed: it never matched page-text reviews, because it hashed the lesson or episode text with its leading newline while the site hashes it trimmed
