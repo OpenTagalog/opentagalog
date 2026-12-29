@@ -10,10 +10,11 @@ type Mine = Record<string, { ok: string | null; okAt?: number | null; s: { sid: 
 const KEPT = "opentagalog.reviewed.v1";
 
 /** item id -> hash of the reviewed text. Kept for offline use. */
-export async function loadReviewed(): Promise<Record<string, string>> {
+export async function loadReviewed(fresh = false): Promise<Record<string, string>> {
     if (!audioEnabled()) return {};
     try {
-        const r = await fetch(apiUrl("/reviews"));
+        // A reviewer must see their own mark at once, not the copy the browser may keep for a minute.
+        const r = await fetch(apiUrl("/reviews"), fresh ? { cache: "no-cache" } : undefined);
         if (r.ok) {
             const ok = ((await r.json()) as { ok: Record<string, string> }).ok ?? {};
             try {
@@ -114,19 +115,39 @@ export async function applyBadges(): Promise<void> {
   const badges = [...document.querySelectorAll<HTMLElement>(".badge[data-review-id]")];
   if (badges.length === 0) return;
   const reviewer = canReview(getSession());
-  const [reviewed, mine] = await Promise.all([loadReviewed(), loadMine()]);
+  const [reviewed, mine] = await Promise.all([loadReviewed(reviewer), loadMine()]);
+  // The page's own label (the lesson or episode as a whole) comes last: every other item on the page first.
+  const isPage = (b: HTMLElement) => b.dataset.reviewId!.endsWith("#text");
+  const pending = badges.filter((b) => !isPage(b) && reviewed[b.dataset.reviewId!] !== b.dataset.reviewHash).length;
   for (const b of badges) {
     const id = b.dataset.reviewId!;
     const h = b.dataset.reviewHash!;
     b.parentElement?.querySelectorAll(".review-controls").forEach((n) => n.remove());
-    if (reviewed[id] === h) {
-      b.textContent = "reviewed by a native speaker";
-      b.classList.add("ok");
-      b.title = "Checked by a native speaker";
-    }
+    const waits = isPage(b) && pending > 0;
+    const done = reviewed[id] === h && !waits;
+    b.textContent = done ? "reviewed by a native speaker" : "draft, needs native review";
+    b.classList.toggle("ok", done);
+    b.title = done ? "Checked by a native speaker" : "Written by AI. Not yet checked by a native speaker.";
     if (reviewer) {
       const title = b.closest("tr")?.textContent?.trim().replace(/\s+/g, " ").slice(0, 120) ?? document.title;
-      b.after(reviewControls(id, h, title, [title], mine, () => void applyBadges()));
+      const controls = reviewControls(id, h, title, [title], mine, () => void applyBadges());
+      if (waits) {
+        const ok = controls.querySelector("button")!; // "Correct"
+        ok.disabled = true;
+        // The hint sits on a wrapper: not every browser shows the hint of a greyed-out button itself.
+        const hint = document.createElement("span");
+        hint.className = "locked";
+        hint.title = `You can mark this as correct after the other ${pending === 1 ? "item" : `${pending} items`} on this page ${pending === 1 ? "is" : "are"} marked correct.`;
+        ok.removeAttribute("title");
+        ok.setAttribute("aria-description", hint.title);
+        ok.replaceWith(hint);
+        hint.append(ok);
+        const note = document.createElement("span");
+        note.className = "muted";
+        note.textContent = ` First mark the other ${pending === 1 ? "item" : `${pending} items`} on this page as correct.`;
+        controls.append(note);
+      }
+      b.after(controls);
     }
   }
   if (reviewer) showAnswerKeys();
