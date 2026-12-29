@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android app 0.6.1 released: plain-words explanation of stress, length and glottal stop; the review lock for whole lessons
+
 - Review: the "Correct" button for a whole lesson or episode is locked until every other item on that page is marked correct, and the page only shows "reviewed by a native speaker" then (apply-reviews.mjs follows the same rule). Reviewers see their own marks at once; the buttons next to the title have normal text size
 
 - Lesson A0 "Sounds, Stress and Length": stress, length and the glottal stop are explained in plain words, with English try-it examples and a small table of the IPA signs (still draft, needs native review)
