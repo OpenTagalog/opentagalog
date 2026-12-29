@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Lesson A0 "Sounds, Stress and Length": stress, length and the glottal stop are explained in plain words, with English try-it examples and a small table of the IPA signs (still draft, needs native review)
+
 - Android app 0.6.0 released: includes the Teachers page, answerable matching exercises, live review and recording progress in the course overview
 
 - Matching exercises in lessons and episodes can now be answered: choose a meaning for each row and press Check; each row is marked right or wrong and the answer is scored. Before, they listed the finished pairs and were saved as correct when the explanation was opened (those old entries are no longer shown as "correct")
