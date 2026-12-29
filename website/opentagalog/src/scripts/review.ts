@@ -140,7 +140,7 @@ function showAnswerKeys(): void {
     let text = "";
     if (ex.dataset.type === "multiple-choice") text = ex.querySelectorAll<HTMLElement>("[data-choice]")[key.answer]?.textContent ?? "";
     else if (ex.dataset.type === "fill-blank") text = (key.answers ?? []).join(" / ");
-    else text = "(the pairs shown above are the correct pairs)";
+    else text = (key.pairs ?? []).map((x: { left: string; right: string }) => `${x.left} = ${x.right}`).join("; ");
     const p = document.createElement("p");
     p.className = "review-key";
     p.textContent = `Answer key (for reviewers): ${text}`;
